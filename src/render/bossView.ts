@@ -2,8 +2,9 @@ import Phaser from 'phaser'
 import {settings} from '../game/settings'
 import {BOSS_ART, BOSS_H, BOSS_W} from './bosses'
 import {label} from './hud'
-import {oval, radial} from './paint'
-import {paintTexture} from './textures'
+import {finished} from './finish'
+import {oval, radial, type Ctx} from './paint'
+import {paintTexture, RES} from './textures'
 
 const LAYERS = ['back', 'body', 'front', 'glow'] as const
 
@@ -21,7 +22,7 @@ export class BossView {
     // 立繪比較寬，墊在面板後面才不會蓋住預覽
     this.root = scene.add.container(x, y).setDepth(-1)
     paintTexture(scene, 'aura', 512, 512, c => oval(c, radial(c, 256, 256, 256, 'rgba(255,60,40,.55)', 'rgba(200,20,40,.22)', 'rgba(160,0,30,0)'), 256, 256, 256))
-    this.aura = scene.add.image(0, -20, 'aura').setScale(1.7).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD)
+    this.aura = scene.add.image(0, -20, 'aura').setDisplaySize(870, 870).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD)
     this.root.add(this.aura)
     if (!def.floats) this.root.add(scene.add.ellipse(0, 342, 440, 50, 0x000000, 0.55))
     this.art = scene.add.container()
@@ -29,7 +30,7 @@ export class BossView {
     for (const k of LAYERS) {
       const draw = def[k]
       if (!draw) continue
-      const im = scene.add.image(0, 0, paintTexture(scene, `boss-${k}`, BOSS_W, BOSS_H, draw))
+      const im = scene.add.image(0, 0, this.paint(k, draw)).setDisplaySize(BOSS_W, BOSS_H)
       this.layers[k] = im
       this.art.add(im)
     }
@@ -38,9 +39,16 @@ export class BossView {
       o && scene.tweens.add({targets: o, ...props, duration, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'})
     if (def.floats) idle(this.art, {y: -22}, 1900)
     else idle(this.art, {scaleY: 1.014, y: -5}, 1700)
-    idle(this.layers.back, {scaleX: 1.04, angle: 0.8}, 2300)
+    idle(this.layers.back, {scaleX: (this.layers.back?.scaleX ?? 1) * 1.04, angle: 0.8}, 2300)
     idle(this.layers.front, {y: -7, angle: -0.8}, 1500)
     idle(this.layers.glow, {alpha: 0.45}, 900)
+  }
+
+  /** 魔力層會發光，不打光；其他層先後製再交給 Phaser */
+  private paint(k: (typeof LAYERS)[number], draw: (c: Ctx) => void) {
+    if (k === 'glow') return paintTexture(this.scene, 'boss-glow', BOSS_W, BOSS_H, draw)
+    const lit = finished(BOSS_W, BOSS_H, Math.min(1.5, RES), draw)
+    return paintTexture(this.scene, `boss-${k}`, BOSS_W, BOSS_H, c => c.drawImage(lit, 0, 0, BOSS_W, BOSS_H))
   }
 
   attack() {

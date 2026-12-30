@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
 import {sound} from '../audio/sound'
-import {VIEW} from '../config/app'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
 import {characterOf} from '../data/characters'
@@ -9,11 +8,10 @@ import {itemOf} from '../data/items'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
 import {keyName, settings} from '../game/settings'
-import {drawBackdrop} from './backdrop'
 import {BoardView} from './boardView'
 import {BossView} from './bossView'
 import {frame, label, PieceIcon} from './hud'
-import {heroKey, paintCells, paintTexture} from './textures'
+import {heroKey, paintCells, RES} from './textures'
 import {COLOR} from './theme'
 import {TeamView} from './teamView'
 import {TopBar} from './topBar'
@@ -25,17 +23,6 @@ export interface BattleModel {
   place: string
   /** 點隊友卡：選為支援對象 */
   pickAid(id: number): void
-}
-
-/** 背景獨立一層，戰鬥畫面震動或隱藏時不受影響 */
-export class BackdropScene extends Phaser.Scene {
-  constructor() {
-    super('backdrop')
-  }
-  create() {
-    paintTexture(this, 'backdrop', VIEW.w, VIEW.h, drawBackdrop)
-    this.add.image(0, 0, 'backdrop').setOrigin(0)
-  }
 }
 
 export class BattleScene extends Phaser.Scene {
@@ -69,14 +56,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create() {
+    // 座標一律用邏輯尺寸，由鏡頭放大到實際像素
+    this.cameras.main.setOrigin(0).setZoom(RES)
     paintCells(this)
     this.team = new TeamView(this)
     this.top = new TopBar(this)
     this.board = new BoardView(this, 560, 104)
     this.meter = this.add.graphics()
-    const g = this.add.graphics()
     const side = (y: number, h: number, title: string) => {
-      frame(g, 420, y, 118, h)
+      frame(this, 420, y, 118, h)
       label(this, 479, y + 22, title, 17, COLOR.sub, 0.5)
     }
     side(104, 120, '暫存')
@@ -88,14 +76,14 @@ export class BattleScene extends Phaser.Scene {
     this.skillKey = label(this, 432, 276, '', 16, COLOR.bright).setStroke('#000000', 5)
     this.effects = label(this, 479, 594, '', 15, '#7fd0ff', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5)
     this.items = [0, 1].map(i => {
-      frame(g, 420, 710 + i * 70, 118, 62)
+      frame(this, 420, 710 + i * 70, 118, 62)
       return {name: label(this, 479, 750 + i * 70, '', 17, COLOR.text, 0.5), key: label(this, 430, 727 + i * 70, '', 14, COLOR.bright)}
     })
     side(382, 92, '連擊')
     this.combo = label(this, 479, 440, '', 32, '#ffb060', 0.5)
     side(490, 92, '待收垃圾')
     this.garbage = label(this, 479, 548, '', 28, COLOR.text, 0.5)
-    frame(g, 952, 104, 112, 400)
+    frame(this, 952, 104, 112, 400)
     label(this, 1008, 126, '接下來', 17, COLOR.sub, 0.5)
     this.next = Array.from({length: FEEL.preview}, (_, i) => new PieceIcon(this, 1008, 176 + i * 72))
     this.curtain = this.add.container(0, 0, [
@@ -103,7 +91,7 @@ export class BattleScene extends Phaser.Scene {
       label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
     ])
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      const hit = this.team.areas.find(a => p.x >= a.x && p.x <= a.x + a.w && p.y >= a.y && p.y <= a.y + a.h)
+      const hit = this.team.areas.find(a => p.worldX >= a.x && p.worldX <= a.x + a.w && p.worldY >= a.y && p.worldY <= a.y + a.h)
       if (hit) this.model.pickAid(hit.id)
     })
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)

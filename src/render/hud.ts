@@ -1,25 +1,29 @@
 import type Phaser from 'phaser'
 import {SHAPES, type Piece} from '../core/pieces'
-import {cellKey, MINI} from './textures'
+import {drawPanel, PANEL_PAD} from './panelArt'
+import {cellKey, MINI, paintTexture, RES} from './textures'
 import {COLOR, FONT} from './theme'
 
 export function label(s: Phaser.Scene, x: number, y: number, text: string, size: number, color = COLOR.text, origin = 0) {
   return s.add
-    .text(x, y, text, {fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, resolution: Math.min(2, devicePixelRatio || 1)})
+    .text(x, y, text, {fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, resolution: RES})
     .setOrigin(origin, 0.5)
 }
 
-export function frame(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, edge = COLOR.gold, width = 2) {
-  g.fillStyle(COLOR.panel, 0.92).fillRoundedRect(x, y, w, h, 5)
-  g.lineStyle(width, edge).strokeRoundedRect(x, y, w, h, 5)
-  g.lineStyle(1, COLOR.gold, 0.35).strokeRect(x + 5, y + 5, w - 10, h - 10)
+/** 雕花面板；同尺寸共用一張貼圖 */
+export function panelKey(s: Phaser.Scene, w: number, h: number) {
+  const key = `panel-${Math.round(w)}x${Math.round(h)}`
+  return s.textures.exists(key) ? key : paintTexture(s, key, w + PANEL_PAD * 2, h + PANEL_PAD * 2, c => drawPanel(c, PANEL_PAD, PANEL_PAD, w, h))
 }
+export const placePanel = (im: Phaser.GameObjects.Image, x: number, y: number, w: number, h: number) =>
+  im.setTexture(panelKey(im.scene, w, h)).setOrigin(0).setPosition(x - PANEL_PAD, y - PANEL_PAD).setDisplaySize(w + PANEL_PAD * 2, h + PANEL_PAD * 2)
+export const frame = (s: Phaser.Scene, x: number, y: number, w: number, h: number) => placePanel(s.add.image(0, 0, panelKey(s, w, h)), x, y, w, h)
 
 /** 以中心點畫一塊小方塊 */
 export class PieceIcon {
   private cells: Phaser.GameObjects.Image[]
   constructor(s: Phaser.Scene, private x: number, private y: number) {
-    this.cells = Array.from({length: 4}, () => s.add.image(0, 0, cellKey(1, true)).setOrigin(0).setVisible(false))
+    this.cells = Array.from({length: 4}, () => s.add.image(0, 0, cellKey(1, true)).setOrigin(0).setDisplaySize(MINI, MINI).setVisible(false))
   }
   show(p: Piece | null, dim = false) {
     const cells = p ? SHAPES[p][0] : []

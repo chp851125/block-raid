@@ -1,18 +1,17 @@
 import {box, glow, line, linear, mirror, oval, outline, poly, ring, type Ctx} from './paint'
+import {drawBorder} from './panelArt'
 
 /** 邊框圖四周比盤面多出的寬度 */
 export const PAD = 22
 
 type Border = (c: Ctx, w: number, h: number) => void
-const GOLD = '#a3824e'
 const edge = (c: Ctx, w: number, h: number, color: string, width: number, at = 8) =>
   outline(c, color, width, [PAD - at, PAD - at], [PAD + w + at, PAD - at], [PAD + w + at, PAD + h + at], [PAD - at, PAD + h + at])
 
 /** 六種盤面邊框；只畫在盤面外圍，不遮住格子 */
 const BORDERS: Record<string, Border> = {
   plain(c, w, h) {
-    edge(c, w, h, GOLD, 2, 10)
-    edge(c, w, h, 'rgba(163,130,78,.35)', 1, 5)
+    drawBorder(c, PAD - 13, PAD - 13, w + 26, h + 26)
   },
   thorn(c, w, h) {
     edge(c, w, h, '#0d1a10', 9)

@@ -1,32 +1,36 @@
-import {drawHero, HERO_H, HERO_W} from '../render/heroes'
+import {finished, sheet} from '../render/finish'
+import {HERO_H, HERO_W, heroSheet} from '../render/heroes'
 import {BOSS_ART, BOSS_H, BOSS_W} from '../render/bosses'
 
-/** 選單用的 BOSS 立繪，直接畫在 DOM 畫布上 */
-export function bossPortrait(id: string, width: number, className = 'portrait') {
-  const cv = document.createElement('canvas')
-  const k = width / BOSS_W
-  cv.width = width
-  cv.height = Math.round(BOSS_H * k)
+/** 選單上的實際顯示不超過這個大小，兩倍是給高解析螢幕 */
+const DENSE = 2
+
+const shrink = (from: HTMLCanvasElement, w: number, h: number, className: string) => {
+  const cv = sheet(w * DENSE, h * DENSE)
   cv.className = className
   const c = cv.getContext('2d')!
-  c.scale(k, k)
-  const art = BOSS_ART[id]
-  for (const layer of [art.back, art.body, art.front, art.glow]) if (layer) {
-    c.save()
-    layer(c)
-    c.restore()
-  }
+  c.imageSmoothingQuality = 'high'
+  c.drawImage(from, 0, 0, cv.width, cv.height)
   return cv
 }
 
-export function heroPortrait(id: string, skin = 0, width = 130) {
-  const cv = document.createElement('canvas')
-  const k = width / HERO_W
-  cv.width = width
-  cv.height = Math.round(HERO_H * k)
-  cv.className = 'hero'
+const bosses = new Map<string, HTMLCanvasElement>()
+function bossSheet(id: string) {
+  let cv = bosses.get(id)
+  if (cv) return cv
+  cv = sheet(BOSS_W, BOSS_H)
   const c = cv.getContext('2d')!
-  c.scale(k, k)
-  drawHero(c, id, skin)
+  const {back, body, front, glow} = BOSS_ART[id]
+  for (const layer of [back, body, front]) if (layer) c.drawImage(finished(BOSS_W, BOSS_H, 1, layer), 0, 0)
+  c.globalCompositeOperation = 'lighter'
+  glow?.(c)
+  bosses.set(id, cv)
   return cv
 }
+
+/** 選單用的 BOSS 立繪；每隻只畫一次 */
+export const bossPortrait = (id: string, width: number, className = 'portrait') =>
+  shrink(bossSheet(id), width, (BOSS_H * width) / BOSS_W, className)
+
+export const heroPortrait = (id: string, skin = 0, width = 130) =>
+  shrink(heroSheet(id, skin), width, (HERO_H * width) / HERO_W, 'hero')

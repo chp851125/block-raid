@@ -4,23 +4,24 @@
 }
 * {box-sizing: border-box}
 html, body {margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; font: 16px/1.6 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif}
+#sky {position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover}
 #game {position: fixed; inset: 0}
 #ui {position: fixed; inset: 0; pointer-events: none}
 #ui > * {pointer-events: auto}
 h1, h2, h3, p {margin: 0}
 h3 {color: var(--bright); font-size: 16px; margin: 12px 0 6px}
 button, input, select, textarea {font: inherit; color: inherit}
-button {background: linear-gradient(#3a2b45, #221829); border: 1px solid var(--gold); border-radius: 4px; padding: 6px 16px; cursor: pointer}
-button:hover:not(:disabled) {background: linear-gradient(#574063, #33243d)}
+button {position: relative; background: linear-gradient(rgba(255, 240, 210, .13), rgba(255, 240, 210, .03) 46%, transparent 47%), linear-gradient(var(--tone, #4f3c60, #302239, #1a1220)); border: 0 solid transparent; border-image: var(--btn) 24 / 12px; border-radius: 13px; padding: 7px 17px; cursor: pointer; box-shadow: 0 3px 8px rgba(0, 0, 0, .55); text-shadow: 0 1px 3px #000}
+button:hover:not(:disabled) {filter: brightness(1.28)}
+button:active:not(:disabled) {transform: translateY(1px)}
 button:disabled {opacity: .45; cursor: not-allowed}
-button.primary {background: linear-gradient(#b23a40, #6c1620); border-color: #e8a06a; font-weight: 700}
-button.primary:hover:not(:disabled) {background: linear-gradient(#cf4a50, #851e2a)}
-button.on {background: linear-gradient(#a3824e, #5d4522); border-color: #f5d684}
+button.primary {--tone: #cf4a50, #8f2630, #4d0e18; font-weight: 700}
+button.on {--tone: #b98f4c, #8a6632, #4a3416}
 :focus-visible {outline: 2px solid #f5d684; outline-offset: 2px}
 input, select, textarea {background: #120d18; border: 1px solid var(--gold); border-radius: 4px; padding: 6px 10px}
 input[type=range] {padding: 0; accent-color: var(--bright)}
 .modal {position: fixed; inset: 0; background: rgba(5, 3, 10, .72); display: grid; place-items: center; padding: 20px; z-index: 10}
-.panel {background: var(--panel); border: 2px solid var(--gold); border-radius: 6px; box-shadow: inset 0 0 0 4px rgba(20, 16, 26, 1), inset 0 0 0 5px rgba(163, 130, 78, .4), 0 12px 50px #000; padding: 22px 26px; max-height: calc(100vh - 40px); max-width: 1100px; overflow: auto}
+.panel {background: linear-gradient(rgba(43, 32, 54, .97), rgba(26, 19, 34, .97) 45%, rgba(17, 12, 23, .97)); border: 0 solid transparent; border-image: var(--frame) 104 / 52px / 10px; box-shadow: 0 12px 50px #000; padding: 22px 26px; max-height: calc(100vh - 40px); max-width: 1100px; overflow: auto}
 .panel > header {display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 8px}
 .settings {display: flex; flex-wrap: wrap; gap: 12px 40px}
 .settings section {flex: 1 1 380px}
@@ -126,3 +127,7 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 ::-webkit-scrollbar-corner {background: transparent}
 @supports not selector(::-webkit-scrollbar) {* {scrollbar-color: #a3824e #0b0810; scrollbar-width: thin}}
 @media (max-height: 760px) {.heroes .hero {height: 54px}}
+/* 重要按鈕兩側的菱飾 */
+.title nav button::before, .title nav button::after, .lobby footer .primary::before, .lobby footer .primary::after {content: ""; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: #f5d684; transform: rotate(45deg); box-shadow: 0 0 6px rgba(245, 214, 132, .6)}
+.title nav button::before, .lobby footer .primary::before {left: 13px}
+.title nav button::after, .lobby footer .primary::after {right: 13px}
