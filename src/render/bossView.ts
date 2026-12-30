@@ -19,8 +19,8 @@ export class BossView {
 
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, id: string) {
     const def = BOSS_ART[id] ?? BOSS_ART.skeleton
-    // 立繪比較寬，墊在面板後面才不會蓋住預覽
-    this.root = scene.add.container(x, y).setDepth(-1)
+    // 立繪比較寬：縮到右側空間放得下，並墊在面板後面才不會蓋住預覽
+    this.root = scene.add.container(x, y).setDepth(-1).setScale(0.88)
     paintTexture(scene, 'aura', 512, 512, c => oval(c, radial(c, 256, 256, 256, 'rgba(255,60,40,.55)', 'rgba(200,20,40,.22)', 'rgba(160,0,30,0)'), 256, 256, 256))
     this.aura = scene.add.image(0, -20, 'aura').setDisplaySize(870, 870).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD)
     this.root.add(this.aura)
