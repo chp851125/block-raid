@@ -205,8 +205,8 @@ describe('存檔', () => {
     expect(old(0.7, 0.4)).toEqual([0.3, 0.3])
     expect(old(0.5, 0)).toEqual([0.5, 0])
     expect(old(0.7, 0.4, 2)).toEqual([0.7, 0.4])
-    const odd = importCode('BR1-' + btoa(JSON.stringify({profile: {char: 'x', progress: {stage: 999, done: [2, 'x', 99, 2], floor: -1}}, settings: {handling: {das: 9e9}, keys: {left: 5}}})))!
-    expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 65, done: [2], floor: 0}})
+    const odd = importCode('BR1-' + btoa(JSON.stringify({profile: {char: 'x', progress: {stage: 999, done: [2, 'x', 100, 2], floor: -1}}, settings: {handling: {das: 9e9}, keys: {left: 5}}})))!
+    expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 99, done: [2], floor: 0}})
     expect(odd.settings.keys).toEqual(defaultSettings().keys)
     expect(odd.settings.handling.das).toBeLessThan(1000)
   })

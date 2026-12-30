@@ -40,7 +40,7 @@ describe('BOSS 資料檔', () => {
 describe('關卡', () => {
   it('每關的對手都存在，每種敵人都會出場', () => {
     for (const s of STAGES) expect(bossOf(s.boss)).toBeTruthy()
-    expect(new Set(STAGES.map(s => s.boss)).size).toBe(18)
+    expect(new Set(STAGES.map(s => s.boss)).size).toBe(BOSSES.length)
   })
   it('全部一開始就能選；過關後預設選下一關，最後一關停在原地', () => {
     for (const i of STAGES.keys()) expect(validChoice({mode: 'stage', stage: i})).toBe(true)
@@ -55,7 +55,7 @@ describe('關卡', () => {
     expect(p.done).toEqual([9, last])
   })
   it('不合法的選擇一律擋下', () => {
-    for (const c of [{mode: 'stage', stage: 99}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice)).toBe(false)
+    for (const c of [{mode: 'stage', stage: STAGES.length}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice)).toBe(false)
   })
 })
 

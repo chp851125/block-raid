@@ -51,7 +51,10 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['chapter3', '守墓人放假', '完成第 3 章全部關卡', 210, CHAPTERS[2].stages.length, chapter(2)],
     ['chapter4', '天亮了', '完成第 4 章全部關卡', 240, CHAPTERS[3].stages.length, chapter(3)],
     ['chapter5', '改朝換代', '完成第 5 章全部關卡', 300, CHAPTERS[4].stages.length, chapter(4)],
-    ['stageAll', '王城地圖繪製員', '完成所有關卡', 500, STAGES.length, v => v.progress.done.length]
+    ['chapter6', '園丁', '完成第 6 章全部關卡', 320, CHAPTERS[5].stages.length, chapter(5)],
+    ['chapter7', '許願從缺', '完成第 7 章全部關卡', 340, CHAPTERS[6].stages.length, chapter(6)],
+    ['chapter8', '花謝了', '完成第 8 章全部關卡', 400, CHAPTERS[7].stages.length, chapter(7)],
+    ['stageAll', '王城地圖繪製員', '完成所有關卡', 1000, STAGES.length, v => v.progress.done.length]
   )},
   {name: '挑戰與爬塔', list: saved(
     ['easyAll', '禮貌性拜訪', `在簡單難度打倒全部 ${LORDS.length} 隻 BOSS`, 120, LORDS.length, beaten('easy')],
