@@ -1,6 +1,6 @@
 import type Phaser from 'phaser'
 import {COLS, VISIBLE} from '../core/board'
-import type {BattleState, Fighter} from '../core/battle'
+import type {Battle, Fighter} from '../core/battle'
 import type {Thumbnail} from '../game/room'
 import {label} from './hud'
 import {CELL_COLORS, COLOR, hex} from './theme'
@@ -40,13 +40,19 @@ export class TeamView {
     })
   }
 
-  private look(f: Fighter, height: number): {text: string; color: number} {
+  private look(b: Battle, f: Fighter, height: number, now: number): {text: string; color: number} {
     if (f.status === 'dead') return {text: '永久陣亡', color: COLOR.dead}
-    if (f.status === 'down') return {text: '倒地', color: COLOR.down}
+    if (f.status === 'down') {
+      const turn = b.s.rescue.queue.indexOf(f.id)
+      return {text: turn ? `倒地　排隊第 ${turn + 1} 位` : `倒地　救援 ${b.s.rescue.progress} / ${b.need}`, color: COLOR.down}
+    }
+    if (f.mark) return {text: `點名！還要 ${f.mark.left} 行　${Math.max(0, Math.ceil((f.mark.until - now) / 1000))} 秒`, color: COLOR.down}
+    if (f.guardUntil > now) return {text: `復活保護 ${Math.ceil((f.guardUntil - now) / 1000)} 秒`, color: COLOR.guard}
     return height >= 15 ? {text: '危險！快滿了', color: COLOR.danger} : {text: '正常', color: COLOR.ok}
   }
 
-  draw(state: BattleState, me: number, grids: Map<number, Thumbnail>) {
+  draw(b: Battle, now: number, me: number, grids: Map<number, Thumbnail>) {
+    const state = b.s
     const mates = state.fighters.filter(f => f.id !== me)
     const total = state.fighters.reduce((n, f) => n + f.stats.damage, 0)
     const h = Math.min(300, (H - GAP * (mates.length - 1)) / Math.max(1, mates.length))
@@ -56,19 +62,24 @@ export class TeamView {
       const c = this.card(i)
       const y = TOP + i * (h + GAP)
       const {cells: grid, height} = grids.get(f.id) ?? {cells: '', height: 0}
-      const look = this.look(f, height)
+      const look = this.look(b, f, height, now)
       this.areas.push({id: f.id, x: X, y, w: W, h})
       c.g.clear().fillStyle(COLOR.panel, 0.92).fillRoundedRect(X, y, W, h, 5)
       c.g.lineStyle(f.status === 'alive' && look.color === COLOR.ok ? 2 : 4, look.color).strokeRoundedRect(X, y, W, h, 5)
       const tx = X + 24 + z * COLS
       const tw = X + W - 12 - tx
       c.g.fillStyle(look.color).fillRoundedRect(tx, y + 44, tw, 28, 5)
+      if (state.rescue.queue[0] === f.id) {
+        c.g.fillStyle(0x000000, 0.5).fillRect(tx, y + 74, tw, 7)
+        c.g.fillStyle(look.color).fillRect(tx, y + 74, tw * Math.min(1, state.rescue.progress / b.need), 7)
+      }
       c.name.setPosition(tx, y + 25).setText(f.name).setScale(1)
       c.name.setScale(Math.min(1, tw / c.name.width))
-      c.state.setPosition(tx + tw / 2, y + 58).setText(look.text)
+      c.state.setPosition(tx + tw / 2, y + 58).setText(look.text).setScale(1)
+      c.state.setScale(Math.min(1, (tw - 8) / c.state.width))
       const share = total ? Math.round((f.stats.damage / total) * 100) : 0
       const info = [`傷害 ${share}%`, '']
-      c.lines.forEach((t, k) => t.setPosition(tx, y + 92 + k * 24).setText(info[k]))
+      c.lines.forEach((t, k) => t.setPosition(tx, y + 98 + k * 24).setText(info[k]))
       this.drawGrid(c, grid, X + 12, y + 10, z, f.status !== 'alive')
       this.show(c, true)
     })

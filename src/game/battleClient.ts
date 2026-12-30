@@ -1,5 +1,6 @@
 import type {BattleState, Command, EventBody, Fighter, Notice, PlayerEvent} from '../core/battle'
 import {Engine} from '../core/engine'
+import {RESCUE} from '../core/rescue'
 import {settings} from './settings'
 
 const HISTORY = 80
@@ -19,6 +20,7 @@ export class BattleClient {
   private seen = 0
   private history: PlayerEvent[] = []
   private staleT = 0
+  private stuckT = 0
   /** 收到最後一份狀態之後經過的時間 */
   private drift = 0
 
@@ -78,6 +80,7 @@ export class BattleClient {
     const e = this.engine
     if (!e) return
     if (c.k === 'garbage') e.pending.push(...c.rows)
+    else if (c.k === 'revive') e.revive(c.rows)
   }
 
   update(dt: number) {
@@ -87,12 +90,16 @@ export class BattleClient {
     this.staleT = f.seq < this.seq ? this.staleT + dt : 0
     if (this.staleT > RESEND_MS) this.resend()
     e.handling = settings.handling
+    e.guarded = f.guardUntil > this.now
+    // 換房主時狀態可能倒退一點點：房主認定我還活著，盤面卻停住，就自己復活
+    this.stuckT = e.over && f.status === 'alive' && f.seq >= this.seq ? this.stuckT + dt : 0
+    if (this.stuckT > RESEND_MS) e.revive(RESCUE.clearRows)
     e.holdLocked = f.lockUntil > this.now
-    if (s.result === 'none' && this.now >= 0) e.update(dt)
+    if (this.canPlay) e.update(dt)
   }
 
   get canPlay() {
-    return !!this.engine && this.state?.result === 'none' && this.now >= 0
+    return !!this.engine && this.self?.status === 'alive' && this.state?.result === 'none' && this.now >= 0
   }
 
   get blind() {

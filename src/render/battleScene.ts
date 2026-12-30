@@ -46,6 +46,7 @@ export class BattleScene extends Phaser.Scene {
   private banner!: Phaser.GameObjects.Text
   private curtain!: Phaser.GameObjects.Container
   private lockMark!: Phaser.GameObjects.Text
+  private alert!: Phaser.GameObjects.Text
   private meter!: Phaser.GameObjects.Graphics
 
   constructor(private model: BattleModel) {
@@ -78,6 +79,7 @@ export class BattleScene extends Phaser.Scene {
       label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
     ])
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
+    this.alert = label(this, 745, 300, '', 28, '#ffb0a0', 0.5).setStroke('#1a0a12', 8).setAlign('center').setDepth(5)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
 
@@ -98,10 +100,11 @@ export class BattleScene extends Phaser.Scene {
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)
-    this.team.draw(s, client.me, room.grids)
+    this.team.draw(b, client.now, client.me, room.grids)
     this.watching.setVisible(!client.engine)
     this.drawSelf(client)
     this.drawBanner(client)
+    this.drawAlert(b, client)
     if (s.result === 'won') this.boss?.die()
   }
 
@@ -132,6 +135,20 @@ export class BattleScene extends Phaser.Scene {
     this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
   }
 
+  /** 倒地、點名等只和自己有關的提示 */
+  private drawAlert(b: Battle, client: BattleClient) {
+    const f = client.self
+    let text = ''
+    if (f && b.s.result === 'none') {
+      const turn = b.s.rescue.queue.indexOf(f.id)
+      if (f.status === 'dead') text = '永久陣亡\n本場無法復活，替隊友加油吧'
+      else if (f.status === 'down') text = turn ? `你倒地了\n救援排隊第 ${turn + 1} 位` : `你倒地了\n隊友再消 ${b.need - b.s.rescue.progress} 行就能救你`
+      else if (f.mark) text = `你被點名了！\n${Math.max(0, (f.mark.until - client.now) / 1000).toFixed(1)} 秒內再消 ${f.mark.left} 行`
+      else if (f.guardUntil > client.now) text = '復活保護中'
+    }
+    this.alert.setText(text).setY(f?.mark ? 150 : 300)
+  }
+
   private show(n: Notice) {
     if (n.n === 'damage') this.boss?.hurt(n.amount)
     else if (n.n === 'attack') {
@@ -140,6 +157,10 @@ export class BattleScene extends Phaser.Scene {
     } else if (n.n === 'phase') {
       this.boss?.enrage(this.model.room!.client.state!.enemy.phase)
       this.shout(n.name, '#ff6a50')
+    } else if (n.n === 'mark' || n.n === 'dead') {
+      this.boss?.attack()
+      this.shout(n.n === 'mark' ? '永久陣亡點名' : '永久陣亡', '#ff3040')
+      if (settings.shake) this.cameras.main.shake(300, 0.005 * settings.shake)
     }
   }
 
