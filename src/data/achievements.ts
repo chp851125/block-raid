@@ -54,12 +54,12 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['stageAll', '王城地圖繪製員', '完成所有關卡', 500, STAGES.length, v => v.progress.done.length]
   )},
   {name: '挑戰與爬塔', list: saved(
-    ['easyAll', '禮貌性拜訪', '在簡單難度打倒全部 12 隻 BOSS', 120, LORDS.length, beaten('easy')],
-    ['normalAll', '逐戶拜訪', '在普通難度打倒全部 12 隻 BOSS', 250, LORDS.length, beaten('normal')],
+    ['easyAll', '禮貌性拜訪', `在簡單難度打倒全部 ${LORDS.length} 隻 BOSS`, 120, LORDS.length, beaten('easy')],
+    ['normalAll', '逐戶拜訪', `在普通難度打倒全部 ${LORDS.length} 隻 BOSS`, 250, LORDS.length, beaten('normal')],
     ['hard1', '自找麻煩', '在困難難度打倒任何一隻 BOSS', 100, 1, beaten('hard')],
-    ['hardAll', '麻煩本人', '在困難難度打倒全部 12 隻 BOSS', 400, LORDS.length, beaten('hard')],
+    ['hardAll', '麻煩本人', `在困難難度打倒全部 ${LORDS.length} 隻 BOSS`, 400, LORDS.length, beaten('hard')],
     ['night1', '夢遊', '在惡夢難度打倒任何一隻 BOSS', 200, 1, beaten('nightmare')],
-    ['nightAll', '失眠冠軍', '在惡夢難度打倒全部 12 隻 BOSS', 800, LORDS.length, beaten('nightmare')],
+    ['nightAll', '失眠冠軍', `在惡夢難度打倒全部 ${LORDS.length} 隻 BOSS`, 800, LORDS.length, beaten('nightmare')],
     ['floor5', '爬樓梯運動', '無限爬塔通過第 5 層', 60, 5, v => v.progress.floor],
     ['floor10', '沒有電梯', '無限爬塔通過第 10 層', 120, 10, v => v.progress.floor],
     ['floor20', '空氣稀薄', '無限爬塔通過第 20 層', 250, 20, v => v.progress.floor],

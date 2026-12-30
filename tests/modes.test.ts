@@ -7,9 +7,9 @@ import {STAGES} from '../src/data/stages'
 import {Room} from '../src/game/room'
 
 describe('BOSS 資料檔', () => {
-  it('6 小怪、12 BOSS，代號不重複', () => {
-    expect([MINIONS.length, LORDS.length]).toEqual([6, 12])
-    expect(new Set(BOSSES.map(b => b.id)).size).toBe(18)
+  it('6 小怪、16 BOSS，代號不重複', () => {
+    expect([MINIONS.length, LORDS.length]).toEqual([6, 16])
+    expect(new Set(BOSSES.map(b => b.id)).size).toBe(22)
   })
   it.each(BOSSES)('$name 的招式與階段都對得上', b => {
     expect(b.phases[0].at).toBe(1)
@@ -61,13 +61,13 @@ describe('關卡', () => {
 
 describe('爬塔', () => {
   it('每 5 層一隻 BOSS，其他是小怪；同一趟結果固定', () => {
-    for (let f = 1; f <= 70; f++) {
+    for (let f = 1; f <= 90; f++) {
       const b = bossOf(floorBoss(f, 42))
       expect(b.kind).toBe(f % 5 ? 'minion' : 'boss')
       expect(floorBoss(f, 42)).toBe(b.id)
     }
-    expect(floorBoss(60, 1)).toBe('king')
-    expect(floorBoss(65, 1)).toBe('warden')
+    expect(floorBoss(80, 1)).toBe('queen')
+    expect(floorBoss(85, 1)).toBe('warden')
   })
   it('樓層越高越難，CD 與行數有上下限', () => {
     const [a, b, c] = [1, 20, 500].map(floorMul)
