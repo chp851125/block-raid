@@ -112,7 +112,7 @@ export class BattleScene extends Phaser.Scene {
     if (s.id !== this.battleId) {
       this.battleId = s.id
       this.boss?.destroy()
-      this.boss = new BossView(this, 1330, 500, s.enemy.boss)
+      this.boss = new BossView(this, 1322, 541, s.enemy.boss)
       this.top.reset()
       const look = room.state.members.find(m => m.id === client.me)?.purse.look
       paintCells(this, look?.cell)
