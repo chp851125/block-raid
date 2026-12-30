@@ -1,10 +1,13 @@
 import {MAX_PLAYERS} from '../config/app'
 import {placeOf} from '../core/modes'
+import {characterOf} from '../data/characters'
 import {STAGES} from '../data/stages'
 import type {Room} from '../game/room'
 import {NAME_MAX} from '../net/nickname'
 import {cleanRoomId, PASSWORD_MAX, PASSWORD_MIN, ROOM_LENGTH} from '../net/roomCode'
 import {h, modal} from './dom'
+import {heroPicker} from './heroPicker'
+import {heroPortrait} from './portrait'
 import {questPicker} from './questPicker'
 
 export interface Menu {
@@ -74,7 +77,8 @@ export function lobbyScreen(room: Room, leave: () => void) {
     h('section', {},
       h('h3', {textContent: `隊伍 ${s.members.length} / ${room.solo ? 1 : MAX_PLAYERS}`}),
       h('ul', {className: 'members'}, ...s.members.map(m =>
-        h('li', {}, h('b', {textContent: m.name}), m.id === hostId && !room.solo && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
+        h('li', {}, heroPortrait(m.char, 0, 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && !room.solo && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
+    heroPicker(room),
     questPicker(room),
     h('footer', {}, room.isHost
       ? h('button', {className: 'primary', textContent: '開戰', onclick: () => room.act({a: 'start'})})

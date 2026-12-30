@@ -3,6 +3,7 @@ import {COLS, VISIBLE} from '../core/board'
 import type {Battle, Fighter} from '../core/battle'
 import type {Thumbnail} from '../game/room'
 import {label} from './hud'
+import {heroKey} from './textures'
 import {CELL_COLORS, COLOR, hex} from './theme'
 
 const X = 24
@@ -17,6 +18,7 @@ interface Card {
   grid: Phaser.GameObjects.Graphics
   name: Phaser.GameObjects.Text
   state: Phaser.GameObjects.Text
+  hero: Phaser.GameObjects.Image
   lines: Phaser.GameObjects.Text[]
   drawn: string
 }
@@ -33,6 +35,7 @@ export class TeamView {
     return (this.cards[i] ??= {
       g: this.s.add.graphics(),
       grid: this.s.add.graphics(),
+      hero: this.s.add.image(0, 0, heroKey(this.s, 'sweeper')).setOrigin(1, 1),
       name: label(this.s, 0, 0, '', 23),
       state: label(this.s, 0, 0, '', 16, '#ffffff', 0.5),
       lines: [0, 1].map(() => label(this.s, 0, 0, '', 16, COLOR.sub)),
@@ -51,7 +54,7 @@ export class TeamView {
     return height >= 15 ? {text: '危險！快滿了', color: COLOR.danger} : {text: '正常', color: COLOR.ok}
   }
 
-  draw(b: Battle, now: number, me: number, grids: Map<number, Thumbnail>) {
+  draw(b: Battle, now: number, me: number, grids: Map<number, Thumbnail>, aid: number | null) {
     const state = b.s
     const mates = state.fighters.filter(f => f.id !== me)
     const total = state.fighters.reduce((n, f) => n + f.stats.damage, 0)
@@ -79,9 +82,12 @@ export class TeamView {
       c.state.setScale(Math.min(1, (tw - 8) / c.state.width))
       const share = total ? Math.round((f.stats.damage / total) * 100) : 0
       const hated = b.usesAggro && state.aggro.target === f.id
-      const info = [`傷害 ${share}%`, hated ? '仇恨目標' : '']
+      const info = [`傷害 ${share}%　技能${f.skill ? '可用' : '已用'}`, [hated && '仇恨目標', f.id === aid && '支援對象'].filter(Boolean).join('　')]
       c.lines.forEach((t, k) => t.setPosition(tx, y + 98 + k * 24).setText(info[k]))
-      c.lines[1].setColor('#ff6a50')
+      c.lines[1].setColor(hated ? '#ff6a50' : '#7fd0ff')
+      const tall = Math.min(130, h - 92)
+      c.hero.setTexture(heroKey(this.s, f.char)).setPosition(X + W - 10, y + h - 5).setDisplaySize((tall * 260) / 300, tall).setAlpha(f.status === 'alive' ? 1 : 0.35)
+      if (f.id === aid) c.g.lineStyle(3, 0x7fd0ff).strokeRoundedRect(X + 5, y + 5, W - 10, h - 10, 4)
       this.drawGrid(c, grid, X + 12, y + 10, z, f.status !== 'alive')
       this.show(c, true)
     })
@@ -102,6 +108,6 @@ export class TeamView {
   }
 
   private show(c: Card, on: boolean) {
-    for (const o of [c.g, c.grid, c.name, c.state, ...c.lines]) o.setVisible(on)
+    for (const o of [c.g, c.grid, c.hero, c.name, c.state, ...c.lines]) o.setVisible(on)
   }
 }
