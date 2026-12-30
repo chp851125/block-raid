@@ -13,10 +13,10 @@ const make = () => {
 }
 const bombs = (e: Engine, ats: number[]) => ats.forEach((at, i) => (e.grid[ROWS - ats.length + i] = makeRow({at})))
 
-it('一次攻擊的炸彈對齊；messy 時相鄰兩行不同', () => {
+it('一次攻擊的炸彈對齊；messy 時每兩行換一欄', () => {
   expect(new Set(rollGarbage({s: 5}, 6).map(r => r.at)).size).toBe(1)
   const messy = rollGarbage({s: 5}, 20, true)
-  for (let i = 1; i < 20; i++) expect(messy[i].at).not.toBe(messy[i - 1].at)
+  for (let i = 1; i < 20; i++) expect(messy[i].at === messy[i - 1].at).toBe(i % 2 === 1)
   // 每一行都填滿，剛好一個炸彈
   for (const r of messy.map(makeRow)) expect([r.filter(c => c === BOMB).length, r.filter(c => c === GARBAGE).length]).toEqual([1, 9])
 })
@@ -48,12 +48,19 @@ it('保護期間垃圾不會升上來', () => {
   e.press('hard')
   expect(e.pending).toHaveLength(2)
 })
-it('壓到炸彈會清掉該行並連鎖相鄰炸彈行', () => {
+it('壓到炸彈會清掉該行，並連鎖炸彈在同一欄的相鄰行', () => {
   const {e, locks} = make()
-  bombs(e, [0, 7, 3])
+  bombs(e, [0, 0, 0])
   e.press('hard')
   expect(locks[0]).toEqual({lines: 0, bombs: 3, tspin: 'none'})
   expect(e.grid.flat().filter(c => c === BOMB || c === GARBAGE)).toHaveLength(0)
+})
+it('炸彈不同欄就不會一起爆，連鎖停在那裡', () => {
+  const {e, locks} = make()
+  bombs(e, [0, 0, 7, 0])
+  e.press('hard')
+  expect(locks[0]).toEqual({lines: 0, bombs: 2, tspin: 'none'})
+  expect(e.grid.slice(-2)).toEqual([makeRow({at: 7}), makeRow({at: 0})])
 })
 it('沒壓到炸彈不會爆，整行填滿也不算一般消行', () => {
   const {e, locks} = make()
