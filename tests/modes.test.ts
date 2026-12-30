@@ -1,0 +1,133 @@
+import {describe, expect, it} from 'vitest'
+import {DIFFICULTIES, type Difficulty} from '../src/config/balance'
+import {Battle, createBattle} from '../src/core/battle'
+import {advance, floorBoss, floorMul, newProgress, reward, specOf, validChoice, type Choice} from '../src/core/modes'
+import {BOSSES, bossOf, LORDS, MINIONS} from '../src/data/bosses'
+import {STAGES} from '../src/data/stages'
+import {Room} from '../src/game/room'
+
+describe('BOSS 資料檔', () => {
+  it('6 小怪、12 BOSS，代號不重複', () => {
+    expect([MINIONS.length, LORDS.length]).toEqual([6, 12])
+    expect(new Set(BOSSES.map(b => b.id)).size).toBe(18)
+  })
+  it.each(BOSSES)('$name 的招式與階段都對得上', b => {
+    expect(b.phases[0].at).toBe(1)
+    const used = b.phases.flatMap(p => [...(p.pattern.type === 'sequence' ? p.pattern.moves : Object.keys(p.pattern.weights)), ...(p.enter ? [p.enter] : [])])
+    for (const m of used) expect(b.moves, m).toHaveProperty(m)
+    expect(new Set(used)).toEqual(new Set(Object.keys(b.moves)))
+    expect(b.phases.map(p => p.at)).toEqual([...b.phases.map(p => p.at)].sort((x, y) => y - x))
+  })
+  it('只有掘墓人、處刑官、枯王會永久陣亡點名', () => {
+    const deadly = BOSSES.filter(b => Object.values(b.moves).some(m => m.effects.some(e => e.type === 'mark'))).map(b => b.id)
+    expect(deadly.sort()).toEqual(['executioner', 'gravedigger', 'king'])
+  })
+  it.each(BOSSES)('$name 在每種難度與人數都能跑滿三分鐘不出錯', b => {
+    for (const d of Object.keys(DIFFICULTIES) as Difficulty[]) for (const n of [1, 6]) {
+      const x = new Battle(createBattle('t', 3, {boss: b.id, difficulty: d}, Array.from({length: n}, (_, id) => ({id, name: ''}))))
+      for (let t = 0; t < 180_000; t += 100) {
+        if (t % 45_000 === 0) x.s.enemy.hp = Math.ceil(x.s.enemy.hp * 0.6)
+        x.tick(100)
+        for (const f of x.s.fighters) if (f.mark) f.mark = null
+      }
+      expect(x.s.result).toBe('none')
+      expect(x.s.fighters.some(f => f.stats.garbage > 0)).toBe(true)
+      if (Object.values(b.moves).some(m => m.target.type === 'all' && m.effects.some(e => e.type === 'garbage'))) expect(x.s.fighters.every(f => f.stats.garbage > 0)).toBe(true)
+    }
+  })
+})
+
+describe('關卡', () => {
+  it('每關的對手都存在，最後一關是枯王', () => {
+    for (const s of STAGES) expect(bossOf(s.boss)).toBeTruthy()
+    expect(new Set(STAGES.map(s => s.boss)).size).toBe(18)
+    expect(STAGES.at(-1)!.boss).toBe('king')
+  })
+  it('逐關解鎖，不能跳關', () => {
+    const p = newProgress()
+    expect(validChoice({mode: 'stage', stage: 1}, p)).toBe(false)
+    advance(p, {mode: 'stage', stage: 0}, 1)
+    expect(validChoice({mode: 'stage', stage: 1}, p)).toBe(true)
+    advance(p, {mode: 'stage', stage: 0}, 1)
+    expect(p.stage).toBe(1)
+  })
+  it('不合法的選擇一律擋下', () => {
+    const p = {stage: 17, floor: 0}
+    for (const c of [{mode: 'stage', stage: 99}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice, p)).toBe(false)
+  })
+})
+
+describe('爬塔', () => {
+  it('每 5 層一隻 BOSS，其他是小怪；同一趟結果固定', () => {
+    for (let f = 1; f <= 70; f++) {
+      const b = bossOf(floorBoss(f, 42))
+      expect(b.kind).toBe(f % 5 ? 'minion' : 'boss')
+      expect(floorBoss(f, 42)).toBe(b.id)
+    }
+    expect(floorBoss(60, 1)).toBe('king')
+    expect(floorBoss(65, 1)).toBe('warden')
+  })
+  it('樓層越高越難，CD 與行數有上下限', () => {
+    const [a, b, c] = [1, 20, 500].map(floorMul)
+    expect(b.hp).toBeGreaterThan(a.hp)
+    expect(b.cd).toBeLessThan(a.cd)
+    expect(b.rows).toBeGreaterThan(a.rows)
+    expect([c.cd, c.rows]).toEqual([0.5, 2.2])
+  })
+})
+
+describe('房間流程', () => {
+  const win = (r: Room) => {
+    r.battle!.s.enemy.hp = 0
+    r.battle!.s.time = 0
+    for (let i = 0; i < 40; i++) r.update(100)
+  }
+  const solo = () => Room.solo('我', {onChange() {}, onClosed() {}})
+
+  it('過關解鎖下一關，按下一關直接開打', () => {
+    const r = solo()
+    r.act({a: 'select', choice: {mode: 'stage', stage: 5}})
+    expect(r.state.choice).toEqual({mode: 'stage', stage: 0})
+    r.act({a: 'start'})
+    win(r)
+    expect([r.state.phase, r.state.progress.stage]).toEqual(['result', 1])
+    r.act({a: 'next'})
+    expect(r.battle!.s.enemy.boss).toBe(STAGES[1].boss)
+  })
+  it('爬塔贏了往上，輸了從第 1 層重來', () => {
+    const r = solo()
+    r.act({a: 'select', choice: {mode: 'tower'}})
+    r.act({a: 'start'})
+    const {seed} = r.state.run
+    win(r)
+    r.act({a: 'next'})
+    expect(r.state.run).toEqual({seed, floor: 2})
+    r.battle!.s.time = 0
+    r.battle!.s.fighters[0].status = 'dead'
+    for (let i = 0; i < 40; i++) r.update(100)
+    expect(r.state.progress.floor).toBe(1)
+    r.act({a: 'next'})
+    expect(r.state.run.floor).toBe(1)
+  })
+  it('戰鬥中不能改選擇或重開', () => {
+    const r = solo()
+    r.act({a: 'start'})
+    const id = r.battle!.s.id
+    r.act({a: 'start'})
+    r.act({a: 'select', choice: {mode: 'tower'}})
+    expect([r.battle!.s.id, r.state.choice.mode]).toEqual([id, 'stage'])
+  })
+})
+
+describe('金幣', () => {
+  it('難度越高越多，輸了依打掉的血量給少許', () => {
+    const at = (difficulty: Difficulty, won = true, left = 0) => {
+      const c: Choice = {mode: 'challenge', boss: 'king', difficulty}
+      return reward(c, specOf(c, 1, 0), 1, won, left)
+    }
+    expect(at('nightmare')).toBeGreaterThan(at('hard'))
+    expect(at('normal')).toBe(260)
+    expect(at('normal', false, 0.5)).toBe(39)
+    expect(at('normal', false, 1)).toBe(0)
+  })
+})
