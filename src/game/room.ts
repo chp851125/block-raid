@@ -1,5 +1,5 @@
 import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/battle'
-import {VISIBLE, cellsOf, HIDDEN} from '../core/board'
+import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
 import {Session, type CloseReason} from '../net/session'
@@ -23,7 +23,12 @@ type Msg =
   | {t: 'battle'; s: BattleState}
   | {t: 'act'; a: RoomAction}
   | {t: 'ev'; ev: PlayerEvent}
-  | {t: 'grid'; d: string}
+  | {t: 'grid'; d: string; h: number}
+
+export interface Thumbnail {
+  cells: string
+  height: number
+}
 
 /**
  * 一個遊玩房間。單人與多人用同一套流程，單人只是沒有連線。
@@ -35,8 +40,8 @@ export class Room {
   client: BattleClient
   session: Session | null = null
   ready = false
-  /** 隊友盤面縮圖，每格一個數字 */
-  grids = new Map<number, string>()
+  /** 隊友盤面縮圖：cells 每格一個數字，height 是堆疊高度（不含正在落下的方塊） */
+  grids = new Map<number, Thumbnail>()
   private syncT = 0
   private gridT = 0
   private endT = 0
@@ -119,7 +124,7 @@ export class Room {
   private message(m: Msg, from: number | undefined) {
     if (from === undefined) return
     if (m.t === 'grid') {
-      if (typeof m.d === 'string') this.grids.set(from, m.d)
+      if (typeof m.d === 'string' && /^\d{200}$/.test(m.d)) this.grids.set(from, {cells: m.d, height: +m.h || 0})
     } else if (this.isHost) {
       if (m.t === 'act') this.perform(from, m.a)
       else if (m.t === 'ev') this.battle?.receive(from, m.ev), (this.dirty = true)
@@ -211,7 +216,8 @@ export class Room {
     const d = rows.map(r => r.join('')).join('')
     if (d === this.lastGrid) return
     this.lastGrid = d
-    this.grids.set(this.me, d)
-    this.session?.send({t: 'grid', d})
+    const h = stackHeight(e.grid)
+    this.grids.set(this.me, {cells: d, height: h})
+    this.session?.send({t: 'grid', d, h})
   }
 }

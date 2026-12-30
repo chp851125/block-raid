@@ -3,6 +3,7 @@ import {VIEW} from '../config/app'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
 import type {BattleClient} from '../game/battleClient'
+import type {Room} from '../game/room'
 import {settings} from '../game/settings'
 import {drawBackdrop} from './backdrop'
 import {BoardView} from './boardView'
@@ -10,14 +11,25 @@ import {BossView} from './bossView'
 import {frame, label, PieceIcon} from './hud'
 import {paintCells, paintTexture} from './textures'
 import {COLOR} from './theme'
+import {TeamView} from './teamView'
 import {TopBar} from './topBar'
 
 /** 畫面要顯示的東西；場景只讀不改。 */
 export interface BattleModel {
-  client: BattleClient | null
+  room: Room | null
   /** 關卡或樓層名稱 */
   place: string
-  update(dt: number): void
+}
+
+/** 背景獨立一層，戰鬥畫面震動或隱藏時不受影響 */
+export class BackdropScene extends Phaser.Scene {
+  constructor() {
+    super('backdrop')
+  }
+  create() {
+    paintTexture(this, 'backdrop', VIEW.w, VIEW.h, drawBackdrop)
+    this.add.image(0, 0, 'backdrop').setOrigin(0)
+  }
 }
 
 export class BattleScene extends Phaser.Scene {
@@ -25,6 +37,8 @@ export class BattleScene extends Phaser.Scene {
   private hold!: PieceIcon
   private next: PieceIcon[] = []
   private top!: TopBar
+  private team!: TeamView
+  private watching!: Phaser.GameObjects.Text
   private boss: BossView | null = null
   private battleId = ''
   private garbage!: Phaser.GameObjects.Text
@@ -40,8 +54,7 @@ export class BattleScene extends Phaser.Scene {
 
   create() {
     paintCells(this)
-    paintTexture(this, 'backdrop', VIEW.w, VIEW.h, drawBackdrop)
-    this.add.image(0, 0, 'backdrop').setOrigin(0)
+    this.team = new TeamView(this)
     this.top = new TopBar(this)
     this.board = new BoardView(this, 560, 104)
     this.meter = this.add.graphics()
@@ -64,14 +77,17 @@ export class BattleScene extends Phaser.Scene {
       this.add.rectangle(958, 146, 100, 350, 0x000000, 0.96).setOrigin(0),
       label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
     ])
+    this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
 
-  update(_time: number, dt: number) {
-    this.model.update(Math.min(dt, 250))
-    const {client} = this.model
-    const s = client?.state
-    if (!client || !s) return
+  update() {
+    const {room} = this.model
+    const s = room?.client.state
+    const on = !!room && !!s && room.state.phase === 'battle'
+    this.scene.setVisible(on)
+    if (!on) return
+    const {client} = room
     if (s.id !== this.battleId) {
       this.battleId = s.id
       this.boss?.destroy()
@@ -82,6 +98,8 @@ export class BattleScene extends Phaser.Scene {
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)
+    this.team.draw(s, client.me, room.grids)
+    this.watching.setVisible(!client.engine)
     this.drawSelf(client)
     this.drawBanner(client)
     if (s.result === 'won') this.boss?.die()
@@ -118,9 +136,9 @@ export class BattleScene extends Phaser.Scene {
     if (n.n === 'damage') this.boss?.hurt(n.amount)
     else if (n.n === 'attack') {
       this.boss?.attack()
-      if (n.targets.includes(this.model.client!.me)) this.orb(this.board.x + this.board.w / 2, this.board.y + this.board.h - 40)
+      if (n.targets.includes(this.model.room!.client.me)) this.orb(this.board.x + this.board.w / 2, this.board.y + this.board.h - 40)
     } else if (n.n === 'phase') {
-      this.boss?.enrage(this.model.client!.state!.enemy.phase)
+      this.boss?.enrage(this.model.room!.client.state!.enemy.phase)
       this.shout(n.name, '#ff6a50')
     }
   }

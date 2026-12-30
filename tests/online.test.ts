@@ -66,8 +66,8 @@ describe('戰鬥同步', () => {
     await p.fight()
     p.rooms[1].client.engine!.press('hard')
     await p.run(500)
-    expect(p.rooms[0].grids.get(2)).toHaveLength(200)
-    expect(p.rooms[0].grids.get(2)).toMatch(/[1-7]/)
+    expect(p.rooms[0].grids.get(2)!.cells).toHaveLength(200)
+    expect(p.rooms[0].grids.get(2)!.cells).toMatch(/[1-7]/)
   })
 })
 
