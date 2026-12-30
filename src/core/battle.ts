@@ -5,11 +5,12 @@ import {cleanLock, newChain, strike, type Chain} from './damage'
 import type {LockResult} from './engine'
 import {rollGarbage, type GarbageRow} from './garbage'
 import {rand, type RngState} from './rng'
+import {contribute, dequeue, enqueue, newRescue, RESCUE, rescueNeed, type RescueState} from './rescue'
 import {pickTargets} from './targeting'
 
 /** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
 export type Command = {id: number} & CommandBody
-export type CommandBody = {k: 'garbage'; rows: GarbageRow[]}
+export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive'; rows: number}
 
 /** 玩家回報給房主的事件；seq 連號，房主依此去除重複。 */
 export type PlayerEvent = {seq: number; ack: number} & EventBody
@@ -22,6 +23,10 @@ export type NoticeBody =
   | {n: 'attack'; move: string; targets: number[]}
   | {n: 'phase'; name: string}
   | {n: 'down'; who: number}
+  | {n: 'revive'; who: number}
+  | {n: 'mark'; who: number; rows: number}
+  | {n: 'unmark'; who: number}
+  | {n: 'dead'; who: number}
 
 export interface Stats {
   damage: number
@@ -34,8 +39,12 @@ export interface Stats {
   pieces: number
   downs: number
   garbage: number
+  /** 救援貢獻行數 */
+  rescue: number
+  /** 成功躲過點名的次數 */
+  escapes: number
 }
-export const newStats = (): Stats => ({damage: 0, lines: 0, bombs: 0, quads: 0, tspins: 0, maxCombo: 0, maxStreak: 0, pieces: 0, downs: 0, garbage: 0})
+export const newStats = (): Stats => ({damage: 0, lines: 0, bombs: 0, quads: 0, tspins: 0, maxCombo: 0, maxStreak: 0, pieces: 0, downs: 0, garbage: 0, rescue: 0, escapes: 0})
 
 export interface Fighter {
   id: number
@@ -48,6 +57,10 @@ export interface Fighter {
   outbox: Command[]
   blindUntil: number
   lockUntil: number
+  /** 復活保護：不會被攻擊，垃圾行也不會升上來 */
+  guardUntil: number
+  /** 永久陣亡點名：時限前要消掉 left 行 */
+  mark: {left: number; until: number} | null
   stats: Stats
 }
 
@@ -76,6 +89,7 @@ export interface BattleState {
   result: 'none' | 'won' | 'lost'
   enemy: Enemy
   fighters: Fighter[]
+  rescue: RescueState
   rng: RngState
   notices: Notice[]
   noticeId: number
@@ -113,8 +127,11 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
       outbox: [],
       blindUntil: LONG_AGO,
       lockUntil: LONG_AGO,
+      guardUntil: LONG_AGO,
+      mark: null,
       stats: newStats()
     })),
+    rescue: newRescue(),
     rng: {s: seed},
     notices: [],
     noticeId: 0
@@ -153,7 +170,7 @@ export class Battle {
 
   /** 可以被攻擊選中的人 */
   eligible() {
-    return this.s.fighters.filter(f => f.status === 'alive').map(f => f.id)
+    return this.s.fighters.filter(f => f.status === 'alive' && f.guardUntil <= this.s.time).map(f => f.id)
   }
 
   tick(dt: number) {
@@ -162,6 +179,7 @@ export class Battle {
     const before = s.time
     s.time += dt
     if (s.time <= 0) return
+    this.expireMarks()
     this.advance(before < 0 ? s.time : dt)
     this.judge()
   }
@@ -224,6 +242,7 @@ export class Battle {
       } else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
       else if (fx.type === 'lock') f.lockUntil = s.time + fx.ms
       else if (fx.type === 'drain') this.heal(fx.ratio)
+      else if (fx.type === 'mark') this.mark(f)
     }
   }
 
@@ -232,11 +251,65 @@ export class Battle {
     e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * ratio))
   }
 
+  /* ---------- 永久陣亡點名 ---------- */
+
+  private mark(f: Fighter) {
+    if (f.mark) return
+    const d = DIFFICULTIES[this.s.enemy.difficulty]
+    f.mark = {left: d.markRows, until: this.s.time + d.markMs}
+    this.notify({n: 'mark', who: f.id, rows: d.markRows})
+  }
+
+  private expireMarks() {
+    for (const f of this.s.fighters) {
+      if (!f.mark || f.mark.until > this.s.time) continue
+      f.mark = null
+      f.status = 'dead'
+      f.stats.downs++
+      this.notify({n: 'dead', who: f.id})
+    }
+  }
+
+  private workOffMark(f: Fighter, lines: number) {
+    if (!f.mark) return
+    f.mark.left -= lines
+    if (f.mark.left > 0) return
+    f.mark = null
+    f.stats.escapes++
+    this.notify({n: 'unmark', who: f.id})
+  }
+
+  /* ---------- 倒地與救援 ---------- */
+
+  /** 目前需要消幾行才能救起一位 */
+  get need() {
+    return rescueNeed(this.s.fighters.length, this.def.rescuePerAlly)
+  }
+
+  /** 存活者消行都算救援進度；沒消行時也用來檢查需求變動後是否已達標 */
+  private help(lines: number) {
+    const id = contribute(this.s.rescue, lines, this.need)
+    if (id !== null) this.revive(this.fighter(id)!)
+  }
+
+  private revive(f: Fighter) {
+    f.status = 'alive'
+    f.guardUntil = this.s.time + RESCUE.guardMs
+    f.blindUntil = f.lockUntil = LONG_AGO
+    // 倒地前沒處理完的垃圾行作廢
+    f.outbox = []
+    this.command(f, {k: 'revive', rows: RESCUE.clearRows})
+    this.notify({n: 'revive', who: f.id})
+  }
+
   /** 玩家斷線或離開：直接移出戰鬥，不算倒地 */
   leave(id: number) {
     const {s} = this
     s.fighters = s.fighters.filter(f => f.id !== id)
     if (s.enemy.targets) s.enemy.targets = s.enemy.targets.filter(t => t !== id)
+    dequeue(s.rescue, id)
+    // 人數變少，救援需求跟著降低，可能剛好達標
+    if (s.fighters.some(f => f.status === 'alive')) this.help(0)
     this.judge()
   }
 
@@ -262,6 +335,12 @@ export class Battle {
     if (r.tspin !== 'none') st.tspins++
     st.maxCombo = Math.max(st.maxCombo, f.chain.combo)
     st.maxStreak = Math.max(st.maxStreak, f.chain.streak)
+    const gone = r.lines + r.bombs
+    if (gone) {
+      this.workOffMark(f, gone)
+      if (this.s.rescue.queue.length) f.stats.rescue += gone
+      this.help(gone)
+    }
     if (amount) this.hurt(f, amount, r)
   }
 
@@ -288,6 +367,10 @@ export class Battle {
   private fall(f: Fighter) {
     f.status = 'down'
     f.stats.downs++
+    // 倒地者不是任何攻擊的目標，身上的點名也一併失效
+    f.mark = null
+    f.chain = newChain()
+    enqueue(this.s.rescue, f.id)
     this.notify({n: 'down', who: f.id})
   }
 
