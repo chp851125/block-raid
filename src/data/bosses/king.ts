@@ -14,7 +14,7 @@ export const king: BossDef = {
     decree: {name: '敕令', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2}, {type: 'lock', ms: 4000}], windup: 2500},
     tide: {name: '亡者之潮', target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}], windup: 3500},
     night: {name: '永夜', target: {type: 'all'}, effects: [{type: 'blind', ms: 4500}, {type: 'aggroReset'}], windup: 2500, cd: 0.7},
-    pyre: {name: '焚城', target: {type: 'random', count: 3, perPlayer: 0.5}, effects: [{type: 'garbage', rows: 3, bombs: 2}], windup: 2800},
+    pyre: {name: '焚城', target: {type: 'random', count: 3, perPlayer: 0.5}, effects: [{type: 'garbage', rows: 3}], windup: 2800},
     judgment: {name: '王之裁決', target: {type: 'random', count: 1}, effects: [{type: 'mark'}], windup: 5000, cd: 1.3}
   },
   phases: [

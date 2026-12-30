@@ -9,7 +9,7 @@ export const wisp: BossDef = {
   cd: 7500,
   coins: 35,
   moves: {
-    candle: {name: '遞燭', target: {type: 'random', count: 1, perPlayer: 0.25}, effects: [{type: 'garbage', rows: 2, bombs: 1}], windup: 2500}
+    candle: {name: '遞燭', target: {type: 'random', count: 1, perPlayer: 0.25}, effects: [{type: 'garbage', rows: 2}], windup: 2500}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['candle']}},

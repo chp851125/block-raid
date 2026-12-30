@@ -8,7 +8,7 @@ export function describeMove(b: Battle, m: MoveDef): string {
   const t = m.target
   const who = t.type === 'all' ? '全體' : t.type === 'aggro' ? '仇恨' : t.count > 1 || t.perPlayer ? '隨機多人' : '隨機'
   const what = m.effects.map(e => {
-    if (e.type === 'garbage') return `${b.rowsOf(e.rows, m)} 行${e.bombs ? '含炸彈' : ''}`
+    if (e.type === 'garbage') return `${b.rowsOf(e.rows, m)} 行`
     if (e.type === 'blind') return `遮預覽 ${seconds(e.ms)}`
     if (e.type === 'lock') return `鎖暫存 ${seconds(e.ms)}`
     if (e.type === 'drain') return '命中回血'

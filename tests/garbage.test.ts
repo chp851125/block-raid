@@ -11,19 +11,20 @@ const make = () => {
   e.active = {piece: O, rot: 0, x: 0, y: HIDDEN}
   return {e, locks}
 }
-const bombs = (e: Engine, ats: number[]) => ats.forEach((at, i) => (e.grid[ROWS - ats.length + i] = makeRow({at, bomb: true})))
+const bombs = (e: Engine, ats: number[]) => ats.forEach((at, i) => (e.grid[ROWS - ats.length + i] = makeRow({at})))
 
-it('一次攻擊的缺口對齊；messy 時相鄰兩行不同', () => {
+it('一次攻擊的炸彈對齊；messy 時相鄰兩行不同', () => {
   expect(new Set(rollGarbage({s: 5}, 6).map(r => r.at)).size).toBe(1)
-  const messy = rollGarbage({s: 5}, 20, 0, true)
+  const messy = rollGarbage({s: 5}, 20, true)
   for (let i = 1; i < 20; i++) expect(messy[i].at).not.toBe(messy[i - 1].at)
-  expect(rollGarbage({s: 5}, 4, 2).filter(r => r.bomb)).toHaveLength(2)
+  // 每一行都填滿，剛好一個炸彈
+  for (const r of messy.map(makeRow)) expect([r.filter(c => c === BOMB).length, r.filter(c => c === GARBAGE).length]).toEqual([1, 9])
 })
 it('垃圾行把方塊頂出去算溢出', () => {
   const g = emptyGrid()
   g[1][4] = 1
-  expect(pushGarbage(g, [{at: 0, bomb: false}]).overflow).toBe(false)
-  expect(pushGarbage(g, [{at: 0, bomb: false}, {at: 0, bomb: false}]).overflow).toBe(true)
+  expect(pushGarbage(g, [{at: 0}]).overflow).toBe(false)
+  expect(pushGarbage(g, [{at: 0}, {at: 0}]).overflow).toBe(true)
 })
 it('沒消行時待收垃圾升上來，消行時一行抵一行', () => {
   const {e} = make()
@@ -61,10 +62,11 @@ it('沒壓到炸彈不會爆，整行填滿也不算一般消行', () => {
   expect(locks[0].bombs).toBe(0)
   expect(e.grid[ROWS - 1]).toContain(BOMB)
 })
-it('中間隔著一般垃圾行就不會連鎖；緊鄰的行被消除會引爆', () => {
+it('中間隔著普通行就不會連鎖；緊鄰的行被消除會引爆', () => {
   const {e, locks} = make()
   bombs(e, [0, 0, 0])
-  e.grid[ROWS - 2] = makeRow({at: 5, bomb: false})
+  e.grid[ROWS - 2] = [0, 1, 1, 1, 1, 1, 1, 1, 1, 0]
+  e.grid[ROWS - 3] = makeRow({at: 0})
   e.press('hard')
   expect(locks[0].bombs).toBe(1)
 
@@ -74,12 +76,14 @@ it('中間隔著一般垃圾行就不會連鎖；緊鄰的行被消除會引爆'
   b.e.press('hard')
   expect(b.locks[0]).toEqual({lines: 1, bombs: 1, tspin: 'none'})
 })
-it('埋雷只改最底下的垃圾行', () => {
+it('埋雷把最底下的普通行變成炸彈行，炸彈在最低的一欄；空行與炸彈行不動', () => {
   const g = emptyGrid()
-  for (let i = 1; i <= 6; i++) g[ROWS - i] = makeRow({at: 2, bomb: false})
+  g[ROWS - 1] = makeRow({at: 5})
+  for (let i = 2; i <= 7; i++) g[ROWS - i] = [1, 1, 1, 0, 1, 1, 1, 1, 0, 1]
+  g[ROWS - 7][8] = 1
   const m = plantMines(g, 4)
-  expect(m.filter(r => r.includes(BOMB))).toHaveLength(4)
-  expect(m[ROWS - 6]).toEqual(g[ROWS - 6])
+  for (let i = 2; i <= 5; i++) expect(m[ROWS - i]).toEqual(makeRow({at: 3}))
+  for (const i of [1, 6, 7, 8]) expect(m[ROWS - i]).toEqual(g[ROWS - i])
 })
 it('引信引爆一處；復活清底部並能繼續', () => {
   const {e} = make()
