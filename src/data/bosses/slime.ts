@@ -5,7 +5,7 @@ export const slime: BossDef = {
   name: '毒沼史萊姆',
   kind: 'minion',
   intro: '沒有骨氣，但有很多缺口。',
-  hp: 5400,
+  hp: 4700,
   cd: 7800,
   coins: 50,
   moves: {

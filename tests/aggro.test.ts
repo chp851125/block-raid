@@ -3,10 +3,13 @@ import {describe, expect, it} from 'vitest'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro} from '../src/core/aggro'
 import {pickTargets} from '../src/core/targeting'
 import {hpMultiplier, HP_MULT, rescale} from '../src/core/scaling'
-import {bossOf} from '../src/data/bosses'
+import {bossOf, LORDS} from '../src/data/bosses'
 import {fight, lock} from './helpers'
 
 describe('仇恨', () => {
+  it('BOSS 單人普通血量最高兩萬', () => {
+    expect(Math.max(...LORDS.map(l => Math.round(l.hp * PACE.hp)))).toBe(20_000)
+  })
   it('超過原目標 110% 才切換，剛好 110% 不換', () => {
     const a = newAggro()
     addThreat(a, 1, 1000)
@@ -100,10 +103,10 @@ describe('HP 倍率', () => {
     send(1, lock(4))
     const ratio = b.s.enemy.hp / b.s.enemy.maxHp
     b.leave(2)
-    expect(b.s.enemy.maxHp).toBe(Math.round(3000 * PACE.hp * 1.45))
+    expect(b.s.enemy.maxHp).toBe(Math.round(bossOf('skeleton').hp * PACE.hp * 1.45))
     expect(b.s.enemy.hp / b.s.enemy.maxHp).toBeCloseTo(ratio, 3)
     b.leave(99)
-    expect(b.s.enemy.maxHp).toBe(Math.round(3000 * PACE.hp * 1.45))
+    expect(b.s.enemy.maxHp).toBe(Math.round(bossOf('skeleton').hp * PACE.hp * 1.45))
   })
   it('垃圾行數不隨人數改變', () => {
     expect(fight(6).b.rowsOf(3)).toBe(fight(1).b.rowsOf(3))

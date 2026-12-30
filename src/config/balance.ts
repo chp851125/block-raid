@@ -6,8 +6,8 @@ export const DAMAGE = {
   /** 每炸掉一行，以及連鎖時每多一行的加成 */
   bomb: 130,
   bombChain: 25,
-  /** 全消：這次消完盤面一格不剩 */
-  perfect: 2000,
+  /** 全消另外扣敵人總血量的這個比例，不受任何倍率影響 */
+  perfect: 0.2,
   /** 每段 Combo 加成與上限 */
   combo: 40,
   comboMax: 20,
@@ -19,7 +19,7 @@ export const DAMAGE = {
 
 /** 整體節奏：乘在每隻 BOSS 的 HP 與攻擊 CD 上 */
 export const PACE = {
-  hp: 1.1,
+  hp: 1,
   cd: 0.92,
   /** 每次攻擊的垃圾行倍率 */
   rows: 1,

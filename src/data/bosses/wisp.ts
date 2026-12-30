@@ -5,7 +5,7 @@ export const wisp: BossDef = {
   name: '燭火幽魂',
   kind: 'minion',
   intro: '熱心地把蠟燭送到每個人的盤面上，點燃的那種。',
-  hp: 3600,
+  hp: 3100,
   cd: 7500,
   coins: 35,
   moves: {

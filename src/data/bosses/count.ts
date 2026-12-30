@@ -5,7 +5,7 @@ export const count: BossDef = {
   name: '血鏡伯爵',
   kind: 'boss',
   intro: '鏡子裡看不到他，所以他一直以為自己很帥。',
-  hp: 11500,
+  hp: 10000,
   cd: 7400,
   coins: 125,
   aggro: {decay: 0.02},

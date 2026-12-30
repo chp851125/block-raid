@@ -5,7 +5,7 @@ export const warden: BossDef = {
   name: '鐵門守衛 葛倫',
   kind: 'boss',
   intro: '守門三百年，唯一的興趣是把訪客打回門外。',
-  hp: 9000,
+  hp: 7800,
   cd: 8200,
   coins: 100,
   aggro: {decay: 0.02},

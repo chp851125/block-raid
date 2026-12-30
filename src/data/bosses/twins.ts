@@ -5,7 +5,7 @@ export const twins: BossDef = {
   name: '雙面石像',
   kind: 'boss',
   intro: '一張臉記仇，一張臉隨緣，兩張臉都不好惹。',
-  hp: 11500,
+  hp: 10000,
   cd: 7800,
   coins: 115,
   aggro: {decay: 0.02},

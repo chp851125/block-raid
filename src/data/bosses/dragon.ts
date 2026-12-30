@@ -5,7 +5,7 @@ export const dragon: BossDef = {
   name: '骨龍',
   kind: 'boss',
   intro: '只剩骨頭，脾氣倒是一點都沒少。',
-  hp: 14500,
+  hp: 12600,
   cd: 8400,
   coins: 135,
   moves: {

@@ -5,7 +5,7 @@ export const nun: BossDef = {
   name: '蝕燭修女',
   kind: 'boss',
   intro: '她為每位訪客點一根蠟燭，然後把燈全關掉。',
-  hp: 10000,
+  hp: 8700,
   cd: 7600,
   coins: 110,
   moves: {

@@ -5,7 +5,7 @@ export const executioner: BossDef = {
   name: '處刑官',
   kind: 'boss',
   intro: '判決書早就寫好了，只差填上表現最好那位的名字。',
-  hp: 16500,
+  hp: 14300,
   cd: 7600,
   coins: 160,
   aggro: {decay: 0.015},

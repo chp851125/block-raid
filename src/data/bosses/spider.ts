@@ -5,7 +5,7 @@ export const spider: BossDef = {
   name: '織影蛛后',
   kind: 'boss',
   intro: '八隻手同時織毛線，而你就是那件毛衣。',
-  hp: 13000,
+  hp: 11300,
   cd: 7000,
   coins: 130,
   moves: {
