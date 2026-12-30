@@ -101,7 +101,7 @@ describe('房間流程', () => {
     const {seed} = r.state.run
     win(r)
     r.act({a: 'next'})
-    expect(r.state.run).toEqual({seed, floor: 2})
+    expect(r.state.run).toEqual({seed, floor: 2, used: []})
     r.battle!.s.time = 0
     r.battle!.s.fighters[0].status = 'dead'
     for (let i = 0; i < 40; i++) r.update(100)
