@@ -4,21 +4,19 @@ import {randInt, type RngState} from './rng'
 export const GARBAGE = 8
 export const BOMB = 9
 
-/** 一列垃圾：at 是缺口位置，或炸彈格的位置 */
+/** 一列垃圾：整行填滿，at 是炸彈格的位置 */
 export interface GarbageRow {
   at: number
-  bomb: boolean
 }
 
-export const makeRow = ({at, bomb}: GarbageRow): Row =>
-  Array.from({length: COLS}, (_, x) => (x === at ? (bomb ? BOMB : 0) : GARBAGE))
+export const makeRow = ({at}: GarbageRow): Row => Array.from({length: COLS}, (_, x) => (x === at ? BOMB : GARBAGE))
 
-/** 產生一次攻擊的垃圾行；一般缺口對齊，messy 時每行不同。 */
-export function rollGarbage(rng: RngState, rows: number, bombs = 0, messy = false): GarbageRow[] {
+/** 產生一次攻擊的垃圾行；一般炸彈對齊，messy 時每行不同。 */
+export function rollGarbage(rng: RngState, rows: number, messy = false): GarbageRow[] {
   let at = randInt(rng, COLS)
   return Array.from({length: rows}, (_, i) => {
     if (messy && i) at = (at + 1 + randInt(rng, COLS - 1)) % COLS
-    return {at, bomb: i < bombs}
+    return {at}
   })
 }
 
@@ -53,14 +51,17 @@ export const detonated = (grid: Grid, cells: readonly (readonly [number, number]
     ...cleared.flatMap(y => [y - 1, y + 1])
   ])
 
-/** 把最底下 n 行垃圾行改成炸彈行，缺口補上炸彈 */
+/** 把最底下 n 行有方塊的普通行改成炸彈行；炸彈放在堆得最低的那一欄，才壓得到 */
 export function plantMines(grid: Grid, n: number): Grid {
+  const top = Array.from({length: COLS}, (_, x) => {
+    const y = grid.findIndex(r => r[x] !== 0)
+    return y < 0 ? ROWS : y
+  })
+  const at = top.indexOf(Math.max(...top))
   const out = [...grid]
   for (let y = ROWS - 1; y >= 0 && n > 0; y--) {
-    const row = grid[y]
-    if (!row.includes(GARBAGE) || isBombRow(row)) continue
-    const hole = row.indexOf(0)
-    out[y] = row.map((c, x) => (x === hole ? BOMB : c || GARBAGE))
+    if (isBombRow(grid[y]) || grid[y].every(c => c === 0)) continue
+    out[y] = makeRow({at})
     n--
   }
   return out

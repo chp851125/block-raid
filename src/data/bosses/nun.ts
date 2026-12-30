@@ -9,7 +9,7 @@ export const nun: BossDef = {
   cd: 7600,
   coins: 110,
   moves: {
-    rain: {name: '燭雨', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2, bombs: 1}], windup: 2500},
+    rain: {name: '燭雨', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2}], windup: 2500},
     dark: {name: '熄燈', target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'blind', ms: 5000}, {type: 'garbage', rows: 1}], windup: 2500, cd: 0.8}
   },
   phases: [
