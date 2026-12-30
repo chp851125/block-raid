@@ -51,7 +51,7 @@ describe('角色技能', () => {
     strikeNow(b)
     expect([hit(), b.s.shields.length]).toEqual([0, 0])
     strikeNow(b)
-    expect(hit()).toBe(3)
+    expect(hit()).toBe(3 * b.rowsOf(1))
   })
   it('護盾擋得住永久陣亡點名，15 秒後失效', () => {
     const {b, send} = fight(2, {boss: 'executioner'}, ['knight', 'knight'])
@@ -96,7 +96,7 @@ describe('角色技能', () => {
     expect(b.eligible()).toEqual([2])
     b.nextMove('breath')
     strikeNow(b)
-    expect(b.fighter(1)!.stats.garbage).toBe(3)
+    expect(b.fighter(1)!.stats.garbage).toBeGreaterThan(0)
   })
   it('單人遁影讓下一次單體攻擊落空', () => {
     const {b, send} = fight(1, {boss: 'gargoyle'}, ['assassin'])

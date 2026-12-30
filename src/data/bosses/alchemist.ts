@@ -8,6 +8,7 @@ export const alchemist: BossDef = {
   hp: 15500,
   cd: 7400,
   coins: 140,
+  power: {single: 0.8},
   aggro: {decay: 0.02},
   moves: {
     flask: {name: '爆瓶', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 3}], windup: 2500},

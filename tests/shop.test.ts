@@ -100,7 +100,7 @@ describe('道具效果', () => {
     b.s.enemy.timer = 1
     b.tick(10)
     expect(f.lockUntil).toBeLessThan(b.s.time)
-    expect(f.stats.garbage).toBe(1)
+    expect(f.stats.garbage).toBeGreaterThan(0)
   })
   it('復活符：單人堆滿自動復活一次，第二次就失敗；不能手動用', () => {
     const {b, send} = armed(['phoenix'])

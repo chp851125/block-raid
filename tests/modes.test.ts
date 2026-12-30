@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {DIFFICULTIES, type Difficulty} from '../src/config/balance'
+import {DIFFICULTIES, TOWER, type Difficulty} from '../src/config/balance'
 import {Battle, createBattle} from '../src/core/battle'
 import {advance, floorBoss, floorMul, newProgress, reward, specOf, validChoice, type Choice} from '../src/core/modes'
 import {BOSSES, bossOf, LORDS, MINIONS} from '../src/data/bosses'
@@ -74,7 +74,7 @@ describe('爬塔', () => {
     expect(b.hp).toBeGreaterThan(a.hp)
     expect(b.cd).toBeLessThan(a.cd)
     expect(b.rows).toBeGreaterThan(a.rows)
-    expect([c.cd, c.rows]).toEqual([0.5, 2.2])
+    expect([c.cd, c.rows]).toEqual([TOWER.cdMin, TOWER.rowsMax])
   })
 })
 

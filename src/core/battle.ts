@@ -276,7 +276,7 @@ export class Battle {
   rowsOf(rows: number, move = this.move) {
     const e = this.s.enemy
     const power = this.def.power?.[move.target.type === 'all' ? 'all' : 'single'] ?? 1
-    return Math.max(1, Math.round(rows * power * (this.phase.power ?? 1) * DIFFICULTIES[e.difficulty].rows * e.mul.rows))
+    return Math.max(1, Math.round(rows * power * (this.phase.power ?? 1) * PACE.rows * DIFFICULTIES[e.difficulty].rows * e.mul.rows))
   }
 
   private hit() {
