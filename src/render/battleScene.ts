@@ -138,10 +138,9 @@ export class BattleScene extends Phaser.Scene {
     this.watching.setVisible(!client.engine)
     this.drawSelf(client)
     this.drawSkill(client)
+    this.drawWarning(b, client)
     this.drawBanner(client)
     this.drawAlert(b, client)
-    // 只有一人時一定是自己，不必提示
-    this.hated.setVisible(b.usesAggro && s.fighters.length > 1 && s.aggro.target === client.me && !client.self?.mark)
     if (s.result !== 'none' && this.ended !== s.id) {
       this.ended = s.id
       sound.end(s.result === 'won')
@@ -202,6 +201,22 @@ export class BattleScene extends Phaser.Scene {
     const wait = Math.ceil(-client.now / 1000)
     this.intro.setText(wait > 0 ? `${bossOf(s.enemy.boss).name}\n${bossOf(s.enemy.boss).intro}` : '')
     this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
+  }
+
+  /** 盤面下方：被鎖定時預告這招會做什麼，平常提示仇恨 */
+  private drawWarning(b: Battle, client: BattleClient) {
+    const {s} = b
+    const e = s.enemy
+    const f = client.self
+    const aimed = s.result === 'none' && f?.status === 'alive' && !!e.targets?.includes(client.me)
+    const deadly = b.move.effects.some(x => x.type === 'mark')
+    let text = ''
+    // 點名倒數用同一個位置，優先顯示
+    if (f?.mark) text = ''
+    else if (aimed) text = `▼ ${deadly ? '永久陣亡點名' : b.move.name}正瞄準你　${Math.max(0, (e.timer - Math.max(0, client.now - s.time)) / 1000).toFixed(1)} 秒`
+    else if (b.usesAggro && s.fighters.length > 1 && s.aggro.target === client.me) text = 'BOSS 正盯著你'
+    this.hated.setText(text).setColor(aimed ? (deadly ? '#ff3040' : '#ffc060') : '#ff6a50')
+    if (aimed) this.meter.lineStyle(4, deadly ? 0xff3040 : 0xffa030, 0.4 + 0.4 * Math.sin(this.time.now / 90)).strokeRect(552, 98, this.board.w + 16, this.board.h + 14)
   }
 
   /** 倒地、點名等只和自己有關的提示 */

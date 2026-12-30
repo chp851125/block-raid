@@ -82,9 +82,9 @@ export class TeamView {
       c.state.setScale(Math.min(1, (tw - 8) / c.state.width))
       const share = total ? Math.round((f.stats.damage / total) * 100) : 0
       const hated = b.usesAggro && state.aggro.target === f.id
-      const info = [`傷害 ${share}%　技能${f.skill ? '可用' : '已用'}`, [hated && '仇恨目標', f.id === aid && '支援對象'].filter(Boolean).join('　')]
+      const info = [`傷害 ${share}%　技能${f.skill ? '可用' : '已用'}`, [state.enemy.targets?.includes(f.id) && '▼ 被瞄準', hated && '仇恨目標', f.id === aid && '支援對象'].filter(Boolean).join('　')]
       c.lines.forEach((t, k) => t.setPosition(tx, y + 98 + k * 24).setText(info[k]))
-      c.lines[1].setColor(hated ? '#ff6a50' : '#7fd0ff')
+      c.lines[1].setColor(hated || state.enemy.targets?.includes(f.id) ? '#ff6a50' : '#7fd0ff')
       const tall = Math.min(130, h - 92)
       c.hero.setTexture(heroKey(this.s, f.char, skins.get(f.id))).setPosition(X + W - 10, y + h - 5).setDisplaySize((tall * 260) / 300, tall).setAlpha(f.status === 'alive' ? 1 : 0.35)
       if (f.id === aid) c.g.lineStyle(3, 0x7fd0ff).strokeRoundedRect(X + 5, y + 5, W - 10, h - 10, 4)
