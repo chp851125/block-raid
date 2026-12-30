@@ -86,6 +86,6 @@ export class BattleClient {
   }
 
   get blind() {
-    return (this.self?.blindUntil ?? 0) > this.now
+    return (this.self?.blindUntil ?? -1e9) > this.now
   }
 }

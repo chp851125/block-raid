@@ -92,6 +92,8 @@ export interface Entrant {
 }
 
 const NOTICE_KEEP = 24
+/** 倒數期間時間是負的，所以「沒有效果」要用很早的時間表示 */
+const LONG_AGO = -1e9
 
 export function createBattle(id: string, seed: number, spec: EnemySpec, entrants: Entrant[]): BattleState {
   const difficulty = spec.difficulty ?? 'normal'
@@ -109,8 +111,8 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
       seq: 0,
       cmdId: 0,
       outbox: [],
-      blindUntil: 0,
-      lockUntil: 0,
+      blindUntil: LONG_AGO,
+      lockUntil: LONG_AGO,
       stats: newStats()
     })),
     rng: {s: seed},

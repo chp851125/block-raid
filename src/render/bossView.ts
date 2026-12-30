@@ -1,0 +1,81 @@
+import Phaser from 'phaser'
+import {settings} from '../game/settings'
+import {BOSS_ART, BOSS_H, BOSS_W} from './bosses'
+import {label} from './hud'
+import {oval, radial} from './paint'
+import {paintTexture} from './textures'
+
+const LAYERS = ['back', 'body', 'front', 'glow'] as const
+
+/** BOSS 立繪：待機、出手、受傷、狂暴動作 */
+export class BossView {
+  root: Phaser.GameObjects.Container
+  private art: Phaser.GameObjects.Container
+  private layers: Partial<Record<(typeof LAYERS)[number], Phaser.GameObjects.Image>> = {}
+  private aura: Phaser.GameObjects.Image
+  private last = 0
+  private dead = false
+
+  constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, id: string) {
+    const def = BOSS_ART[id] ?? BOSS_ART.skeleton
+    this.root = scene.add.container(x, y)
+    paintTexture(scene, 'aura', 512, 512, c => oval(c, radial(c, 256, 256, 256, 'rgba(255,60,40,.55)', 'rgba(200,20,40,.22)', 'rgba(160,0,30,0)'), 256, 256, 256))
+    this.aura = scene.add.image(0, -20, 'aura').setScale(1.7).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD)
+    this.root.add(this.aura)
+    if (!def.floats) this.root.add(scene.add.ellipse(0, 342, 440, 50, 0x000000, 0.55))
+    this.art = scene.add.container()
+    this.root.add(this.art)
+    for (const k of LAYERS) {
+      const draw = def[k]
+      if (!draw) continue
+      const im = scene.add.image(0, 0, paintTexture(scene, `boss-${k}`, BOSS_W, BOSS_H, draw))
+      this.layers[k] = im
+      this.art.add(im)
+    }
+    this.layers.glow?.setBlendMode(Phaser.BlendModes.ADD)
+    const idle = (o: object | undefined, props: object, duration: number) =>
+      o && scene.tweens.add({targets: o, ...props, duration, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'})
+    if (def.floats) idle(this.art, {y: -22}, 1900)
+    else idle(this.art, {scaleY: 1.014, y: -5}, 1700)
+    idle(this.layers.back, {scaleX: 1.04, angle: 0.8}, 2300)
+    idle(this.layers.front, {y: -7, angle: -0.8}, 1500)
+    idle(this.layers.glow, {alpha: 0.45}, 900)
+  }
+
+  attack() {
+    if (this.dead) return
+    this.scene.tweens.add({targets: this.root, x: this.x - 70, duration: 130, yoyo: true, ease: 'Back.easeIn'})
+    this.scene.tweens.add({targets: this.root, angle: -4, duration: 130, yoyo: true})
+  }
+
+  hurt(amount: number) {
+    const s = this.scene
+    // 小傷害太密集時只跳數字
+    if (s.time.now - this.last > 120 && !this.dead) {
+      this.last = s.time.now
+      for (const k of LAYERS) this.layers[k]?.setTintFill(0xffe6d0)
+      s.time.delayedCall(60, () => LAYERS.forEach(k => this.layers[k]?.clearTint()))
+      s.tweens.add({targets: this.root, x: this.x + Math.min(26, 6 + amount / 60), duration: 50, yoyo: true})
+    }
+    const big = amount >= 600
+    const t = label(s, this.x + Phaser.Math.Between(-110, 110), this.y - Phaser.Math.Between(60, 200), amount.toLocaleString(), big ? 54 : amount >= 300 ? 38 : 28, big ? '#ffd45e' : '#fff0d8', 0.5)
+    t.setStroke('#3a0c14', 6)
+    s.tweens.add({targets: t, y: t.y - 90, alpha: 0, scale: big ? 1.3 : 1, duration: big ? 1300 : 900, ease: 'Quad.easeOut', onComplete: () => t.destroy()})
+  }
+
+  enrage(level: number) {
+    this.scene.tweens.add({targets: this.aura, alpha: Math.min(1, level * 0.6), duration: 500})
+    if (settings.shake) this.scene.cameras.main.shake(350, 0.004 * settings.shake)
+  }
+
+  die() {
+    if (this.dead) return
+    this.dead = true
+    this.scene.tweens.add({targets: this.root, alpha: 0, y: this.y + 130, angle: 8, duration: 1500, ease: 'Quad.easeIn'})
+  }
+
+  destroy() {
+    this.scene.tweens.killTweensOf([this.root, this.art, this.aura, ...Object.values(this.layers)])
+    this.root.destroy()
+  }
+}
