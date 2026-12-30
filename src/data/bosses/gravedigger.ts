@@ -11,7 +11,7 @@ export const gravedigger: BossDef = {
   aggro: {decay: 0.02},
   moves: {
     shovel: {name: '鏟擊', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2500},
-    dirt: {name: '揚土', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2, messy: true}], windup: 2500},
+    dirt: {name: '揚土', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2}], windup: 2500},
     call: {name: '點名入土', target: {type: 'random', count: 1}, effects: [{type: 'mark'}], windup: 4000, cd: 1.3}
   },
   phases: [

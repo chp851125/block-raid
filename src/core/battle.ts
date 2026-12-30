@@ -295,7 +295,7 @@ export class Battle {
       if (fx.type === 'garbage') {
         const n = this.rowsOf(fx.rows, move)
         f.stats.garbage += n
-        this.command(f, {k: 'garbage', rows: rollGarbage(s.rng, n, fx.messy)})
+        this.command(f, {k: 'garbage', rows: rollGarbage(s.rng, n)})
       } else if ((fx.type === 'blind' || fx.type === 'lock') && f.calmUntil > s.time) continue
       else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
       else if (fx.type === 'lock') f.lockUntil = s.time + fx.ms

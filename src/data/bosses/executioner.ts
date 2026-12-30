@@ -10,7 +10,7 @@ export const executioner: BossDef = {
   coins: 160,
   aggro: {decay: 0.015},
   moves: {
-    cleave: {name: '斷頸', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 4}], windup: 2800},
+    cleave: {name: '斷頸', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2800},
     chain: {name: '鐐銬', target: {type: 'random', count: 2, perPlayer: 0.34}, effects: [{type: 'lock', ms: 5000}, {type: 'garbage', rows: 2}], windup: 2300},
     guillotine: {name: '斬首台', target: {type: 'aggro'}, effects: [{type: 'mark'}, {type: 'aggroReset'}], windup: 4500, cd: 1.3}
   },

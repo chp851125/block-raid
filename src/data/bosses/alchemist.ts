@@ -12,7 +12,7 @@ export const alchemist: BossDef = {
   aggro: {decay: 0.02},
   moves: {
     flask: {name: '爆瓶', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 3}], windup: 2500},
-    acid: {name: '潑酸', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3, messy: true}], windup: 2300},
+    acid: {name: '潑酸', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2300},
     fume: {name: '濃煙', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'garbage', rows: 1}], windup: 2800}
   },
   phases: [

@@ -11,14 +11,8 @@ export interface GarbageRow {
 
 export const makeRow = ({at}: GarbageRow): Row => Array.from({length: COLS}, (_, x) => (x === at ? BOMB : GARBAGE))
 
-/** 產生一次攻擊的垃圾行；一般炸彈對齊，messy 時每兩行換一欄。 */
-export function rollGarbage(rng: RngState, rows: number, messy = false): GarbageRow[] {
-  let at = randInt(rng, COLS)
-  return Array.from({length: rows}, (_, i) => {
-    if (messy && i && i % 2 === 0) at = (at + 1 + randInt(rng, COLS - 1)) % COLS
-    return {at}
-  })
-}
+/** 產生一次攻擊的垃圾行；每一行的炸彈位置各自隨機，剛好同欄也不避開。 */
+export const rollGarbage = (rng: RngState, rows: number): GarbageRow[] => Array.from({length: rows}, () => ({at: randInt(rng, COLS)}))
 
 /** 從底部推入垃圾行；把方塊頂出最上緣時 overflow 為真。 */
 export function pushGarbage(grid: Grid, rows: GarbageRow[]): {grid: Grid; overflow: boolean} {
