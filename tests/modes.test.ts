@@ -129,6 +129,35 @@ describe('房間流程', () => {
     r.act({a: 'lobby'})
     expect(r.state.paused).toBe(false)
   })
+  it('重新開始：同一關從頭打，用掉的道具照扣，技能次數重算', () => {
+    const r = solo()
+    r.state.members[0].purse.items.hourglass = 1
+    r.state.members[0].purse.loadout = ['hourglass']
+    r.act({a: 'restart'})
+    expect(r.state.phase).toBe('lobby')
+    r.act({a: 'start'})
+    for (let i = 0; i < 40; i++) r.update(100)
+    const id = r.battle!.s.id
+    r.client.useItem(0)
+    r.client.useSkill()
+    r.update(100)
+    r.act({a: 'pause', on: true})
+    r.act({a: 'restart'})
+    r.update(100)
+    expect(r.battle!.s.id).not.toBe(id)
+    expect(r.client.state!.id).toBe(r.battle!.s.id)
+    expect([r.state.phase, r.paused, r.battle!.s.fighters[0].skill]).toEqual(['battle', false, true])
+    expect(r.state.members[0].purse.items.hourglass ?? 0).toBe(0)
+    expect(r.battle!.s.fighters[0].items).toEqual([])
+  })
+  it('重新開始爬塔會回到第 1 層', () => {
+    const r = solo()
+    r.act({a: 'select', choice: {mode: 'tower'}})
+    r.act({a: 'start'})
+    r.state.run.floor = 4
+    r.act({a: 'restart'})
+    expect(r.state.run.floor).toBe(1)
+  })
   it('戰鬥中不能改選擇或重開', () => {
     const r = solo()
     r.act({a: 'start'})

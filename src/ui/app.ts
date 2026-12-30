@@ -18,7 +18,7 @@ import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
 import {drillPanel, freePanel, lessonPanel, openPractice, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
 import {featsToast, openFeats} from './featsPanel'
 import {resultScreen} from './resultScreen'
-import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
+import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, restartNotes, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {openShop, refreshShop} from './shopPanel'
@@ -277,6 +277,12 @@ export class App implements BattleModel, PracticeModel {
     })
   }
 
+  private askRestart = () => {
+    const r = this.room
+    if (!r?.isHost) return
+    this.closeAsk = confirmBox('要重新開始嗎？', restartNotes(r), '確定重新開始', () => this.room === r && r.act({a: 'restart'}))
+  }
+
   private shop = () => openShop(() => this.room)
 
   private render() {
@@ -312,7 +318,7 @@ export class App implements BattleModel, PracticeModel {
         : !r.ready ? [waitScreen(this.leave)]
         : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
-        : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askExit})]
+        : r.paused ? [pauseScreen(r, {resume: this.togglePause, restart: this.askRestart, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))
     this.corner.replaceChildren(...(phase === 'battle'
       ? [r!.isHost && h('button', {textContent: r!.paused ? '繼續' : '暫停', title: 'Esc', onclick: this.togglePause}), h('button', {textContent: EXIT_TEXT[exitOf(r!)], onclick: this.askExit}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})].filter(b => !!b)
