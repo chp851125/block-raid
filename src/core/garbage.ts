@@ -11,11 +11,11 @@ export interface GarbageRow {
 
 export const makeRow = ({at}: GarbageRow): Row => Array.from({length: COLS}, (_, x) => (x === at ? BOMB : GARBAGE))
 
-/** 產生一次攻擊的垃圾行；一般炸彈對齊，messy 時每行不同。 */
+/** 產生一次攻擊的垃圾行；一般炸彈對齊，messy 時每兩行換一欄。 */
 export function rollGarbage(rng: RngState, rows: number, messy = false): GarbageRow[] {
   let at = randInt(rng, COLS)
   return Array.from({length: rows}, (_, i) => {
-    if (messy && i) at = (at + 1 + randInt(rng, COLS - 1)) % COLS
+    if (messy && i && i % 2 === 0) at = (at + 1 + randInt(rng, COLS - 1)) % COLS
     return {at}
   })
 }
@@ -31,7 +31,7 @@ export const isBombRow = (row: Row) => row.includes(BOMB)
 /** 一般消行：整列填滿且沒有炸彈格 */
 export const fullRows = (grid: Grid) => grid.flatMap((r, y) => (r.every(c => c !== 0) && !isBombRow(r) ? [y] : []))
 
-/** 從起爆列往上下相鄰的炸彈行連鎖 */
+/** 從起爆列往上下連鎖；緊鄰的炸彈行要炸彈在同一欄才會一起爆 */
 export function chain(grid: Grid, seeds: number[]): number[] {
   const hit = new Set<number>()
   const queue = seeds.filter(y => y >= 0 && y < ROWS && isBombRow(grid[y]))
@@ -39,7 +39,7 @@ export function chain(grid: Grid, seeds: number[]): number[] {
     const y = queue.pop()!
     if (hit.has(y)) continue
     hit.add(y)
-    for (const n of [y - 1, y + 1]) if (n >= 0 && n < ROWS && isBombRow(grid[n])) queue.push(n)
+    for (const n of [y - 1, y + 1]) if (n >= 0 && n < ROWS && grid[n][grid[y].indexOf(BOMB)] === BOMB) queue.push(n)
   }
   return [...hit].sort((a, b) => a - b)
 }
