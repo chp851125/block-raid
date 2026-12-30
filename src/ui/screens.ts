@@ -102,6 +102,7 @@ export interface LobbyActions {
   leave(): void
   shop(): void
   record(): void
+  practice(): void
   recording: boolean
 }
 
@@ -123,7 +124,7 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
       h('ul', {className: 'members'}, ...s.members.map(m =>
         h('li', {}, heroPortrait(m.char, m.purse.look.skins[m.char], 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && !room.solo && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
     heroPicker(room),
-    questPicker(room),
+    questPicker(room, on.practice),
     h('footer', {}, shopButton(room, on.shop), room.isHost
       ? h('button', {className: 'primary', textContent: '開戰', onclick: () => room.act({a: 'start'})})
       : h('p', {textContent: '等待房主開戰…'})))

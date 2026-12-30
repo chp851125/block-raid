@@ -5,13 +5,13 @@ import {Battle, type Notice} from '../core/battle'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
-import type {LockResult} from '../core/engine'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
 import {keyHint, keyName, settings} from '../game/settings'
 import {BoardView} from './boardView'
 import {BossView} from './bossView'
 import {frame, label, PieceIcon} from './hud'
+import {praise} from './praise'
 import {heroKey, paintCells, RES} from './textures'
 import {COLOR} from './theme'
 import {TeamView} from './teamView'
@@ -152,7 +152,7 @@ export class BattleScene extends Phaser.Scene {
     }
     for (const fx of e.fx.splice(0)) {
       this.board.play(fx)
-      if (fx.t === 'clear') this.praise(fx.result)
+      if (fx.t === 'clear') praise(this, fx.result)
       sound.fx(fx)
       if (fx.t === 'rise' && settings.shake) this.cameras.main.shake(140, 0.0018 * fx.rows * settings.shake)
     }
@@ -171,16 +171,6 @@ export class BattleScene extends Phaser.Scene {
     this.meter.clear().fillStyle(0xff5130).fillRect(552, 104 + this.board.h - Math.min(20, n) * 37, 6, Math.min(20, n) * 37)
     // 被點名時整個盤面亮紅框
     if (client.self?.mark) this.meter.lineStyle(6, 0xff3040, 0.55 + 0.45 * Math.sin(this.time.now / 120)).strokeRect(548, 94, this.board.w + 24, this.board.h + 22)
-  }
-
-  /** 盤面上方跳出這次消了什麼，T 轉成功才看得出來 */
-  private praise({lines, bombs, tspin}: LockResult) {
-    const count = ['', '單消', '雙消', '三消'][lines] ?? ''
-    const text = [tspin !== 'none' && `T 轉${tspin === 'mini' ? '（小）' : ''}${count}`, lines >= 4 && '四行全消', bombs > 0 && `引爆 ${bombs} 行`].filter(Boolean).join('\n')
-    if (!text) return
-    const t = label(this, 745, 250, text, 40, tspin !== 'none' ? '#d9a8ff' : lines >= 4 ? '#8fe8f2' : '#ffb060', 0.5).setStroke('#1a0a12', 9).setAlign('center').setDepth(4)
-    this.tweens.add({targets: t.setScale(0.6), scale: 1, duration: 180, ease: 'Back.easeOut'})
-    this.tweens.add({targets: t, alpha: 0, y: 215, delay: 800, duration: 350, onComplete: () => t.destroy()})
   }
 
   private drawSkill(client: BattleClient) {
