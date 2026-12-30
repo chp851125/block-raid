@@ -96,6 +96,25 @@ describe('暫停', () => {
   })
 })
 
+describe('重新開始', () => {
+  it('只有房主能按，全隊一起回到新的一場，退出的人也回來', async () => {
+    const p = await Party.of(3)
+    await p.fight()
+    const id = p.rooms[0].battle!.s.id
+    p.rooms[2].act({a: 'quit'})
+    p.rooms[1].act({a: 'restart'})
+    await p.run(300)
+    expect(p.rooms[0].battle!.s.id).toBe(id)
+    p.rooms[0].act({a: 'pause', on: true})
+    await p.run(300)
+    p.rooms[0].act({a: 'restart'})
+    await p.run(500)
+    expect(new Set(p.rooms.map(r => r.client.state!.id)).size).toBe(1)
+    expect(p.rooms[0].battle!.s.id).not.toBe(id)
+    expect(p.rooms.every(r => !r.paused && !!r.client.engine)).toBe(true)
+  })
+})
+
 describe('中途退出戰鬥', () => {
   it('隊員退出後留在房間觀戰，其他人繼續打，下一場照常參戰', async () => {
     const p = await Party.of(3)

@@ -76,13 +76,20 @@ export function exitNotes(room: Room, exit: Exit): string[] {
   return room.solo ? [lost] : [lost, '你是房主，全隊會一起回到選關，房間不會解散。']
 }
 
+/** 重新開始之前要讓人知道的後果 */
+export function restartNotes(room: Room): string[] {
+  const what = room.state.choice.mode === 'tower' ? '這趟爬塔會放棄，從第 1 層重新開始。' : '這場會放棄，馬上從頭再打一次。'
+  return [what, '用掉的道具不會退回，技能可以再用一次。', ...(room.solo ? [] : ['全隊會一起重新開始，中途退出的人也會回到戰鬥。'])]
+}
+
 /** 暫停中：房主可以繼續，其他人等房主 */
-export function pauseScreen(room: Room, on: {resume(): void; settings(): void; leave(): void}) {
+export function pauseScreen(room: Room, on: {resume(): void; restart(): void; settings(): void; leave(): void}) {
   return h('main', {className: 'panel pause'},
     h('h2', {textContent: '暫停中'}),
     h('p', {textContent: room.isHost ? '按 Esc 或「繼續」回到戰鬥。' : '房主按了暫停，等房主繼續。'}),
     h('nav', {},
       room.isHost && h('button', {className: 'primary', textContent: '繼續', onclick: on.resume}),
+      h('button', {textContent: '重新開始', disabled: !room.isHost, title: room.isHost ? '' : '只有房主可以重新開始', onclick: on.restart}),
       h('button', {textContent: '設定', onclick: on.settings}),
       h('button', {textContent: EXIT_TEXT[exitOf(room)], onclick: on.leave})))
 }
@@ -111,6 +118,7 @@ export interface LobbyActions {
 export function lobbyScreen(room: Room, on: LobbyActions) {
   const s = room.state
   const code = room.session?.config.roomId
+  const password = room.session?.config.password
   const copy = h('button', {textContent: '複製邀請連結'})
   copy.onclick = async () => {
     await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${code}`).catch(() => {})
@@ -119,7 +127,10 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
   const hostId = Math.min(...s.members.map(m => m.id))
   return h('main', {className: 'panel lobby'},
     h('header', {},
-      h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
+      h('div', {className: 'room'},
+        h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
+        // 密碼只有已經進房的人看得到，邀請連結裡不含
+        password && h('p', {}, '密碼 ', h('b', {textContent: password}))),
       h('div', {className: 'bar'}, code && copy, s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
     // 單人的隊伍只有自己，下面的角色列就看得到
     !room.solo && h('section', {},

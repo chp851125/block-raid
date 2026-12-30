@@ -137,6 +137,9 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .seal {position: absolute; top: -6px; right: -4px; font-style: normal; font-size: 12px; line-height: 20px; padding: 0 7px; border-radius: 10px; color: #fff3d4; background: radial-gradient(circle at 60% 30%, #6fc985, #2e7a47 70%); box-shadow: 0 1px 4px #000; border: 1px solid #f5d684}
 .options .grid {padding-top: 6px}
 .tally {grid-column: 1 / -1}
+.room {display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 18px}
+.room p {margin: 0; color: #cbbfae}
+.room b {color: #f5d684; letter-spacing: .06em; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text}
 .pause {text-align: center; display: grid; gap: 14px; width: 340px}
 .pause nav {display: grid; gap: 10px}
 #screen:has(.pause) {background: rgba(5, 3, 10, .6)}

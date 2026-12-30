@@ -185,7 +185,10 @@ export class Room {
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
     else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
     else if (a.a === 'pause' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') s.paused = !!a.on
-    else if (a.a === 'quit' && s.phase === 'battle' && this.battle) this.quit(who)
+    else if (a.a === 'restart' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') {
+      this.settle()
+      this.newRun()
+    } else if (a.a === 'quit' && s.phase === 'battle' && this.battle) this.quit(who)
     else if (a.a === 'lobby' && byHost) {
       this.settle()
       s.paused = false
