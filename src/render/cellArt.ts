@@ -54,6 +54,10 @@ const MATERIALS: Record<string, Material> = {
   },
   ember(c, z, color, v) {
     fill(c, z, '#1a1016')
+    // 底色帶一點本色，在黑底盤面上才看得清楚
+    c.globalAlpha = 0.42
+    fill(c, z, color)
+    c.globalAlpha = 1
     const d = dice(v * 31 + 5)
     c.save()
     c.shadowColor = color
