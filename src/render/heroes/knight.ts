@@ -1,6 +1,6 @@
 import {curl, gem, gold, INK, mix, part} from '../detail'
 import {glow, line, linear, mirror, oval, poly, type Ctx, type Point} from '../paint'
-import type {Palette} from '.'
+import type {Palette} from './common'
 
 /** 鐵幕騎士：桶盔、羽飾、層疊肩甲與塔盾 */
 export function knight(c: Ctx, p: Palette) {
