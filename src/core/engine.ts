@@ -74,8 +74,9 @@ export class Engine {
       this.shift(this.dir)
     } else if (a === 'soft') {
       this.held.soft = true
-      // 按下立刻走一格，之後照軟降速度一格一格落
-      this.fallT = FEEL.softMs
+      // 按下當場走一格，點得再快也算數；之後照軟降速度一格一格落
+      this.fallT = 0
+      if (!this.over && this.active && this.canMove(0, 1)) this.stepDown()
     } else if (a === 'hard') this.hardDrop()
     else if (a === 'cw') this.rotate(1)
     else if (a === 'ccw') this.rotate(3)
@@ -131,15 +132,19 @@ export class Engine {
     this.fallT = Math.min(this.fallT + dt, step * ROWS)
     while (this.active && this.fallT >= step && this.canMove(0, 1)) {
       this.fallT -= step
-      this.active.y++
-      this.spin = -1
-      this.lockT = 0
-      if (!this.canMove(0, 1)) this.fx.push({t: 'land'})
+      this.stepDown()
     }
     if (!this.active || this.canMove(0, 1)) return
     this.fallT = 0
     this.lockT += dt
     if (this.lockT >= FEEL.lockMs) this.lock()
+  }
+
+  private stepDown() {
+    this.active!.y++
+    this.spin = -1
+    this.lockT = 0
+    if (!this.canMove(0, 1)) this.fx.push({t: 'land'})
   }
 
   private canMove(dx: number, dy: number) {
@@ -256,7 +261,7 @@ export class Engine {
   /** 消行與引爆，回傳實際清掉幾行 */
   protected resolve(cells: (readonly [number, number])[], tspin: TSpin): LockResult {
     const full = fullRows(this.grid)
-    const blown = detonated(this.grid, cells, full)
+    const blown = detonated(this.grid, cells)
     const result = {lines: full.length, bombs: blown.length, tspin}
     const rows = [...full, ...blown]
     if (rows.length) {
