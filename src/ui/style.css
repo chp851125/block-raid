@@ -61,6 +61,7 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .grid button {padding: 8px 6px; min-height: 56px}
 .grid small {display: block; font-size: 12px; color: var(--sub)}
 .grid .on small {color: var(--text)}
+.lords {grid-template-columns: repeat(auto-fill, minmax(142px, 1fr))}
 .gap, .note {margin-top: 14px}
 .note {display: grid; gap: 10px}
 @media (max-width: 860px) {.quest {grid-template-columns: 1fr} .quest aside {border: 0; padding: 0}}

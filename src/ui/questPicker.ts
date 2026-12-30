@@ -63,7 +63,7 @@ export function questPicker(room: Room, practice: () => void) {
   const options =
     c.mode === 'stage' ? stageList(c.stage)
     : scroller(c.mode === 'challenge' ? h('div', {},
-        h('div', {className: 'grid'}, ...LORDS.map(b =>
+        h('div', {className: 'grid lords'}, ...LORDS.map(b =>
           h('button', {className: c.boss === b.id ? 'on' : '', disabled: locked, textContent: b.name, onclick: () => pick({...c, boss: b.id})}))),
         h('div', {className: 'bar gap'}, ...(Object.keys(DIFFICULTIES) as Difficulty[]).map(d =>
           h('button', {className: c.difficulty === d ? 'on' : '', disabled: locked, textContent: DIFFICULTIES[d].name, onclick: () => pick({...c, difficulty: d})}))))
