@@ -2,7 +2,8 @@ import type {Action} from '../core/engine'
 import {placeOf} from '../core/modes'
 import {bindInput} from '../game/input'
 import {Room, type RoomEvents} from '../game/room'
-import type {KeyAction} from '../game/settings'
+import {newProfile, SaveFile, type Profile, type SaveData} from '../game/save'
+import {settings, type KeyAction} from '../game/settings'
 import {startTicker} from '../game/ticker'
 import {cleanRoomId, createRoomId} from '../net/roomCode'
 import {CLOSE_TEXT} from '../net/session'
@@ -10,9 +11,20 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import {h, modalOpen, ui} from './dom'
 import {lobbyScreen, resultScreen, titleScreen, waitScreen} from './screens'
+import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
+import {openShop, refreshShop} from './shopPanel'
 
 const ENGINE_KEYS = new Set<string>(['left', 'right', 'soft', 'hard', 'cw', 'ccw', 'flip', 'hold'])
+
+/** 有些瀏覽器設定連讀取都會丟出例外 */
+function storage() {
+  try {
+    return localStorage
+  } catch {
+    return null
+  }
+}
 
 /** 把房間、輸入、DOM 畫面與 Phaser 場景接在一起 */
 export class App implements BattleModel {
@@ -23,14 +35,24 @@ export class App implements BattleModel {
   private shell = h('div', {id: 'screen'})
   private corner = h('div', {className: 'corner'})
   private shown = ''
+  private file = new SaveFile(storage())
+  /** 單人的個人資料；紀錄關閉時只留在記憶體 */
+  private profile: Profile = newProfile()
+  private recording = false
+  private asked = false
+  /** 已經用哪個座位代號報到過外觀 */
+  private brought = 0
 
   constructor() {
+    const saved = this.file.load()
+    if (saved) this.restore(saved, true)
     ui().append(this.shell, this.corner)
     bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => this.room?.client.engine?.releaseAll()},
       () => !modalOpen() && this.room?.state.phase === 'battle')
     // 分頁在背景時畫面不會更新，改由 Worker 接手推進
     startTicker(50, () => performance.now() - this.last > 100 && this.step())
-    addEventListener('pagehide', () => this.room?.leave())
+    addEventListener('pagehide', () => this.leaveRoom())
+    addEventListener('pageshow', e => e.persisted && this.render())
     this.render()
   }
 
@@ -48,10 +70,61 @@ export class App implements BattleModel {
     if (this.room) this.room.client.want = id
   }
 
+  private restore(d: SaveData, recording: boolean) {
+    this.profile = d.profile
+    Object.assign(settings, d.settings)
+    this.recording = recording
+  }
+
+  /** 多人房裡絕不寫入 */
+  private save = () => {
+    const r = this.room
+    if (r && !r.solo) return
+    if (r) this.profile = {char: r.state.members[0].char, purse: r.state.members[0].purse, progress: r.state.progress}
+    if (this.recording && !this.file.write(this.data())) {
+      this.recording = false
+      this.toast('瀏覽器不允許存檔，這次不會留下紀錄')
+    }
+  }
+  private data = (): SaveData => structuredClone({profile: this.profile, settings})
+
+  private soloStart = () => {
+    const go = () => this.enter(() => Room.solo('遠征者', this.events(), this.profile))
+    if (this.recording || this.asked) return go()
+    askRecord(on => {
+      this.asked = true
+      this.recording = on
+      go()
+    })
+  }
+
+  private record = () => openRecord({
+    on: this.recording,
+    data: this.data,
+    toggle: on => {
+      this.recording = on
+      if (on) this.save()
+      else this.file.erase()
+      this.shown = ''
+      this.render()
+    },
+    load: d => {
+      this.restore(d, this.recording)
+      this.enter(() => Room.solo('遠征者', this.events(), this.profile))
+    }
+  })
+
+  private leaveRoom() {
+    this.room?.leave()
+    this.save()
+    this.room = null
+  }
+
   private press(a: KeyAction) {
     const c = this.room?.client
     if (c?.canPlay && ENGINE_KEYS.has(a)) c.engine!.press(a as Action)
     else if (a === 'skill') c?.useSkill()
+    else if (a === 'item1' || a === 'item2') c?.useItem(a === 'item1' ? 0 : 1)
     else if (a === 'target') c?.cycleAid()
   }
   private release(a: KeyAction) {
@@ -70,6 +143,7 @@ export class App implements BattleModel {
   }
 
   private enter(make: () => Room) {
+    this.brought = 0
     this.room = make()
     this.render()
   }
@@ -82,34 +156,41 @@ export class App implements BattleModel {
   }
 
   private leave = () => {
-    const r = this.room
-    this.room = null
-    r?.leave()
+    this.leaveRoom()
     this.render()
   }
 
+  private shop = () => openShop(() => this.room)
+
   private render() {
     const r = this.room
+    if (r?.solo) this.save()
+    else if (r?.ready && r.me && this.brought !== r.me) {
+      this.brought = r.me
+      const {char, purse} = this.profile
+      r.act({a: 'bring', owned: purse.owned, look: purse.look, char})
+    }
     const phase = !r ? 'title' : !r.ready ? 'wait' : r.state.phase
     // 內容沒變就不重畫，避免按鈕失去焦點
     const sign = r ? JSON.stringify([phase, r.me, r.isHost, r.state]) : phase
     if (sign === this.shown) return
     this.shown = sign
     this.place = r ? placeOf(r.state.choice, r.state.run.floor) : ''
+    refreshShop()
     this.shell.replaceChildren(
       ...(!r
         ? [titleScreen({
-            solo: n => this.enter(() => Room.solo(n || '遠征者', this.events())),
+            solo: this.soloStart,
             create: (n, password) => this.enter(() => Room.online(true, {roomId: createRoomId(), password}, (this.name = n), connectTrystero, this.events())),
             join: (n, roomId, password) => this.enter(() => Room.online(false, {roomId, password}, (this.name = n), connectTrystero, this.events())),
-            settings: () => openSettings()
+            settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, this.leave)]
-        : phase === 'result' && r.client.state ? [resultScreen(r)]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.leave, shop: this.shop, record: this.record, recording: this.recording})]
+        : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : []))
     this.corner.replaceChildren(...(phase === 'battle'
-      ? [h('button', {textContent: '離開', onclick: this.leave}), h('button', {textContent: '設定', onclick: () => openSettings()})]
+      ? [h('button', {textContent: '離開', onclick: this.leave}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})]
       : []))
   }
 }
