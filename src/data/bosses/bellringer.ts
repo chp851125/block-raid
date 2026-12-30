@@ -10,7 +10,11 @@ export const bellringer: BossDef = {
   coins: 120,
   moves: {
     toll: {name: '喪鐘', target: {type: 'all'}, effects: [{type: 'garbage', rows: 1}], windup: 2200},
-    grand: {name: '大鐘', target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}], windup: 3200, cd: 1.3}
+    grand: {name: '大鐘', target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}], windup: 3200, cd: 1.3},
+    // 進階招式
+    miasma: {name: '瘟疫之霧', tier: 1, target: {type: 'all'}, effects: [{type: 'blind', ms: 5000}, {type: 'garbage', rows: 1}], windup: 2400},
+    knell: {name: '末日鐘', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 10_000, cd: 1.5, breakable: 4},
+    swing: {name: '狂搖鐘繩', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['toll', 'toll', 'toll', 'grand']}},

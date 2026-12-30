@@ -1,6 +1,6 @@
-import {DIFFICULTIES, TOWER, TWIST, type Difficulty} from '../config/balance'
+import {DIFFICULTIES, STAGE, TOWER, TWIST, type Difficulty} from '../config/balance'
 import {bossOf, LORDS, MINIONS} from '../data/bosses'
-import {STAGES} from '../data/stages'
+import {CHAPTERS, chapterOf, STAGES} from '../data/stages'
 import type {BattleState, EnemySpec} from './battle'
 import {randInt} from './rng'
 
@@ -33,22 +33,35 @@ export function floorBoss(floor: number, seed: number): string {
   return MINIONS[randInt({s: (seed + Math.imul(floor, 0x9e3779b1)) | 0}, MINIONS.length)].id
 }
 
+/** BOSS 樓層的血更厚、出手更快 */
 export function floorMul(floor: number) {
   const n = floor - 1
+  const boss = floor % TOWER.bossEvery === 0
   return {
-    hp: TOWER.hpBase + TOWER.hpStep * n,
-    cd: Math.max(TOWER.cdMin, 1 - TOWER.cdStep * n),
+    hp: (TOWER.hpBase + TOWER.hpStep * n) * (boss ? TOWER.bossHp : 1),
+    cd: Math.max(TOWER.cdMin, (1 - TOWER.cdStep * n) * (boss ? TOWER.bossCd : 1)),
     rows: Math.min(TOWER.rowsMax, 1 + TOWER.rowsStep * n)
+  }
+}
+
+/** 第幾關的倍率：血量照關卡寫的總量換算，出手速度與垃圾行隨關卡推進 */
+export function stageMul(stage: number) {
+  const {boss, then, hp, mul} = STAGES[stage]
+  const k = Math.max(0, stage - STAGE.from + 1) / (STAGES.length - STAGE.from)
+  return {
+    hp: hp / [boss, ...(then ?? [])].reduce((n, id) => n + bossOf(id).hp, 0),
+    cd: (1 - (k && STAGE.cdStart + (STAGE.cd - STAGE.cdStart) * k)) * (mul?.cd ?? 1),
+    rows: (1 + STAGE.rows * k) * (mul?.rows ?? 1)
   }
 }
 
 export function specOf(c: Choice, floor: number, seed: number): EnemySpec {
   if (c.mode === 'stage') {
-    const {boss, mul, then, twists} = STAGES[c.stage]
-    return {boss, mul, then, twists}
+    const {boss, then, twists} = STAGES[c.stage]
+    return {boss, mul: stageMul(c.stage), then, twists, tier: CHAPTERS[chapterOf(c.stage)].tier}
   }
   if (c.mode === 'challenge') return {boss: c.boss, difficulty: c.difficulty}
-  return {boss: floorBoss(floor, seed), mul: floorMul(floor)}
+  return {boss: floorBoss(floor, seed), mul: floorMul(floor), tier: Math.min(3, Math.floor(floor / TOWER.tierEvery))}
 }
 
 export function placeOf(c: Choice, floor: number): string {
@@ -73,6 +86,6 @@ export function reward(c: Choice, spec: EnemySpec, floor: number, won: boolean, 
   const foes = [spec.boss, ...(spec.then ?? [])]
   const worth = foes.reduce((n, id) => n + bossOf(id).coins, 0) * (foes.length > 1 ? 0.75 : 1) * (1 + TWIST.coins * (spec.twists?.length ?? 0))
   const base = worth * DIFFICULTIES[spec.difficulty ?? 'normal'].coins
-  const scale = c.mode === 'tower' ? 0.6 + TOWER.coinStep * (floor - 1) : 1
+  const scale = c.mode === 'tower' ? 0.6 + TOWER.coinStep * (floor - 1) : c.mode === 'stage' ? 1 + STAGE.coins * chapterOf(c.stage) : 1
   return Math.round(base * scale * (won ? 1 : 0.3 * (1 - hpLeft)))
 }

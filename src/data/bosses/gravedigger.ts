@@ -12,7 +12,11 @@ export const gravedigger: BossDef = {
   moves: {
     shovel: {name: '鏟擊', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2500},
     dirt: {name: '揚土', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2}], windup: 2500},
-    call: {name: '點名入土', target: {type: 'random', count: 1}, effects: [{type: 'mark'}], windup: 4000, cd: 1.3}
+    call: {name: '點名入土', target: {type: 'random', count: 1}, effects: [{type: 'mark'}], windup: 4000, cd: 1.3},
+    // 進階招式
+    coffin: {name: '躲進棺材', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
+    bury: {name: '活埋', tier: 2, target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 6}], windup: 9000, cd: 1.3, breakable: 3},
+    overtime: {name: '加班', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['shovel', 'dirt', 'call', 'dirt']}},

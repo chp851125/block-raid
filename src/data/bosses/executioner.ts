@@ -12,7 +12,11 @@ export const executioner: BossDef = {
   moves: {
     cleave: {name: '斷頸', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2800},
     chain: {name: '鐐銬', target: {type: 'random', count: 2, perPlayer: 0.34}, effects: [{type: 'lock', ms: 5000}, {type: 'garbage', rows: 2}], windup: 2300},
-    guillotine: {name: '斬首台', target: {type: 'aggro'}, effects: [{type: 'mark'}, {type: 'aggroReset'}], windup: 4500, cd: 1.3}
+    guillotine: {name: '斬首台', target: {type: 'aggro'}, effects: [{type: 'mark'}, {type: 'aggroReset'}], windup: 4500, cd: 1.3},
+    // 進階招式
+    whet: {name: '磨刀', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 12_000}], windup: 1800, cd: 0.6},
+    verdict: {name: '公開宣判', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 1.3, breakable: 4},
+    hood: {name: '鐵面無私', tier: 3, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['cleave', 'chain', 'cleave', 'guillotine']}},

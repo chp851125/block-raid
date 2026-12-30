@@ -11,7 +11,11 @@ export const musician: BossDef = {
   moves: {
     note: {name: '短音', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 1}], windup: 1500},
     chord: {name: '和弦', target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'garbage', rows: 2}], windup: 1800},
-    rest: {name: '休止符', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'blind', ms: 4000}], windup: 1500}
+    rest: {name: '休止符', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'blind', ms: 4000}], windup: 1500},
+    // 進階招式
+    crescendo: {name: '漸強', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 10_000}], windup: 1500, cd: 0.7},
+    fugue: {name: '賦格', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}, {type: 'blind', ms: 4000}], windup: 2200, cd: 1.2},
+    requiem: {name: '無聲安魂曲', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 2, breakable: 4}
   },
   phases: [
     {at: 1, name: '行板', pattern: {type: 'sequence', moves: ['note', 'note', 'note', 'chord']}},

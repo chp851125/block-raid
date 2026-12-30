@@ -38,14 +38,40 @@ export const DIFFICULTIES = {
 } as const
 export type Difficulty = keyof typeof DIFFICULTIES
 
+/** 關卡成長：從第 from 關（從 0 算）到最後一關，出手越來越快、垃圾行越來越多。血量寫在每一關。 */
+export const STAGE = {
+  from: 18,
+  /** 一進第 2 章就先快多少，到最後一關總共快多少 */
+  cdStart: 0.08,
+  cd: 0.3,
+  rows: 0.15,
+  /** 每一章多給的金幣比例 */
+  coins: 0.1
+}
+
+/** 進階招式的效果 */
+export const FEAT = {
+  /** 結界存在時剩多少傷害，以及最久撐多久 */
+  wardPower: 0.25,
+  wardMs: 25_000,
+  frenzyCd: 0.7,
+  /** 每多一人，結界與打斷需要的行數多幾成 */
+  perAlly: 0.7
+}
+
 /** 無限爬塔的成長曲線 */
 export const TOWER = {
   bossEvery: 5,
   hpBase: 0.75,
   hpStep: 0.035,
-  cdStep: 0.008,
+  /** BOSS 樓層另外加的血量與出手速度 */
+  bossHp: 1.3,
+  bossCd: 0.88,
+  cdStep: 0.009,
   cdMin: 0.5,
-  rowsStep: 0.014,
+  /** 每幾層讓敵人多學一階招式 */
+  tierEvery: 12,
+  rowsStep: 0.01,
   rowsMax: 1.6,
   coinStep: 0.03
 }

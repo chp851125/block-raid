@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {DIFFICULTIES, TOWER, type Difficulty} from '../src/config/balance'
 import {Battle, createBattle} from '../src/core/battle'
 import {advance, floorBoss, floorMul, newProgress, reward, specOf, validChoice, type Choice} from '../src/core/modes'
+import {movesOf, patternOf} from '../src/core/pattern'
 import {BOSSES, bossOf, LORDS, MINIONS} from '../src/data/bosses'
 import {STAGES} from '../src/data/stages'
 import {Room} from '../src/game/room'
@@ -15,7 +16,17 @@ describe('BOSS 資料檔', () => {
     expect(b.phases[0].at).toBe(1)
     const used = b.phases.flatMap(p => [...(p.pattern.type === 'sequence' ? p.pattern.moves : Object.keys(p.pattern.weights)), ...(p.enter ? [p.enter] : [])])
     for (const m of used) expect(b.moves, m).toHaveProperty(m)
-    expect(new Set(used)).toEqual(new Set(Object.keys(b.moves)))
+    expect(new Set(used)).toEqual(new Set(movesOf(b, 0).map(([id]) => id)))
+    // 學會的招式每個階段都用得到，基本招仍占多數；快速連段不會被插斷
+    for (const tier of [1, 2, 3]) b.phases.forEach((ph, k) => {
+      const learned = movesOf(b, tier).filter(([, m]) => m.tier).map(([id]) => id)
+      const p = patternOf(b, k, tier)
+      if (p.type === 'random') return expect(Object.keys(p.weights)).toEqual(expect.arrayContaining(learned))
+      expect(p.moves).toEqual(expect.arrayContaining(learned))
+      expect(p.moves.filter(m => !learned.includes(m)).length).toBeGreaterThan(learned.length)
+      p.moves.forEach((m, i) => i && learned.includes(p.moves[i - 1]) && expect(b.moves[m].cd ?? 1).toBeGreaterThan(ph.pattern.type === 'sequence' && !learned.includes(m) ? 0.4 : 0))
+    })
+    expect(movesOf(b, 3).filter(([, m]) => m.tier).length).toBe(b.kind === 'boss' ? 3 : 2)
     expect(b.phases.map(p => p.at)).toEqual([...b.phases.map(p => p.at)].sort((x, y) => y - x))
   })
   it('只有掘墓人、處刑官、枯王會永久陣亡點名', () => {
@@ -23,8 +34,8 @@ describe('BOSS 資料檔', () => {
     expect(deadly.sort()).toEqual(['executioner', 'gravedigger', 'king'])
   })
   it.each(BOSSES)('$name 在每種難度與人數都能跑滿三分鐘不出錯', b => {
-    for (const d of Object.keys(DIFFICULTIES) as Difficulty[]) for (const n of [1, 6]) {
-      const x = new Battle(createBattle('t', 3, {boss: b.id, difficulty: d}, Array.from({length: n}, (_, id) => ({id, name: ''}))))
+    for (const tier of [0, 3]) for (const d of Object.keys(DIFFICULTIES) as Difficulty[]) for (const n of [1, 6]) {
+      const x = new Battle(createBattle('t', 3, {boss: b.id, difficulty: d, tier}, Array.from({length: n}, (_, id) => ({id, name: ''}))))
       for (let t = 0; t < 180_000; t += 100) {
         if (t % 45_000 === 0) x.s.enemy.hp = Math.ceil(x.s.enemy.hp * 0.6)
         x.tick(100)
@@ -32,7 +43,7 @@ describe('BOSS 資料檔', () => {
       }
       expect(x.s.result).toBe('none')
       expect(x.s.fighters.some(f => f.stats.garbage > 0)).toBe(true)
-      if (Object.values(b.moves).some(m => m.target.type === 'all' && m.effects.some(e => e.type === 'garbage'))) expect(x.s.fighters.every(f => f.stats.garbage > 0)).toBe(true)
+      if (movesOf(b, 0).some(([, m]) => m.target.type === 'all' && m.effects.some(e => e.type === 'garbage'))) expect(x.s.fighters.every(f => f.stats.garbage > 0)).toBe(true)
     }
   })
 })
@@ -74,6 +85,10 @@ describe('爬塔', () => {
     expect(b.hp).toBeGreaterThan(a.hp)
     expect(b.cd).toBeLessThan(a.cd)
     expect(b.rows).toBeGreaterThan(a.rows)
+    // BOSS 樓層比相鄰的小怪樓層血厚、出手快
+    expect(floorMul(20).hp).toBeGreaterThan(floorMul(21).hp)
+    expect(floorMul(20).cd).toBeLessThan(floorMul(21).cd)
+    expect([1, 12, 24, 36, 90].map(f => specOf({mode: 'tower'}, f, 1).tier)).toEqual([0, 1, 2, 3, 3])
     expect([c.cd, c.rows]).toEqual([TOWER.cdMin, TOWER.rowsMax])
   })
 })

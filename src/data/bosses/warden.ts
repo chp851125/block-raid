@@ -12,7 +12,11 @@ export const warden: BossDef = {
   moves: {
     axe: {name: '重斧', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2800},
     combo: {name: '回手斧', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 2}], windup: 1500, cd: 0.35},
-    roar: {name: '怒吼', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 1}, {type: 'aggroReset'}], windup: 2000}
+    roar: {name: '怒吼', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 1}, {type: 'aggroReset'}], windup: 2000},
+    // 進階招式
+    gate: {name: '閉門', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
+    ram: {name: '破城衝撞', tier: 2, target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 5}], windup: 9000, cd: 1.3, breakable: 3},
+    drill: {name: '全軍號令', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.5}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['axe', 'axe', 'roar']}},

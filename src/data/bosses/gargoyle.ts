@@ -10,7 +10,10 @@ export const gargoyle: BossDef = {
   coins: 40,
   aggro: {decay: 0.03},
   moves: {
-    claw: {name: '石爪', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 2}], windup: 2200}
+    claw: {name: '石爪', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 2}], windup: 2200},
+    // 進階招式
+    harden: {name: '石膚', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 4}], windup: 1800, cd: 0.6},
+    dive: {name: '高空俯衝', tier: 2, target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 5}], windup: 8000, breakable: 2}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['claw']}},
