@@ -1,5 +1,6 @@
 import type {BattleState, Command, EventBody, Fighter, Notice, PlayerEvent} from '../core/battle'
 import {Engine} from '../core/engine'
+import {BOMB} from '../core/garbage'
 import {RESCUE} from '../core/rescue'
 import {canUseSkill, supportTarget} from '../core/skills'
 import {characterOf} from '../data/characters'
@@ -54,6 +55,7 @@ export class BattleClient {
   private begin(s: BattleState) {
     this.seq = this.applied = 0
     this.cast = false
+    this.spent.clear()
     this.history = []
     this.staleT = 0
     this.notices = []
@@ -99,6 +101,18 @@ export class BattleClient {
     this.report({e: 'skill', target: this.aid})
   }
 
+  /** 哪些道具格已送出，等房主確認 */
+  private spent = new Set<number>()
+
+  useItem(slot: number) {
+    const item = this.self?.items[slot]
+    if (!this.canPlay || !item || item === 'phoenix' || this.spent.has(slot)) return
+    // 盤面上沒有炸彈就不要浪費引信
+    if (item === 'fuse' && !this.engine!.grid.some(r => r.includes(BOMB))) return
+    this.spent.add(slot)
+    this.report({e: 'item', slot})
+  }
+
   private apply(c: Command) {
     this.applied = c.id
     const e = this.engine
@@ -107,6 +121,7 @@ export class BattleClient {
     else if (c.k === 'revive') e.revive(c.rows)
     else if (c.k === 'sweep') e.sweep(c.rows)
     else if (c.k === 'mine') e.mine(c.rows)
+    else if (c.k === 'fuse') e.fuse()
     else if (c.k === 'force') e.forceNext(c.count, c.piece)
   }
 

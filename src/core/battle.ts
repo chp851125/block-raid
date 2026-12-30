@@ -10,16 +10,17 @@ import type {Piece} from './pieces'
 import {rand, type RngState} from './rng'
 import {contribute, dequeue, enqueue, newRescue, RESCUE, rescueNeed, type RescueState} from './rescue'
 import {hpMultiplier, rescale} from './scaling'
+import {boosted, phoenix, useItem} from './items'
 import {absorb, power, useSkill} from './skills'
 import {pickTargets} from './targeting'
 
 /** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
 export type Command = {id: number} & CommandBody
-export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive' | 'sweep' | 'mine'; rows: number} | {k: 'force'; count: number; piece: Piece}
+export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive' | 'sweep' | 'mine'; rows: number} | {k: 'fuse'} | {k: 'force'; count: number; piece: Piece}
 
 /** 玩家回報給房主的事件；seq 連號，房主依此去除重複。 */
 export type PlayerEvent = {seq: number; ack: number} & EventBody
-export type EventBody = ({e: 'lock'} & LockResult) | {e: 'topout'} | {e: 'skill'; target: number | null}
+export type EventBody = ({e: 'lock'} & LockResult) | {e: 'topout'} | {e: 'skill'; target: number | null} | {e: 'item'; slot: number}
 
 /** 給畫面與音效的戰況，保留最近幾筆 */
 export type Notice = {id: number} & NoticeBody
@@ -34,6 +35,7 @@ export type NoticeBody =
   | {n: 'dead'; who: number}
   | {n: 'skill'; who: number; target: number}
   | {n: 'block'; move: string}
+  | {n: 'item'; who: number; item: string}
 
 export interface Stats {
   damage: number
@@ -61,6 +63,14 @@ export interface Fighter {
   skill: boolean
   rageUntil: number
   veilUntil: number
+  /** 帶進場的道具，用掉的變成空字串 */
+  items: string[]
+  /** 用掉、還沒從庫存扣除的道具 */
+  used: string[]
+  /** 怒火藥水剩幾次 */
+  boost: number
+  /** 免疫干擾到什麼時候 */
+  calmUntil: number
   status: 'alive' | 'down' | 'dead'
   chain: Chain
   /** 已處理到第幾號事件 */
@@ -123,6 +133,7 @@ export interface Entrant {
   char?: string
   /** 爬塔整趟只能用一次技能，用過就帶 false 進下一層 */
   skill?: boolean
+  items?: string[]
 }
 
 const NOTICE_KEEP = 24
@@ -145,6 +156,10 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
       skill: e.skill ?? true,
       rageUntil: LONG_AGO,
       veilUntil: LONG_AGO,
+      items: [...(e.items ?? [])],
+      used: [],
+      boost: 0,
+      calmUntil: LONG_AGO,
       status: 'alive',
       chain: newChain(),
       seq: 0,
@@ -283,7 +298,8 @@ export class Battle {
         const bombs = fx.bombs ? Math.max(1, Math.round((n * fx.bombs) / fx.rows)) : 0
         f.stats.garbage += n
         this.command(f, {k: 'garbage', rows: rollGarbage(s.rng, n, bombs, fx.messy)})
-      } else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
+      } else if ((fx.type === 'blind' || fx.type === 'lock') && f.calmUntil > s.time) continue
+      else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
       else if (fx.type === 'lock') f.lockUntil = s.time + fx.ms
       else if (fx.type === 'drain') this.heal(fx.ratio)
       else if (fx.type === 'mark') this.mark(f)
@@ -374,12 +390,14 @@ export class Battle {
     if (ev.e === 'lock') this.locked(f, cleanLock(ev))
     else if (ev.e === 'topout') this.fall(f)
     else if (ev.e === 'skill') useSkill(this, f, ev.target)
+    else if (ev.e === 'item') useItem(this, f, ev.slot)
     this.judge()
   }
 
   private locked(f: Fighter, r: LockResult) {
     const st = f.stats
-    const amount = Math.round(strike(f.chain, r) * power(this, f))
+    const gone = r.lines + r.bombs
+    const amount = Math.round(strike(f.chain, r) * power(this, f) * boosted(f, gone))
     st.pieces++
     st.lines += r.lines + r.bombs
     st.bombs += r.bombs
@@ -387,7 +405,6 @@ export class Battle {
     if (r.tspin !== 'none') st.tspins++
     st.maxCombo = Math.max(st.maxCombo, f.chain.combo)
     st.maxStreak = Math.max(st.maxStreak, f.chain.streak)
-    const gone = r.lines + r.bombs
     if (gone) {
       this.workOffMark(f, gone)
       if (this.s.rescue.queue.length) f.stats.rescue += gone
@@ -418,6 +435,7 @@ export class Battle {
   }
 
   private fall(f: Fighter) {
+    if (phoenix(this, f)) return
     f.status = 'down'
     f.stats.downs++
     // 倒地者不是任何攻擊的目標，身上的點名也一併失效
