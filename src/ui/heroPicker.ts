@@ -17,5 +17,5 @@ export function heroPicker(room: Room) {
       return b
     })),
     h('p', {className: 'skill'}, h('b', {textContent: `${c.skill.name}（${keyName(settings.keys.skill[0] ?? '')} 鍵，一局一次）`}), c.skill.desc,
-      h('small', {textContent: c.intro})))
+      h('br'), h('small', {textContent: c.intro})))
 }

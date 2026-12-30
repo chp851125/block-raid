@@ -5,7 +5,7 @@ import type {Room} from '../game/room'
 import {drawCell} from '../render/cellArt'
 import {drawFrame, PAD} from '../render/frameArt'
 import {PALETTES} from '../render/heroes'
-import {h, modal} from './dom'
+import {h, keepScroll, modal} from './dom'
 import {heroPortrait} from './portrait'
 
 const TABS = ['道具', '方塊材質', '盤面邊框', '消行特效', '角色配色'] as const
@@ -17,6 +17,7 @@ export const refreshShop = () => redraw?.()
 
 export function openShop(room: () => Room | null) {
   const body = h('div', {className: 'shop'})
+  let shown = tab
   const draw = () => {
     const r = room()
     const me = r?.state.members.find(m => m.id === r.me)
@@ -56,12 +57,16 @@ export function openShop(room: () => Room | null) {
           const kind = (Object.keys(LOOK_NAMES) as LookKind[]).find(k => LOOK_NAMES[k] === tab)!
           return LOOKS[kind].map(l => card(l.name, preview(kind, l.id), '', lookButton(`${kind}:${l.id}`, p.look[kind] === l.id)))
         })()
-    body.replaceChildren(
+    const paint = () => body.replaceChildren(
       h('div', {className: 'bar'},
         ...TABS.map(t => button(t, 'tab', false, () => ((tab = t), draw()), t === tab)),
         h('strong', {className: 'coins', textContent: `金幣 ${p.coins.toLocaleString()}`})),
       h('p', {className: 'hint', textContent: tab === '道具' ? '每場最多帶 2 個，用掉才會消失。' : r.solo ? '外觀不影響任何數值，買過的也能在多人房裡穿。' : '外觀不影響任何數值。這裡買的只在這個房間有效。'}),
-      h('ul', {}, ...cards))
+      h('ul', {className: 'scroll'}, ...cards))
+    // 換頁籤從頭看，買東西則停在原處
+    if (shown === tab) keepScroll(body, paint)
+    else paint()
+    shown = tab
     if (focus) [...body.querySelectorAll('button')].find(b => b.dataset.key === focus)?.focus()
   }
   const close = modal('商店與外觀', body, () => (redraw = null))
