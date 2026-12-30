@@ -129,6 +129,23 @@ describe('房主繼承', () => {
     await p.run(TIMING.hostSilentMs + 5000)
     expect(p.rooms[1].battle!.fighter(3)!.stats.damage).toBe(800)
   })
+  it('救援排隊與進度跟著交接，新房主能把人救起', async () => {
+    const p = await Party.of(4)
+    await p.fight()
+    p.rooms[3].client.report({e: 'topout'})
+    p.rooms[2].client.report({e: 'lock', lines: 4, bombs: 0, tspin: 'none'})
+    await p.run(300)
+    p.rooms[0].leave()
+    await p.run(1500)
+    const b = p.rooms[1].battle!
+    expect(b.s.rescue).toEqual({queue: [4], progress: 4})
+    expect(b.need).toBe(20)
+    b.s.enemy.hp = b.s.enemy.maxHp = 1e6
+    for (let i = 0; i < 4; i++) p.rooms[2].client.report({e: 'lock', lines: 4, bombs: 0, tspin: 'none'})
+    await p.run(500)
+    expect(b.fighter(4)!.status).toBe('alive')
+    expect(p.rooms[3].client.engine!.over).toBe(false)
+  })
   it('當機的舊房主醒來後讓位，以新人身分重新入座', async () => {
     const p = await Party.of(3)
     await p.fight()
