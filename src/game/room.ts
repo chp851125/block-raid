@@ -1,6 +1,7 @@
 import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/battle'
 import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
 import {buy, cleanLooks, consume, equip, newPurse, wear} from '../core/shop'
+import {award, tally} from '../core/feats'
 import {advance, newProgress, remaining, reward, specOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
@@ -21,6 +22,8 @@ const RESULT_MS = 2600
 export interface RoomEvents {
   onChange(): void
   onClosed(reason: CloseReason): void
+  /** 不在結算時達成成就（買外觀、讀到舊進度） */
+  onFeats?(ids: string[]): void
 }
 
 type Msg =
@@ -40,7 +43,7 @@ export interface Thumbnail {
  * 房主執行 Battle 與房間規則並廣播完整狀態，其他人只保留最後一份，接手時直接用。
  */
 export class Room {
-  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, earned: 0, paused: false, rounds: 0}
+  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, earned: 0, feats: null, fresh: [], paused: false, rounds: 0}
   battle: Battle | null = null
   client: BattleClient
   session: Session | null = null
@@ -64,6 +67,9 @@ export class Room {
     r.state.members = [{id: 1, name, char: profile.char, purse: structuredClone(profile.purse)}]
     r.state.progress = {...profile.progress}
     r.state.choice = {mode: 'stage', stage: profile.progress.stage}
+    r.state.feats = structuredClone(profile.feats)
+    // 有成就之前的進度也算數
+    r.checkFeats()
     return r
   }
 
@@ -175,7 +181,7 @@ export class Room {
     const byHost = who === this.me
     if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice)) s.choice = a.choice
     else if (a.a === 'char' && s.phase === 'lobby' && isCharacter(a.char)) member.char = a.char
-    else if ((s.phase !== 'battle' || a.a === 'bring') && this.shop(member, a)) void 0
+    else if ((s.phase !== 'battle' || a.a === 'bring') && this.shop(member, a)) this.checkFeats()
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
     else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
     else if (a.a === 'pause' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') s.paused = !!a.on
@@ -199,6 +205,13 @@ export class Room {
       if (isCharacter(a.char)) m.char = a.char
     } else return false
     return true
+  }
+
+  /** 戰鬥以外的成就檢查 */
+  private checkFeats() {
+    const {feats, progress, members} = this.state
+    const ids = feats ? award({feats, progress, purse: members[0].purse, last: null}) : []
+    if (ids.length) this.events.onFeats?.(ids)
   }
 
   /** 把這場用掉的道具從庫存扣掉；中途離開也會扣，重複呼叫不會多扣 */
@@ -279,6 +292,7 @@ export class Room {
 
   private finish() {
     const s = this.state
+    const ready = !s.run.used.includes(this.me)
     s.run.used = [...new Set([...s.run.used, ...this.battle!.s.fighters.filter(f => !f.skill).map(f => f.id)])]
     const {result, fighters} = this.battle!.s
     const spec = specOf(s.choice, s.run.floor, s.run.seed)
@@ -288,6 +302,12 @@ export class Room {
     s.earned = reward(s.choice, spec, s.run.floor, won, remaining(this.battle!.s, spec))
     for (const m of s.members) if (fighters.some(f => f.id === m.id)) m.purse.coins += s.earned
     if (won) advance(s.progress, s.choice, s.run.floor)
+    const me = this.battle!.fighter(this.me)
+    if (s.feats && me) {
+      const last = {battle: this.battle!.s, me, choice: s.choice, won}
+      tally(s.feats, last, ready)
+      s.fresh = award({feats: s.feats, progress: s.progress, purse: s.members[0].purse, last})
+    }
     s.phase = 'result'
     this.publish()
   }

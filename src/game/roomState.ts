@@ -1,3 +1,4 @@
+import type {Feats} from '../core/feats'
 import type {Choice, Progress} from '../core/modes'
 import type {Look, Purse} from '../core/shop'
 
@@ -18,6 +19,10 @@ export interface RoomState {
   run: {seed: number; floor: number; /** 這一趟用過技能的人 */ used: number[]}
   /** 上一場每人拿到的金幣 */
   earned: number
+  /** 成就只有單人有，多人房是 null */
+  feats: Feats | null
+  /** 上一場剛達成的成就 */
+  fresh: string[]
   /** 房主按了暫停，所有人的盤面與戰鬥都停住 */
   paused: boolean
   /** 打過幾場，用來產生戰鬥代號 */
