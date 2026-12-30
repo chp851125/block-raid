@@ -138,7 +138,7 @@ export class BattleClient {
     // 換房主時狀態可能倒退一點點：房主認定我還活著，盤面卻停住，就自己復活
     this.stuckT = e.over && f.status === 'alive' && f.seq >= this.seq ? this.stuckT + dt : 0
     if (this.stuckT > RESEND_MS) e.revive(RESCUE.clearRows)
-    e.holdLocked = f.lockUntil > this.now
+    e.holdLocked = f.lockUntil > this.now || s.twists.includes('seal')
     if (this.canPlay) e.update(dt)
   }
 

@@ -1,4 +1,4 @@
-export type TwistId = 'rubble' | 'haste' | 'armor' | 'regen' | 'fury' | 'heavy' | 'magazine' | 'rhythm'
+export type TwistId = 'rubble' | 'haste' | 'armor' | 'regen' | 'fury' | 'heavy' | 'magazine' | 'rhythm' | 'seal' | 'fog' | 'glass'
 
 /** 關卡規則：整場有效，開打前就看得到。數值在 src/config/balance.ts 的 TWIST。 */
 export interface TwistDef {
@@ -15,7 +15,10 @@ export const TWISTS: TwistDef[] = [
   {id: 'fury', name: '漸怒', desc: '每過 30 秒，敵人出手再快一點'},
   {id: 'heavy', name: '沉磚', desc: '方塊落得比平常快三倍'},
   {id: 'magazine', name: '火藥庫', desc: '垃圾行變多，但炸彈傷害加倍'},
-  {id: 'rhythm', name: '連綿', desc: '單發消行傷害減三成；連擊兩段以上加五成'}
+  {id: 'rhythm', name: '連綿', desc: '單發消行傷害減三成；連擊兩段以上加五成'},
+  {id: 'seal', name: '封印', desc: '整場不能暫存'},
+  {id: 'fog', name: '濃霧', desc: '「接下來」只看得到下一塊'},
+  {id: 'glass', name: '琉璃', desc: '你的傷害多三成，但垃圾行也變多'}
 ]
 
 const byId = new Map(TWISTS.map(t => [t.id, t]))

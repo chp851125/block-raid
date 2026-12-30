@@ -91,6 +91,46 @@ export const CHAPTERS: Chapter[] = [
     {name: '亂葬崗', boss: 'gravedigger', then: ['executioner'], mul: {hp: 0.36}, twists: ['armor']},
     {name: '御前會議', boss: 'nun', then: ['count', 'musician'], mul: {hp: 0.33}, twists: ['rhythm']},
     {name: '王朝終焉', boss: 'executioner', then: ['king'], mul: {hp: 0.42}, twists: ['fury']}
+  ]},
+  {name: '荊棘之庭', intro: '枯王倒了，王后的花園開始往外長。', stages: [
+    {name: '倒刺花徑', boss: 'skeleton', mul: {hp: 1.9}, twists: ['seal']},
+    {name: '月下狼嚎', boss: 'wolf'},
+    {name: '濃霧溫室', boss: 'wisp', mul: {hp: 1.7}, twists: ['fog']},
+    {name: '王后的劇場', boss: 'puppeteer'},
+    {name: '毒藤沼澤', boss: 'slime', mul: {hp: 1.05}, twists: ['glass']},
+    {name: '觀星露台', boss: 'astrologer'},
+    {name: '藤蔓城門', boss: 'warden', mul: {hp: 0.85}, twists: ['seal']},
+    {name: '蝠巢花棚', boss: 'bats', then: ['wolf'], mul: {hp: 0.65}},
+    {name: '花粉彌撒', boss: 'nun', mul: {hp: 0.85}, twists: ['fog']},
+    {name: '石像花壇', boss: 'gargoyle', then: ['twins'], mul: {hp: 0.6}},
+    {name: '琉璃花房', boss: 'count', mul: {hp: 0.9}, twists: ['glass']},
+    {name: '初見王后', boss: 'queen', mul: {hp: 0.7}}
+  ]},
+  {name: '無星之夜', intro: '占者說今晚看不到星星，因為都掉下來了。', stages: [
+    {name: '熄滅的燈塔', boss: 'wisp', then: ['skeleton', 'bats'], mul: {hp: 0.85}, twists: ['fog']},
+    {name: '狼群過境', boss: 'wolf', mul: {hp: 0.85}, twists: ['fury', 'rubble']},
+    {name: '提線走廊', boss: 'puppeteer', mul: {hp: 0.8}, twists: ['heavy']},
+    {name: '碎星平原', boss: 'gargoyle', then: ['rider'], mul: {hp: 0.75}, twists: ['glass']},
+    {name: '啞鐘', boss: 'bellringer', mul: {hp: 0.85}, twists: ['seal', 'rhythm']},
+    {name: '墜星坑', boss: 'astrologer', mul: {hp: 0.75}, twists: ['magazine', 'rubble']},
+    {name: '無光蛛網', boss: 'spider', mul: {hp: 0.65}, twists: ['fog', 'armor']},
+    {name: '空王座之舞', boss: 'puppeteer', then: ['musician'], mul: {hp: 0.45}, twists: ['rhythm']},
+    {name: '月蝕獵場', boss: 'wolf', then: ['count'], mul: {hp: 0.5}, twists: ['haste']},
+    {name: '骨與星塵', boss: 'dragon', then: ['astrologer'], mul: {hp: 0.42}, twists: ['glass']},
+    {name: '點名冊', boss: 'gravedigger', mul: {hp: 0.5}, twists: ['fog', 'regen']},
+    {name: '群星墜落', boss: 'astrologer', mul: {hp: 0.48}, twists: ['fury', 'seal']}
+  ]},
+  {name: '永不凋零', intro: '最後十關。花園的盡頭，兩張王座都坐滿了。', stages: [
+    {name: '枯骨花圃', boss: 'skeleton', then: ['gargoyle', 'rider'], mul: {hp: 0.7}, twists: ['seal', 'rubble']},
+    {name: '狼與鐵門', boss: 'warden', then: ['wolf'], mul: {hp: 0.58}, twists: ['heavy']},
+    {name: '殘燭獨幕劇', boss: 'nun', then: ['puppeteer'], mul: {hp: 0.45}, twists: ['fog']},
+    {name: '煉金花肥', boss: 'alchemist', mul: {hp: 0.48}, twists: ['glass', 'magazine']},
+    {name: '龍巢開花', boss: 'dragon', then: ['wolf'], mul: {hp: 0.45}, twists: ['fury']},
+    {name: '最後的演出', boss: 'musician', then: ['puppeteer'], mul: {hp: 0.31}, twists: ['seal']},
+    {name: '織命者', boss: 'spider', then: ['astrologer'], mul: {hp: 0.4}, twists: ['armor']},
+    {name: '枯王歸來', boss: 'king', mul: {hp: 0.5}, twists: ['glass', 'rubble']},
+    {name: '刑場玫瑰', boss: 'executioner', then: ['gravedigger'], mul: {hp: 0.36}, twists: ['fog']},
+    {name: '永不凋零', boss: 'king', then: ['queen'], mul: {hp: 0.35}, twists: ['fury']}
   ]}
 ]
 

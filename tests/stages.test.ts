@@ -3,6 +3,7 @@ import {TWIST} from '../src/config/balance'
 import {DEFAULT_TEMPO} from '../src/config/feel'
 import {Battle, createBattle, type EnemySpec} from '../src/core/battle'
 import {remaining, reward, specOf} from '../src/core/modes'
+import {twistPreview} from '../src/core/twists'
 import {CHAPTERS, CHAPTER_START, chapterOf, STAGES} from '../src/data/stages'
 import {bossOf} from '../src/data/bosses'
 import {TWISTS} from '../src/data/twists'
@@ -11,12 +12,13 @@ import {fight, lock} from './helpers'
 import {Party} from './rooms'
 
 describe('章節資料', () => {
-  it('66 關、名稱不重複，前 18 關維持原樣讓舊存檔對得上', () => {
-    expect(STAGES).toHaveLength(66)
-    expect(new Set(STAGES.map(s => s.name)).size).toBe(66)
+  it('100 關、名稱不重複，前 66 關維持原樣讓舊存檔對得上', () => {
+    expect(STAGES).toHaveLength(100)
+    expect(new Set(STAGES.map(s => s.name)).size).toBe(100)
     expect(new Set(STAGES.slice(0, 18).map(s => s.boss)).size).toBe(18)
     expect(STAGES[17]).toMatchObject({name: '枯王之座', boss: 'king'})
     expect([STAGES[65].boss, STAGES[65].then]).toEqual(['executioner', ['king']])
+    expect([STAGES[99].boss, STAGES[99].then]).toEqual(['king', ['queen']])
   })
   it('連戰的每一隻都存在，而且不會同一隻接著出現；每條規則都有用到', () => {
     for (const s of STAGES) {
@@ -27,9 +29,9 @@ describe('章節資料', () => {
     expect(new Set(STAGES.flatMap(s => s.twists ?? []))).toEqual(new Set(TWISTS.map(t => t.id)))
   })
   it('由總編號找得到章節', () => {
-    expect(CHAPTER_START).toEqual([0, 18, 30, 42, 54])
-    expect([0, 17, 18, 42, 65].map(chapterOf)).toEqual([0, 0, 1, 3, 4])
-    expect(CHAPTERS).toHaveLength(5)
+    expect(CHAPTER_START).toEqual([0, 18, 30, 42, 54, 66, 78, 90])
+    expect([0, 17, 18, 42, 65, 66, 99].map(chapterOf)).toEqual([0, 0, 1, 3, 4, 5, 7])
+    expect(CHAPTERS).toHaveLength(8)
   })
   it.each(STAGES.map((s, i) => [i + 1, s.name] as const))('第 %i 關 %s 從頭打到贏不出錯', n => {
     const spec = specOf({mode: 'stage', stage: n - 1}, 1, 0)
@@ -106,6 +108,11 @@ describe('關卡規則', () => {
     expect(dealt(['magazine'], [0, {bombs: 1}])).toBe(2 * dealt([], [0, {bombs: 1}]))
     expect(fight(1, {boss: 'king', twists: ['magazine']}).b.rowsOf(3)).toBeGreaterThan(fight(1, {boss: 'king'}).b.rowsOf(3))
   })
+  it('琉璃：傷害多三成、垃圾行變多；濃霧只看得到下一塊', () => {
+    expect(dealt(['glass'], [2])).toBe(390)
+    expect(fight(1, {boss: 'king', twists: ['glass']}).b.rowsOf(3)).toBeGreaterThan(fight(1, {boss: 'king'}).b.rowsOf(3))
+    expect([twistPreview(['fog']), twistPreview([])]).toEqual([1, 5])
+  })
   it('急攻與漸怒縮短攻擊 CD，漸怒有下限', () => {
     const cd = (twists: EnemySpec['twists'], time = 0) => {
       const {b} = fight(1, {boss: 'skeleton', twists})
@@ -130,7 +137,7 @@ describe('關卡規則', () => {
     for (let i = 0; i < 300; i++) b.tick(100)
     expect(b.s.enemy.hp).toBe(maxHp)
   })
-  it('殘垣與沉磚在玩家盤面上生效', () => {
+  it('殘垣、沉磚與封印在玩家盤面上生效', () => {
     const play = (stage: number) => {
       const r = Room.solo('我', {onChange() {}, onClosed() {}})
       r.act({a: 'select', choice: {mode: 'stage', stage}})
@@ -138,6 +145,12 @@ describe('關卡規則', () => {
       r.update(100)
       return r.client.engine!
     }
+    const held = (stage: number) => {
+      const e = play(stage)
+      e.press('hold')
+      return e.hold !== null
+    }
+    expect([held(0), held(66)]).toEqual([true, false])
     expect([play(0).pending.length, play(18).pending.length]).toEqual([0, TWIST.rubbleRows])
     expect([play(0).tempo.gravity, play(21).tempo.gravity]).toEqual([DEFAULT_TEMPO.gravity, DEFAULT_TEMPO.gravity / TWIST.heavy])
   })

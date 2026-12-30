@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import {sound} from '../audio/sound'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
+import {twistPreview} from '../core/twists'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
@@ -170,8 +171,8 @@ export class BattleScene extends Phaser.Scene {
     this.hold.show(e.hold, e.holdUsed || e.holdLocked)
     this.lockMark.setVisible(e.holdLocked)
     this.holdKey.setText(keyHint('hold'))
-    const queue = e.preview
-    this.next.forEach((n, i) => n.show(queue[i]))
+    const queue = e.preview.slice(0, twistPreview(client.state!.twists))
+    this.next.forEach((n, i) => n.show(queue[i] ?? null))
     this.curtain.setVisible(client.blind)
     const combo = client.self?.chain.combo ?? -1
     this.combo.setText(combo > 0 ? `× ${combo}` : '—')
