@@ -11,16 +11,16 @@ export type Choice =
   | {mode: 'tower'}
 
 export interface Progress {
-  /** 已解鎖到第幾關（從 0 算） */
+  /** 下一次預設選第幾關（從 0 算）：上次過關的下一關 */
   stage: number
   /** 爬塔最高通過樓層 */
   floor: number
 }
 export const newProgress = (): Progress => ({stage: 0, floor: 0})
 
-/** 玩家送來的選擇不可信，解鎖進度也在這裡擋 */
-export function validChoice(c: Choice, p: Progress): boolean {
-  if (c?.mode === 'stage') return Number.isInteger(c.stage) && c.stage >= 0 && c.stage < STAGES.length && c.stage <= p.stage
+/** 玩家送來的選擇不可信。關卡全部開放，不看進度。 */
+export function validChoice(c: Choice): boolean {
+  if (c?.mode === 'stage') return Number.isInteger(c.stage) && c.stage >= 0 && c.stage < STAGES.length
   if (c?.mode === 'challenge') return LORDS.some(b => b.id === c.boss) && Object.hasOwn(DIFFICULTIES, c.difficulty)
   return c?.mode === 'tower'
 }
@@ -54,7 +54,7 @@ export function placeOf(c: Choice, floor: number): string {
 
 /** 打贏之後更新進度 */
 export function advance(p: Progress, c: Choice, floor: number) {
-  if (c.mode === 'stage') p.stage = Math.max(p.stage, Math.min(STAGES.length - 1, c.stage + 1))
+  if (c.mode === 'stage') p.stage = Math.min(STAGES.length - 1, c.stage + 1)
   else if (c.mode === 'tower') p.floor = Math.max(p.floor, floor)
 }
 

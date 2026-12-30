@@ -4,7 +4,7 @@ export interface Stage {
   mul?: {hp?: number; cd?: number; rows?: number}
 }
 
-/** 逐關解鎖的主線，小怪與 BOSS 穿插 */
+/** 由易到難的主線，小怪與 BOSS 穿插；全部一開始就能選 */
 export const STAGES: Stage[] = [
   {name: '荒廢前庭', boss: 'skeleton'},
   {name: '長明走廊', boss: 'wisp'},

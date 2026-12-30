@@ -43,17 +43,16 @@ describe('關卡', () => {
     expect(new Set(STAGES.map(s => s.boss)).size).toBe(18)
     expect(STAGES.at(-1)!.boss).toBe('king')
   })
-  it('逐關解鎖，不能跳關', () => {
+  it('全部一開始就能選；過關後預設選下一關，最後一關停在原地', () => {
+    for (const i of STAGES.keys()) expect(validChoice({mode: 'stage', stage: i})).toBe(true)
     const p = newProgress()
-    expect(validChoice({mode: 'stage', stage: 1}, p)).toBe(false)
-    advance(p, {mode: 'stage', stage: 0}, 1)
-    expect(validChoice({mode: 'stage', stage: 1}, p)).toBe(true)
-    advance(p, {mode: 'stage', stage: 0}, 1)
-    expect(p.stage).toBe(1)
+    advance(p, {mode: 'stage', stage: 9}, 1)
+    expect(p.stage).toBe(10)
+    advance(p, {mode: 'stage', stage: 17}, 1)
+    expect(p.stage).toBe(17)
   })
   it('不合法的選擇一律擋下', () => {
-    const p = {stage: 17, floor: 0}
-    for (const c of [{mode: 'stage', stage: 99}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice, p)).toBe(false)
+    for (const c of [{mode: 'stage', stage: 99}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice)).toBe(false)
   })
 })
 
@@ -84,15 +83,15 @@ describe('房間流程', () => {
   }
   const solo = () => Room.solo('我', {onChange() {}, onClosed() {}})
 
-  it('過關解鎖下一關，按下一關直接開打', () => {
+  it('可以直接跳關；過關後按下一關直接開打', () => {
     const r = solo()
     r.act({a: 'select', choice: {mode: 'stage', stage: 5}})
-    expect(r.state.choice).toEqual({mode: 'stage', stage: 0})
+    expect(r.state.choice).toEqual({mode: 'stage', stage: 5})
     r.act({a: 'start'})
     win(r)
-    expect([r.state.phase, r.state.progress.stage]).toEqual(['result', 1])
+    expect([r.state.phase, r.state.progress.stage]).toEqual(['result', 6])
     r.act({a: 'next'})
-    expect(r.battle!.s.enemy.boss).toBe(STAGES[1].boss)
+    expect(r.battle!.s.enemy.boss).toBe(STAGES[6].boss)
   })
   it('爬塔贏了往上，輸了從第 1 層重來', () => {
     const r = solo()

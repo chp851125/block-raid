@@ -173,7 +173,7 @@ export class Room {
     const member = s.members.find(m => m.id === who)
     if (!member) return
     const byHost = who === this.me
-    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress)) s.choice = a.choice
+    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice)) s.choice = a.choice
     else if (a.a === 'char' && s.phase === 'lobby' && isCharacter(a.char)) member.char = a.char
     else if ((s.phase !== 'battle' || a.a === 'bring') && this.shop(member, a)) void 0
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
