@@ -4,6 +4,7 @@ import {characterOf} from '../data/characters'
 import {STAGES} from '../data/stages'
 import type {Room} from '../game/room'
 import {h} from './dom'
+import {freshFeats} from './featsPanel'
 import {heroPortrait} from './portrait'
 import {shopButton} from './screens'
 
@@ -30,6 +31,7 @@ export function resultScreen(room: Room, shop: () => void) {
     h('header', {},
       h('h2', {className: won ? 'won' : 'lost', textContent: won ? '討伐成功' : '遠征失敗'}),
       h('p', {textContent: `${placeOf(room.state.choice, room.state.run.floor)}　${Math.floor(sec / 60)} 分 ${sec % 60} 秒　每人獲得 ${room.state.earned} 金幣`})),
+    freshFeats(room.state.fresh),
     h('ul', {className: 'cards'}, ...results(b).map(r => card(r, room))),
     h('footer', {}, shopButton(room, shop), room.isHost
       ? h('div', {className: 'bar'},

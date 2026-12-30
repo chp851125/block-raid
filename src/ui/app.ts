@@ -16,6 +16,7 @@ import type {BattleModel} from '../render/battleScene'
 import type {PracticeModel} from '../render/practiceScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
 import {drillPanel, freePanel, lessonPanel, openPractice, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
+import {featsToast, openFeats} from './featsPanel'
 import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
@@ -123,7 +124,7 @@ export class App implements BattleModel, PracticeModel {
   private save = () => {
     const r = this.room
     if (r && !r.solo) return
-    if (r) this.profile = {char: r.state.members[0].char, purse: r.state.members[0].purse, progress: r.state.progress}
+    if (r) this.profile = {char: r.state.members[0].char, purse: r.state.members[0].purse, progress: r.state.progress, feats: r.state.feats!}
     if (this.recording && !this.file.write(this.data())) {
       this.recording = false
       this.toast('瀏覽器不允許存檔，這次不會留下紀錄')
@@ -220,6 +221,7 @@ export class App implements BattleModel, PracticeModel {
   private events(): RoomEvents {
     return {
       onChange: () => this.render(),
+      onFeats: ids => this.toast(featsToast(ids)),
       onClosed: why => {
         this.closeAsk()
         this.room = null
@@ -308,7 +310,7 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))

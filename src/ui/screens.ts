@@ -1,5 +1,6 @@
 import {MAX_PLAYERS} from '../config/app'
 import {CHARACTERS, characterOf} from '../data/characters'
+import {ACHIEVEMENTS} from '../data/achievements'
 import {itemOf} from '../data/items'
 import type {Room} from '../game/room'
 import {NAME_MAX} from '../net/nickname'
@@ -103,6 +104,7 @@ export interface LobbyActions {
   shop(): void
   record(): void
   practice(): void
+  feats(): void
   recording: boolean
 }
 
@@ -118,7 +120,7 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
   return h('main', {className: 'panel lobby'},
     h('header', {},
       h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
-      h('div', {className: 'bar'}, code && copy, room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
+      h('div', {className: 'bar'}, code && copy, s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
     h('section', {},
       h('h3', {textContent: `隊伍 ${s.members.length} / ${room.solo ? 1 : MAX_PLAYERS}`}),
       h('ul', {className: 'members'}, ...s.members.map(m =>
