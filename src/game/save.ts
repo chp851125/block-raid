@@ -39,7 +39,7 @@ export function cleanSave(raw: unknown): SaveData | null {
     profile: {
       char: isCharacter(p?.char) ? p.char : CHARACTERS[0].id,
       purse: cleanPurse(p?.purse),
-      progress: {stage: whole(p?.progress?.stage, STAGES.length - 1), floor: whole(p?.progress?.floor, 9999)}
+      progress: {stage: whole(p?.progress?.stage, STAGES.length - 1), done: STAGES.flatMap((_, i) => (Array.isArray(p?.progress?.done) && p.progress.done.includes(i) ? [i] : [])), floor: whole(p?.progress?.floor, 9999)}
     },
     settings: {
       keys,

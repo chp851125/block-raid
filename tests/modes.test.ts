@@ -50,6 +50,9 @@ describe('關卡', () => {
     expect(p.stage).toBe(10)
     advance(p, {mode: 'stage', stage: 17}, 1)
     expect(p.stage).toBe(17)
+    // 重玩不會重複記
+    advance(p, {mode: 'stage', stage: 9}, 1)
+    expect(p.done).toEqual([9, 17])
   })
   it('不合法的選擇一律擋下', () => {
     for (const c of [{mode: 'stage', stage: 99}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice)).toBe(false)
@@ -107,6 +110,24 @@ describe('房間流程', () => {
     expect(r.state.progress.floor).toBe(1)
     r.act({a: 'next'})
     expect(r.state.run.floor).toBe(1)
+  })
+  it('暫停時戰鬥與盤面都停住，繼續後接著打；重開會解除', () => {
+    const r = solo()
+    r.act({a: 'pause', on: true})
+    expect(r.paused).toBe(false)
+    r.act({a: 'start'})
+    for (let i = 0; i < 40; i++) r.update(100)
+    const at = () => [r.battle!.s.time, r.client.now, r.client.engine!.active!.y]
+    r.act({a: 'pause', on: true})
+    const before = at()
+    for (let i = 0; i < 40; i++) r.update(100)
+    expect(at()).toEqual(before)
+    r.act({a: 'pause', on: false})
+    r.update(100)
+    expect(r.battle!.s.time).toBe(before[0] + 100)
+    r.act({a: 'pause', on: true})
+    r.act({a: 'lobby'})
+    expect(r.state.paused).toBe(false)
   })
   it('戰鬥中不能改選擇或重開', () => {
     const r = solo()

@@ -24,8 +24,9 @@ export function questPicker(room: Room) {
     h('button', {className: c.mode === m ? 'on' : '', textContent: MODES[m], disabled: locked, onclick: () => c.mode !== m && pick(first[m])})))
   const options =
     c.mode === 'stage' ? h('div', {className: 'grid'}, ...STAGES.map((st, i) =>
-        h('button', {className: c.stage === i ? 'on' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
-          h('small', {textContent: `第 ${i + 1} 關${bossOf(st.boss).kind === 'boss' ? '・BOSS' : ''}`}), st.name)))
+        h('button', {className: [c.stage === i && 'on', progress.done.includes(i) && 'done'].filter(Boolean).join(' '), title: progress.done.includes(i) ? '已完成，可以重玩' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
+          h('small', {textContent: `第 ${i + 1} 關${bossOf(st.boss).kind === 'boss' ? '・BOSS' : ''}`}), st.name, progress.done.includes(i) && h('i', {className: 'seal', textContent: '完成'}))),
+        h('p', {className: 'hint tally', textContent: `已完成 ${progress.done.length} / ${STAGES.length} 關，完成的關卡可以重玩`}))
     : c.mode === 'challenge' ? h('div', {},
         h('div', {className: 'grid'}, ...LORDS.map(b =>
           h('button', {className: c.boss === b.id ? 'on' : '', disabled: locked, textContent: b.name, onclick: () => pick({...c, boss: b.id})}))),

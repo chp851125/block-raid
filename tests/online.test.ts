@@ -71,6 +71,31 @@ describe('戰鬥同步', () => {
   })
 })
 
+describe('暫停', () => {
+  it('只有房主能暫停，所有人一起停；房主離開後接手的人可以繼續', async () => {
+    const p = await Party.of(3)
+    await p.fight()
+    p.rooms[1].act({a: 'pause', on: true})
+    await p.run(300)
+    expect(p.rooms.some(r => r.paused)).toBe(false)
+    p.rooms[0].act({a: 'pause', on: true})
+    await p.run(300)
+    expect(p.rooms.every(r => r.paused)).toBe(true)
+    const times = p.rooms.map(r => r.client.now)
+    await p.run(3000)
+    expect(p.rooms.map(r => r.client.now)).toEqual(times)
+    p.rooms[0].leave()
+    p.closed.set(p.rooms[0], 'left' as never)
+    await p.run(8000)
+    const [heir, other] = p.rooms.slice(1)
+    expect([heir.isHost, heir.paused, other.paused]).toEqual([true, true, true])
+    heir.act({a: 'pause', on: false})
+    await p.run(500)
+    expect(other.paused).toBe(false)
+    expect(other.client.now).toBeGreaterThan(times[2])
+  })
+})
+
 describe('房主繼承', () => {
   it('房主離開，加入最早的人接手，戰鬥接續', async () => {
     const p = await Party.of(4)

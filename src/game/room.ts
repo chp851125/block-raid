@@ -40,7 +40,7 @@ export interface Thumbnail {
  * 房主執行 Battle 與房間規則並廣播完整狀態，其他人只保留最後一份，接手時直接用。
  */
 export class Room {
-  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, earned: 0, rounds: 0}
+  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, earned: 0, paused: false, rounds: 0}
   battle: Battle | null = null
   client: BattleClient
   session: Session | null = null
@@ -178,8 +178,10 @@ export class Room {
     else if ((s.phase !== 'battle' || a.a === 'bring') && this.shop(member, a)) void 0
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
     else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
+    else if (a.a === 'pause' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') s.paused = !!a.on
     else if (a.a === 'lobby' && byHost) {
       this.settle()
+      s.paused = false
       s.phase = 'lobby'
       this.battle = null
     } else return
@@ -229,13 +231,19 @@ export class Room {
     this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name, char: m.char, skill: !s.run.used.includes(m.id), items: m.purse.loadout}))))
     this.grids.clear()
     this.endT = 0
+    s.paused = false
     s.phase = 'battle'
     this.dirty = true
   }
 
   /* ---------- 每幀 ---------- */
 
+  get paused() {
+    return this.state.phase === 'battle' && this.state.paused
+  }
+
   update(dt: number) {
+    if (this.paused) return this.client.engine?.releaseAll()
     if (this.isHost && this.battle && this.state.phase === 'battle') this.runBattle(dt)
     this.client.update(dt)
     this.shareGrid(dt)

@@ -63,6 +63,17 @@ export function waitScreen(cancel: () => void) {
   return h('main', {className: 'title'}, h('h2', {textContent: '正在尋找房間…'}), h('p', {textContent: '第一次連線可能要等十幾秒'}), h('nav', {}, h('button', {textContent: '取消', onclick: cancel})))
 }
 
+/** 暫停中：房主可以繼續，其他人等房主 */
+export function pauseScreen(room: Room, on: {resume(): void; settings(): void; leave(): void}) {
+  return h('main', {className: 'panel pause'},
+    h('h2', {textContent: '暫停中'}),
+    h('p', {textContent: room.isHost ? '按 Esc 或「繼續」回到戰鬥。' : '房主按了暫停，等房主繼續。'}),
+    h('nav', {},
+      room.isHost && h('button', {className: 'primary', textContent: '繼續', onclick: on.resume}),
+      h('button', {textContent: '設定', onclick: on.settings}),
+      h('button', {textContent: '離開', onclick: on.leave})))
+}
+
 /** 離開前要讓人知道的後果 */
 export function leaveNotes(room: Room, recording: boolean): string[] {
   const {phase, members, choice} = room.state

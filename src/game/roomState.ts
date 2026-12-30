@@ -18,6 +18,8 @@ export interface RoomState {
   run: {seed: number; floor: number; /** 這一趟用過技能的人 */ used: number[]}
   /** 上一場每人拿到的金幣 */
   earned: number
+  /** 房主按了暫停，所有人的盤面與戰鬥都停住 */
+  paused: boolean
   /** 打過幾場，用來產生戰鬥代號 */
   rounds: number
 }
@@ -28,4 +30,5 @@ export type RoomAction = {a: 'select'; choice: Choice} | {a: 'char'; char: strin
   | {a: 'buy'; key: string} | {a: 'equip'; items: string[]} | {a: 'wear'; key: string}
   /** 入座時帶上單人買過的外觀與慣用角色 */
   | {a: 'bring'; owned: string[]; look: Look; char: string}
+  | {a: 'pause'; on: boolean}
   | {a: 'start'} | {a: 'next'} | {a: 'lobby'}

@@ -183,7 +183,7 @@ describe('存檔', () => {
     const m = new Map<string, string>()
     return {m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k)}
   }
-  const data = () => ({profile: {...newProfile(), progress: {stage: 4, floor: 12}}, settings: defaultSettings()})
+  const data = () => ({profile: {...newProfile(), progress: {stage: 4, done: [0, 3], floor: 12}}, settings: defaultSettings()})
   it('寫入後讀得回來，刪除後什麼都不留', () => {
     const s = store()
     const f = new SaveFile(s)
@@ -196,8 +196,8 @@ describe('存檔', () => {
   it('匯出碼可以匯入；壞掉或亂改的資料不會讓遊戲出錯', () => {
     expect(importCode(` ${exportCode(data())}\n`)).toEqual(data())
     for (const bad of ['', 'x', 'BR1-', 'BR1-@@@', 'BR1-' + btoa('[]'), 'BR1-' + btoa('null')]) expect(importCode(bad), bad).toBeNull()
-    const odd = importCode('BR1-' + btoa(JSON.stringify({profile: {char: 'x', progress: {stage: 999, floor: -1}}, settings: {handling: {das: 9e9}, keys: {left: 5}}})))!
-    expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 17, floor: 0}})
+    const odd = importCode('BR1-' + btoa(JSON.stringify({profile: {char: 'x', progress: {stage: 999, done: [2, 'x', 99, 2], floor: -1}}, settings: {handling: {das: 9e9}, keys: {left: 5}}})))!
+    expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 17, done: [2], floor: 0}})
     expect(odd.settings.keys).toEqual(defaultSettings().keys)
     expect(odd.settings.handling.das).toBeLessThan(1000)
   })
