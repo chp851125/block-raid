@@ -50,6 +50,8 @@ export class BattleScene extends Phaser.Scene {
   private alert!: Phaser.GameObjects.Text
   private hated!: Phaser.GameObjects.Text
   private meter!: Phaser.GameObjects.Graphics
+  /** BOSS 身上的結界、反刺、狂亂 */
+  private powers!: Phaser.GameObjects.Text
   private hero!: Phaser.GameObjects.Image
   private skillName!: Phaser.GameObjects.Text
   private skillKey!: Phaser.GameObjects.Text
@@ -104,6 +106,7 @@ export class BattleScene extends Phaser.Scene {
     })
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
     this.hated = label(this, 745, 868, 'BOSS 正盯著你', 19, '#ff6a50', 0.5).setStroke('#1a0a12', 6)
+    this.powers = label(this, 1322, 122, '', 24, '#9fe0ff', 0.5).setOrigin(0.5, 0).setStroke('#0b0a18', 8).setAlign('center').setLineSpacing(4)
     this.alert = label(this, 745, 300, '', 28, '#ffb0a0', 0.5).setStroke('#1a0a12', 8).setAlign('center').setDepth(5)
     this.intro = label(this, 745, 455, '', 22, COLOR.text, 0.5).setOrigin(0.5, 0).setStroke('#1a0a12', 8).setAlign('center').setWordWrapWidth(350, true).setLineSpacing(8).setDepth(5)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
@@ -141,6 +144,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawSelf(client)
     this.drawSkill(client)
     this.drawWarning(b, client)
+    this.drawPowers(b, client.now)
     this.drawBanner(client)
     this.drawAlert(b, client)
     if (s.result !== 'none' && this.ended !== s.id) {
@@ -208,6 +212,20 @@ export class BattleScene extends Phaser.Scene {
     ].filter(Boolean).join('\n'))
   }
 
+  private drawPowers(b: Battle, now: number) {
+    const e = b.s.enemy
+    const on = b.s.result === 'none'
+    const left = (until: number) => Math.ceil((until - now) / 1000)
+    const state = {ward: on && b.warded, thorns: on && left(e.thornsUntil) > 0, frenzy: on && left(e.frenzyUntil) > 0}
+    this.boss?.empower(state)
+    this.powers.setText([
+      state.ward && `結界：再消 ${e.ward} 行打破（傷害大減，${Math.max(0, left(e.wardUntil))} 秒）`,
+      state.thorns && `反刺：只消 1 行會長出垃圾（${left(e.thornsUntil)} 秒）`,
+      state.frenzy && `狂亂：出手加快（${left(e.frenzyUntil)} 秒）`
+    ].filter(Boolean).join('\n'))
+    this.powers.setScale(Math.min(1, 500 / Math.max(1, this.powers.width)))
+  }
+
   private drawBanner(client: BattleClient) {
     const s = client.state!
     const wait = Math.ceil(-client.now / 1000)
@@ -224,10 +242,13 @@ export class BattleScene extends Phaser.Scene {
     const deadly = b.move.effects.some(x => x.type === 'mark')
     let text = ''
     // 點名倒數用同一個位置，優先顯示
+    const charging = s.result === 'none' && e.breaks > 0 && !!e.targets
+    const wait = (Math.max(0, e.timer - Math.max(0, client.now - s.time)) / 1000).toFixed(1)
     if (f?.mark) text = ''
-    else if (aimed) text = `▼ ${deadly ? '永久陣亡點名' : b.move.name}正瞄準你　${Math.max(0, (e.timer - Math.max(0, client.now - s.time)) / 1000).toFixed(1)} 秒`
+    else if (charging) text = `再消 ${e.breaks} 行打斷「${b.move.name}」　${wait} 秒`
+    else if (aimed) text = `▼ ${deadly ? '永久陣亡點名' : b.move.name}正瞄準你　${wait} 秒`
     else if (b.usesAggro && s.fighters.length > 1 && s.aggro.target === client.me) text = 'BOSS 正盯著你'
-    this.hated.setText(text).setColor(aimed ? (deadly ? '#ff3040' : '#ffc060') : '#ff6a50')
+    this.hated.setText(text).setColor(charging && !f?.mark ? '#8ff0ff' : aimed ? (deadly ? '#ff3040' : '#ffc060') : '#ff6a50')
     if (aimed) this.meter.lineStyle(4, deadly ? 0xff3040 : 0xffa030, 0.4 + 0.4 * Math.sin(this.time.now / 90)).strokeRect(552, 98, this.board.w + 16, this.board.h + 14)
   }
 
@@ -258,7 +279,9 @@ export class BattleScene extends Phaser.Scene {
     } else if (n.n === 'phase') {
       this.boss?.enrage(this.model.room!.client.state!.enemy.phase)
       this.shout(n.name, '#ff6a50')
-    } else if (n.n === 'block') this.shout('護盾擋下了！', '#7fd0ff')
+    } else if (n.n === 'broke') this.shout(`打斷了「${n.move}」！`, '#8ff0ff')
+    else if (n.n === 'shatter') this.shout('結界破了！', '#9fe0ff')
+    else if (n.n === 'block') this.shout('護盾擋下了！', '#7fd0ff')
     else if (n.n === 'skill') {
       const f = this.model.room!.client.state!.fighters.find(x => x.id === n.who)
       if (f) this.shout(`${f.name}　${characterOf(f.char).skill.name}`, '#f5d684')
@@ -278,7 +301,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private shout(text: string, color: string) {
-    const t = label(this, 1330, 180, text, 46, color, 0.5).setStroke('#1a0a12', 10)
+    const t = label(this, 1330, 262, text, 46, color, 0.5).setStroke('#1a0a12', 10)
     const size = Math.min(1, 500 / t.width)
     this.tweens.add({targets: t.setScale(size * 0.6), scale: size, duration: 220, ease: 'Back.easeOut'})
     this.tweens.add({targets: t, alpha: 0, delay: 1500, duration: 400, onComplete: () => t.destroy()})

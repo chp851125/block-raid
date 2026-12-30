@@ -135,6 +135,7 @@ class Sound {
     else if (n.n === 'down') [330, 262, 196].forEach((f, i) => this.tone(f, 0.3, {vol: 0.24, at: i * 0.12}))
     else if (n.n === 'dead') this.bell(98, 2.4, 0.5)
     else if (n.n === 'block') this.bell(880, 0.5, 0.25), this.noise(0.12, 5000, 900, 0.3)
+    else if (n.n === 'broke' || n.n === 'shatter') this.noise(0.3, 7000, 700, 0.35), [880, 1175, 1760].forEach((f, i) => this.tone(f, 0.25, {vol: 0.16, at: i * 0.05}))
     else if (n.n === 'skill') [294, 440, 587, 880].forEach((f, i) => this.tone(f, 0.26, {type: 'sawtooth', vol: 0.09, at: i * 0.04}))
     else if (n.n === 'item' && n.who === me) this.tone(700, 0.18, {to: 1200, vol: 0.18})
   }
