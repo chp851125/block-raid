@@ -1,4 +1,4 @@
-import {DEFAULT_HANDLING, FEEL, type Handling} from '../config/feel'
+import {DEFAULT_HANDLING, DEFAULT_TEMPO, FEEL, type Handling, type Tempo} from '../config/feel'
 import {Bag} from './bag'
 import {cellsOf, clearBottom, COLS, dropped, emptyGrid, fits, HIDDEN, removeRows, ROWS, type Active, type Grid} from './board'
 import {BOMB, chain, detonated, fullRows, plantMines, pushGarbage, type GarbageRow} from './garbage'
@@ -25,6 +25,15 @@ export type Fx =
   | {t: 'rise'; rows: number}
   | {t: 'sweep'; rows: {y: number; cells: number[]}[]}
 
+/** 某一塊剛出現時的盤面，復原用 */
+export interface Mark {
+  grid: Grid
+  hold: Piece | null
+  active: Active | null
+  pending: GarbageRow[]
+  bag: ReturnType<Bag['save']>
+}
+
 /** 單人盤面。只管自己的盤面，不知道傷害與隊友。 */
 export class Engine {
   grid: Grid = emptyGrid()
@@ -38,6 +47,7 @@ export class Engine {
   guarded = false
   /** 暫存被鎖住 */
   holdLocked = false
+  tempo: Tempo = DEFAULT_TEMPO
   fx: Fx[] = []
   onLock: (r: LockResult) => void = () => {}
   onTopOut: () => void = () => {}
@@ -56,6 +66,23 @@ export class Engine {
   constructor(seed: number, public handling: Handling = DEFAULT_HANDLING) {
     this.bag = new Bag(seed)
     this.spawn()
+  }
+
+  mark(): Mark {
+    return structuredClone({grid: this.grid, hold: this.hold, active: this.active, pending: this.pending, bag: this.bag.save()})
+  }
+
+  /** 回到某一塊剛出現的時候 */
+  restore(mark: Mark) {
+    const m = structuredClone(mark)
+    this.grid = m.grid
+    this.hold = m.hold
+    this.active = m.active
+    this.pending = m.pending
+    this.bag.load(m.bag)
+    this.over = this.holdUsed = false
+    this.fallT = this.lockT = this.resets = 0
+    this.spin = -1
   }
 
   get preview(): Piece[] {
@@ -128,7 +155,7 @@ export class Engine {
   }
 
   private fall(dt: number) {
-    const step = this.held.soft ? this.handling.soft : FEEL.gravityMs
+    const step = this.held.soft ? Math.min(this.handling.soft, this.tempo.gravity) : this.tempo.gravity
     this.fallT = Math.min(this.fallT + dt, step * ROWS)
     while (this.active && this.fallT >= step && this.canMove(0, 1)) {
       this.fallT -= step
@@ -137,7 +164,7 @@ export class Engine {
     if (!this.active || this.canMove(0, 1)) return
     this.fallT = 0
     this.lockT += dt
-    if (this.lockT >= FEEL.lockMs) this.lock()
+    if (this.lockT >= this.tempo.lock) this.lock()
   }
 
   private stepDown() {

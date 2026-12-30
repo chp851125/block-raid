@@ -1,0 +1,146 @@
+import {DEFAULT_TEMPO, type Tempo} from '../config/feel'
+import {ROWS} from './board'
+import {Engine, type Action, type LockResult, type Mark} from './engine'
+import {rollGarbage} from './garbage'
+import type {Piece} from './pieces'
+import {rand, type RngState} from './rng'
+
+export type Cells = readonly (readonly [number, number])[]
+
+/** 練習場：畫面只需要知道這些，不分自由練習或教學 */
+export interface Training {
+  readonly engine: Engine
+  /** 要標示的目標格 */
+  readonly target: Cells | null
+  readonly next: Piece[]
+  readonly canHold: boolean
+  press(a: Action): void
+  release(a: Action): void
+  update(dt: number): void
+  /** 回到上一塊 */
+  undo(): void
+  /** 從頭來 */
+  restart(): void
+}
+
+export const SPEEDS = {
+  none: {name: '不會自己落下', gravity: Infinity},
+  slow: {name: '慢', gravity: 1500},
+  normal: {name: '普通（和實戰一樣）', gravity: DEFAULT_TEMPO.gravity},
+  fast: {name: '快', gravity: 350},
+  rush: {name: '極快', gravity: 80}
+} as const
+export const LOCKS = {
+  normal: {name: '0.8 秒（和實戰一樣）', lock: DEFAULT_TEMPO.lock},
+  long: {name: '2 秒', lock: 2000},
+  never: {name: '不自動固定', lock: Infinity}
+} as const
+export const RISES = {
+  none: {name: '沒有', every: Infinity, rows: 0},
+  some: {name: '每 20 秒 2 行', every: 20_000, rows: 2},
+  many: {name: '每 10 秒 3 行', every: 10_000, rows: 3}
+} as const
+
+export interface FreeOptions {
+  speed: keyof typeof SPEEDS
+  lock: keyof typeof LOCKS
+  rise: keyof typeof RISES
+}
+export const freeOptions = (): FreeOptions => ({speed: 'normal', lock: 'normal', rise: 'none'})
+
+export interface FreeStats {
+  pieces: number
+  lines: number
+  quads: number
+  tspins: number
+}
+
+const HISTORY = 200
+
+/** 自由練習：沒有 BOSS、不會失敗，可以復原，堆滿就清空重來 */
+export class FreePractice implements Training {
+  engine!: Engine
+  stats!: FreeStats
+  readonly target: Cells | null = null
+  readonly canHold = true
+  /** 堆滿清空過幾次，畫面用來提示 */
+  wipes = 0
+  private past!: {mark: Mark; stats: FreeStats}[]
+  /** 這一塊剛出現時的樣子 */
+  private now!: Mark
+  private locked = false
+  private riseT = 0
+  private rng: RngState
+
+  constructor(seed: number, readonly options: FreeOptions) {
+    this.rng = {s: seed}
+    this.restart()
+  }
+
+  get next() {
+    return this.engine.preview
+  }
+  private get tempo(): Tempo {
+    return {gravity: SPEEDS[this.options.speed].gravity, lock: LOCKS[this.options.lock].lock}
+  }
+
+  restart() {
+    const e = (this.engine = new Engine(Math.floor(rand(this.rng) * 2 ** 31)))
+    this.stats = {pieces: 0, lines: 0, quads: 0, tspins: 0}
+    this.past = []
+    this.riseT = 0
+    this.locked = false
+    this.now = e.mark()
+    e.onLock = r => this.count(r)
+  }
+
+  private count(r: LockResult) {
+    this.past.push({mark: this.now, stats: {...this.stats}})
+    if (this.past.length > HISTORY) this.past.shift()
+    this.locked = true
+    this.stats.pieces++
+    this.stats.lines += r.lines + r.bombs
+    if (r.lines >= 4) this.stats.quads++
+    if (r.tspin !== 'none') this.stats.tspins++
+  }
+
+  /** 落塊之後記下新的一塊；堆滿就清空 */
+  private settle() {
+    if (this.engine.over) {
+      this.engine.revive(ROWS)
+      this.wipes++
+      this.locked = true
+    }
+    if (!this.locked) return
+    this.locked = false
+    this.now = this.engine.mark()
+  }
+
+  press(a: Action) {
+    this.engine.press(a)
+    this.settle()
+  }
+  release(a: Action) {
+    this.engine.release(a)
+  }
+
+  update(dt: number) {
+    const {every, rows} = RISES[this.options.rise]
+    this.riseT = rows ? this.riseT + dt : 0
+    if (this.riseT >= every) {
+      this.riseT = 0
+      if (!this.engine.pending.length) this.engine.pending = rollGarbage(this.rng, rows)
+    }
+    this.engine.tempo = this.tempo
+    this.engine.update(dt)
+    this.settle()
+  }
+
+  undo() {
+    const last = this.past.pop()
+    if (!last) return
+    this.engine.restore(last.mark)
+    this.stats = last.stats
+    this.now = last.mark
+  }
+}
