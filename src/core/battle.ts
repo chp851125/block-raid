@@ -1,4 +1,4 @@
-import {COUNTDOWN_MS, DIFFICULTIES, type Difficulty} from '../config/balance'
+import {COUNTDOWN_MS, DIFFICULTIES, PACE, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
 import type {BossDef, MoveDef, PhaseDef} from '../data/types'
@@ -179,7 +179,7 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     noticeId: 0
   }
   const def = bossOf(spec.boss)
-  s.enemy.hp = s.enemy.maxHp = Math.round(def.hp * hpMultiplier(entrants.length, def.hpMult) * DIFFICULTIES[difficulty].hp * mul.hp)
+  s.enemy.hp = s.enemy.maxHp = Math.round(def.hp * PACE.hp * hpMultiplier(entrants.length, def.hpMult) * DIFFICULTIES[difficulty].hp * mul.hp)
   new Battle(s).nextMove()
   return s
 }
@@ -267,7 +267,7 @@ export class Battle {
       let roll = rand(this.s.rng) * entries.reduce((n, [, w]) => n + w, 0)
       e.move = (entries.find(([, w]) => (roll -= w) < 0) ?? entries[0])[0]
     }
-    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd
+    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd * PACE.cd * (PACE.party[this.s.fighters.length - 1] ?? 1)
     e.total = e.timer = Math.max(cd, this.move.windup + 500)
     e.targets = null
   }
