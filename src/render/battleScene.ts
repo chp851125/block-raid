@@ -3,6 +3,7 @@ import {VIEW} from '../config/app'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
 import {characterOf} from '../data/characters'
+import {itemOf} from '../data/items'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
 import {keyName, settings} from '../game/settings'
@@ -55,6 +56,8 @@ export class BattleScene extends Phaser.Scene {
   private hero!: Phaser.GameObjects.Image
   private skillName!: Phaser.GameObjects.Text
   private skillKey!: Phaser.GameObjects.Text
+  private skins = new Map<number, number>()
+  private items: {name: Phaser.GameObjects.Text; key: Phaser.GameObjects.Text}[] = []
   private effects!: Phaser.GameObjects.Text
 
   constructor(private model: BattleModel) {
@@ -75,11 +78,15 @@ export class BattleScene extends Phaser.Scene {
     side(104, 120, '暫存')
     this.hold = new PieceIcon(this, 479, 176)
     this.lockMark = label(this, 479, 176, '鎖住', 24, '#ff8a6a', 0.5).setStroke('#000000', 6).setVisible(false)
-    side(236, 134, '技能')
+    side(236, 134, '')
     this.hero = this.add.image(479, 344, heroKey(this, 'sweeper')).setOrigin(0.5, 1).setDisplaySize(76, 88)
     this.skillName = label(this, 479, 354, '', 17, COLOR.text, 0.5)
     this.skillKey = label(this, 432, 276, '', 16, COLOR.bright).setStroke('#000000', 5)
-    this.effects = label(this, 479, 610, '', 16, '#7fd0ff', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5)
+    this.effects = label(this, 479, 594, '', 15, '#7fd0ff', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5)
+    this.items = [0, 1].map(i => {
+      frame(g, 420, 710 + i * 70, 118, 62)
+      return {name: label(this, 479, 750 + i * 70, '', 17, COLOR.text, 0.5), key: label(this, 430, 727 + i * 70, '', 14, COLOR.bright)}
+    })
     side(382, 92, '連擊')
     this.combo = label(this, 479, 440, '', 32, '#ffb060', 0.5)
     side(490, 92, '待收垃圾')
@@ -113,12 +120,16 @@ export class BattleScene extends Phaser.Scene {
       this.boss?.destroy()
       this.boss = new BossView(this, 1330, 500, s.enemy.boss)
       this.top.reset()
+      const look = room.state.members.find(m => m.id === client.me)?.purse.look
+      paintCells(this, look?.cell)
+      this.board.dress(look?.frame ?? 'plain', look?.clear ?? 'spark')
+      this.skins = new Map(room.state.members.map(m => [m.id, m.purse.look.skins[m.char] ?? 0]))
       if (s.enemy.phase) this.boss.enrage(s.enemy.phase)
     }
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)
-    this.team.draw(b, client.now, client.me, room.grids, client.aid)
+    this.team.draw(b, client.now, client.me, room.grids, client.aid, this.skins)
     this.watching.setVisible(!client.engine)
     this.drawSelf(client)
     this.drawSkill(client)
@@ -154,15 +165,22 @@ export class BattleScene extends Phaser.Scene {
 
   private drawSkill(client: BattleClient) {
     const f = client.self
-    for (const o of [this.hero, this.skillName, this.skillKey, this.effects]) o.setVisible(!!f)
+    for (const o of [this.hero, this.skillName, this.skillKey, this.effects, ...this.items.flatMap(i => [i.name, i.key])]) o.setVisible(!!f)
     if (!f) return
-    this.hero.setTexture(heroKey(this, f.char)).setDisplaySize(76, 88).setAlpha(f.skill ? 1 : 0.3)
+    this.hero.setTexture(heroKey(this, f.char, this.skins.get(f.id))).setDisplaySize(76, 88).setAlpha(f.skill ? 1 : 0.3)
     this.skillName.setText(f.skill ? characterOf(f.char).skill.name : '已用過').setColor(f.skill ? COLOR.text : COLOR.sub)
     this.skillKey.setText(f.skill ? keyName(settings.keys.skill[0] ?? '') : '')
+    this.items.forEach(({name, key}, i) => {
+      const item = itemOf(f.items[i] ?? '')
+      name.setText(item?.name ?? '—').setColor(item ? COLOR.text : COLOR.sub)
+      key.setText(!item ? '道具' : item.id === 'phoenix' ? '自動' : keyName(settings.keys[i ? 'item2' : 'item1'][0] ?? ''))
+    })
     const s = client.state!
     const left = (until: number) => Math.ceil((until - client.now) / 1000)
     this.effects.setText([
       left(f.rageUntil) > 0 && `狂戰 ${left(f.rageUntil)} 秒`,
+      f.boost > 0 && `怒火 剩 ${f.boost} 次`,
+      left(f.calmUntil) > 0 && `鎮魂 ${left(f.calmUntil)} 秒`,
       left(f.veilUntil) > 0 && `遁影 ${left(f.veilUntil)} 秒`,
       ...s.shields.filter(t => left(t) > 0).map(t => `護盾 ${left(t)} 秒`),
       left(s.enemy.frozenUntil) > 0 && `凍結 ${left(s.enemy.frozenUntil)} 秒`
@@ -201,6 +219,8 @@ export class BattleScene extends Phaser.Scene {
     else if (n.n === 'skill') {
       const f = this.model.room!.client.state!.fighters.find(x => x.id === n.who)
       if (f) this.shout(`${f.name}　${characterOf(f.char).skill.name}`, '#f5d684')
+    } else if (n.n === 'item') {
+      if (n.who === this.model.room!.client.me) this.shout(itemOf(n.item)?.name ?? '', '#c8f0a0')
     } else if (n.n === 'mark' || n.n === 'dead') {
       this.boss?.attack()
       this.shout(n.n === 'mark' ? '永久陣亡點名' : '永久陣亡', '#ff3040')
