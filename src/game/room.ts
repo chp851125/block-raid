@@ -1,0 +1,217 @@
+import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/battle'
+import {VISIBLE, cellsOf, HIDDEN} from '../core/board'
+import {newSeed} from '../core/rng'
+import type {Connect, RoomConfig} from '../net/transport'
+import {Session, type CloseReason} from '../net/session'
+import {BattleClient} from './battleClient'
+import type {RoomAction, RoomState} from './roomState'
+
+/** 房主多久廣播一次戰鬥狀態 */
+const SYNC_MS = 100
+/** 多久傳一次自己的盤面縮圖 */
+const GRID_MS = 200
+/** 分出勝負後停留多久才進結算 */
+const RESULT_MS = 2600
+
+export interface RoomEvents {
+  onChange(): void
+  onClosed(reason: CloseReason): void
+}
+
+type Msg =
+  | {t: 'room'; s: RoomState}
+  | {t: 'battle'; s: BattleState}
+  | {t: 'act'; a: RoomAction}
+  | {t: 'ev'; ev: PlayerEvent}
+  | {t: 'grid'; d: string}
+
+/**
+ * 一個遊玩房間。單人與多人用同一套流程，單人只是沒有連線。
+ * 房主執行 Battle 與房間規則並廣播完整狀態，其他人只保留最後一份，接手時直接用。
+ */
+export class Room {
+  state: RoomState = {phase: 'lobby', members: [], select: {boss: 'skeleton'}, rounds: 0}
+  battle: Battle | null = null
+  client: BattleClient
+  session: Session | null = null
+  ready = false
+  /** 隊友盤面縮圖，每格一個數字 */
+  grids = new Map<number, string>()
+  private syncT = 0
+  private gridT = 0
+  private endT = 0
+  private dirty = false
+  private lastGrid = ''
+
+  private constructor(private events: RoomEvents) {
+    this.client = new BattleClient(0, ev => this.sendEvent(ev))
+  }
+
+  static solo(name: string, events: RoomEvents) {
+    const r = new Room(events)
+    r.ready = true
+    r.client.me = 1
+    r.state.members = [{id: 1, name}]
+    return r
+  }
+
+  static online(create: boolean, config: RoomConfig, name: string, connect: Connect, events: RoomEvents) {
+    const r = new Room(events)
+    const s = new Session(create, config, connect, {
+      onState: (state, reason) => {
+        if (state === 'closed') return events.onClosed(reason!)
+        r.ready = state === 'playing'
+        r.client.me = s.me
+        // 退回等待入座：手上的戰鬥已經不是正式的那一份
+        if (state === 'searching') r.battle = null
+        events.onChange()
+      },
+      onRoster: (_players, gone) => r.rosterChanged(gone),
+      onMessage: (m, from) => r.message(m as Msg, from?.id),
+      onSeated: p => {
+        r.publish()
+        if (r.battle) s.send({t: 'battle', s: r.battle.s}, p.peer)
+      },
+      onPromoted: () => r.takeOver(),
+      onNewHost: () => r.client.resend()
+    }, name)
+    r.session = s
+    if (create) {
+      r.ready = true
+      r.client.me = s.me
+      r.rosterChanged([])
+    }
+    return r
+  }
+
+  get me() {
+    return this.client.me
+  }
+  get isHost() {
+    return !this.session || this.session.isHost
+  }
+  get solo() {
+    return !this.session
+  }
+
+  leave() {
+    this.session?.leave()
+  }
+
+  /* ---------- 傳送 ---------- */
+
+  act(a: RoomAction) {
+    if (this.isHost) this.perform(this.me, a)
+    else this.session!.sendToHost({t: 'act', a})
+  }
+
+  private sendEvent(ev: PlayerEvent) {
+    if (this.isHost) this.battle?.receive(this.me, ev)
+    else this.session!.sendToHost({t: 'ev', ev})
+  }
+
+  /** 房主端：房間狀態有變，通知所有人 */
+  private publish() {
+    this.session?.send({t: 'room', s: this.state})
+    this.events.onChange()
+  }
+
+  private message(m: Msg, from: number | undefined) {
+    if (from === undefined) return
+    if (m.t === 'grid') {
+      if (typeof m.d === 'string') this.grids.set(from, m.d)
+    } else if (this.isHost) {
+      if (m.t === 'act') this.perform(from, m.a)
+      else if (m.t === 'ev') this.battle?.receive(from, m.ev), (this.dirty = true)
+    } else if (m.t === 'room') {
+      this.state = m.s
+      this.events.onChange()
+    } else if (m.t === 'battle') {
+      this.battle = new Battle(m.s)
+      this.client.sync(m.s)
+    }
+  }
+
+  /* ---------- 房主 ---------- */
+
+  private rosterChanged(gone: number[]) {
+    for (const id of gone) this.grids.delete(id)
+    if (this.isHost) {
+      for (const id of gone) this.battle?.leave(id)
+      const roster = this.session!.roster
+      this.state.members = roster.map(r => this.state.members.find(m => m.id === r.id) ?? this.newMember(r.id, r.name))
+      this.dirty = true
+      this.publish()
+    } else this.events.onChange()
+  }
+
+  private newMember(id: number, name: string) {
+    return {id, name: name || `遠征者 ${id}`}
+  }
+
+  /** 接手成為房主：直接用最後收到的狀態往下跑 */
+  private takeOver() {
+    this.client.resend()
+    this.dirty = true
+  }
+
+  private perform(who: number, a: RoomAction) {
+    const s = this.state
+    if (!s.members.some(m => m.id === who)) return
+    const byHost = who === this.me
+    if (a.a === 'select' && byHost && s.phase === 'lobby') s.select = a.spec
+    else if (a.a === 'start' && byHost && s.phase !== 'battle') this.start()
+    else if (a.a === 'lobby' && byHost) {
+      s.phase = 'lobby'
+      this.battle = null
+    } else return
+    this.publish()
+  }
+
+  private start() {
+    const s = this.state
+    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), s.select, s.members.map(m => ({id: m.id, name: m.name}))))
+    this.grids.clear()
+    this.endT = 0
+    s.phase = 'battle'
+    this.dirty = true
+  }
+
+  /* ---------- 每幀 ---------- */
+
+  update(dt: number) {
+    if (this.isHost && this.battle && this.state.phase === 'battle') this.runBattle(dt)
+    this.client.update(dt)
+    this.shareGrid(dt)
+  }
+
+  private runBattle(dt: number) {
+    const b = this.battle!
+    // 背景分頁恢復時一次補很多時間，切成小段才不會漏掉預警
+    for (let left = dt; left > 0; left -= 100) b.tick(Math.min(100, left))
+    this.client.sync(b.s)
+    this.syncT += dt
+    if (this.dirty || this.syncT >= SYNC_MS) {
+      this.syncT = 0
+      this.dirty = false
+      this.session?.send({t: 'battle', s: b.s})
+    }
+    if (b.s.result !== 'none' && (this.endT += dt) >= RESULT_MS) {
+      this.state.phase = 'result'
+      this.publish()
+    }
+  }
+
+  private shareGrid(dt: number) {
+    const e = this.client.engine
+    if (!e || (this.gridT += dt) < GRID_MS) return
+    this.gridT = 0
+    const rows = e.grid.slice(HIDDEN).map(r => [...r])
+    if (e.active) for (const [x, y] of cellsOf(e.active)) if (y >= HIDDEN && y < HIDDEN + VISIBLE) rows[y - HIDDEN][x] = e.active.piece
+    const d = rows.map(r => r.join('')).join('')
+    if (d === this.lastGrid) return
+    this.lastGrid = d
+    this.grids.set(this.me, d)
+    this.session?.send({t: 'grid', d})
+  }
+}

@@ -2,9 +2,13 @@ import type {BattleState, Command, EventBody, Fighter, Notice, PlayerEvent} from
 import {Engine} from '../core/engine'
 import {settings} from './settings'
 
+const HISTORY = 80
+/** 事件多久沒被處理就重送 */
+const RESEND_MS = 700
+
 /**
  * 玩家端：跑自己的盤面、回報事件、執行房主的命令。
- * 還沒被房主確認的事件會留著，換房主時重送。
+ * 最近的事件會留著：換房主或漏接時，從房主還沒處理的那一號開始重送。
  */
 export class BattleClient {
   state: BattleState | null = null
@@ -13,7 +17,8 @@ export class BattleClient {
   private seq = 0
   private applied = 0
   private seen = 0
-  private unacked: PlayerEvent[] = []
+  private history: PlayerEvent[] = []
+  private staleT = 0
   /** 收到最後一份狀態之後經過的時間 */
   private drift = 0
 
@@ -34,7 +39,6 @@ export class BattleClient {
     this.drift = 0
     const f = this.self
     if (f) {
-      this.unacked = this.unacked.filter(e => e.seq > f.seq)
       for (const c of f.outbox) if (c.id > this.applied) this.apply(c)
     }
     for (const n of s.notices) if (n.id > this.seen) this.notices.push(n), (this.seen = n.id)
@@ -42,7 +46,8 @@ export class BattleClient {
 
   private begin(s: BattleState) {
     this.seq = this.applied = 0
-    this.unacked = []
+    this.history = []
+    this.staleT = 0
     this.notices = []
     this.seen = s.noticeId
     this.engine = null
@@ -56,13 +61,16 @@ export class BattleClient {
 
   report(body: EventBody) {
     const ev: PlayerEvent = {seq: ++this.seq, ack: this.applied, ...body}
-    this.unacked.push(ev)
+    this.history.push(ev)
+    if (this.history.length > HISTORY) this.history.shift()
     this.send(ev)
   }
 
-  /** 換了房主：把還沒確認的事件再送一次 */
+  /** 把房主還沒處理的事件再送一次；新房主的狀態可能比舊的早一點，所以依他的進度算 */
   resend() {
-    for (const e of this.unacked) this.send(e)
+    this.staleT = 0
+    const done = this.self?.seq ?? Infinity
+    for (const e of this.history) if (e.seq > done) this.send(e)
   }
 
   private apply(c: Command) {
@@ -76,6 +84,8 @@ export class BattleClient {
     const {engine: e, state: s, self: f} = this
     if (!s || !e || !f) return
     this.drift = Math.min(this.drift + dt, 500)
+    this.staleT = f.seq < this.seq ? this.staleT + dt : 0
+    if (this.staleT > RESEND_MS) this.resend()
     e.handling = settings.handling
     e.holdLocked = f.lockUntil > this.now
     if (s.result === 'none' && this.now >= 0) e.update(dt)
