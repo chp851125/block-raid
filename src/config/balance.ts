@@ -37,3 +37,16 @@ export const TOWER = {
   rowsMax: 2.2,
   coinStep: 0.03
 }
+
+/** 角色技能 */
+export const SKILL = {
+  sweepRows: 2,
+  rageMs: 10_000,
+  ragePower: 2,
+  shieldMs: 15_000,
+  supportRows: 3,
+  freezeMs: 6000,
+  swapPieces: 3,
+  mineRows: 4,
+  veilMs: 8000
+}

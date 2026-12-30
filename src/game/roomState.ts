@@ -3,6 +3,7 @@ import type {Choice, Progress} from '../core/modes'
 export interface Member {
   id: number
   name: string
+  char: string
 }
 
 /** 房間的完整狀態（戰鬥另外傳）；只存在記憶體，房間沒人就消失。 */
@@ -12,10 +13,10 @@ export interface RoomState {
   choice: Choice
   progress: Progress
   /** 一趟遠征：一般是一場戰鬥，爬塔是整趟 */
-  run: {seed: number; floor: number}
+  run: {seed: number; floor: number; /** 這一趟用過技能的人 */ used: number[]}
   /** 打過幾場，用來產生戰鬥代號 */
   rounds: number
 }
 
 /** 玩家對房間的要求，一律由房主驗證後執行。next：贏了往下打，輸了重來。 */
-export type RoomAction = {a: 'select'; choice: Choice} | {a: 'start'} | {a: 'next'} | {a: 'lobby'}
+export type RoomAction = {a: 'select'; choice: Choice} | {a: 'char'; char: string} | {a: 'start'} | {a: 'next'} | {a: 'lobby'}

@@ -4,6 +4,7 @@ import {advance, newProgress, specOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
 import {Session, type CloseReason} from '../net/session'
+import {CHARACTERS, isCharacter} from '../data/characters'
 import {STAGES} from '../data/stages'
 import {BattleClient} from './battleClient'
 import type {RoomAction, RoomState} from './roomState'
@@ -37,7 +38,7 @@ export interface Thumbnail {
  * 房主執行 Battle 與房間規則並廣播完整狀態，其他人只保留最後一份，接手時直接用。
  */
 export class Room {
-  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1}, rounds: 0}
+  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, rounds: 0}
   battle: Battle | null = null
   client: BattleClient
   session: Session | null = null
@@ -58,7 +59,7 @@ export class Room {
     const r = new Room(events)
     r.ready = true
     r.client.me = 1
-    r.state.members = [{id: 1, name}]
+    r.state.members = [r.newMember(1, name)]
     return r
   }
 
@@ -153,7 +154,7 @@ export class Room {
   }
 
   private newMember(id: number, name: string) {
-    return {id, name: name || `遠征者 ${id}`}
+    return {id, name: name || `遠征者 ${id}`, char: CHARACTERS[(id - 1) % CHARACTERS.length].id}
   }
 
   /** 接手成為房主：直接用最後收到的狀態往下跑 */
@@ -164,9 +165,11 @@ export class Room {
 
   private perform(who: number, a: RoomAction) {
     const s = this.state
-    if (!s.members.some(m => m.id === who)) return
+    const member = s.members.find(m => m.id === who)
+    if (!member) return
     const byHost = who === this.me
     if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress)) s.choice = a.choice
+    else if (a.a === 'char' && s.phase === 'lobby' && isCharacter(a.char)) member.char = a.char
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
     else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
     else if (a.a === 'lobby' && byHost) {
@@ -178,7 +181,7 @@ export class Room {
 
   /** 開始新的一趟：技能次數重算，爬塔從第 1 層開始 */
   private newRun() {
-    this.state.run = {seed: newSeed(), floor: 1}
+    this.state.run = {seed: newSeed(), floor: 1, used: []}
     this.start()
   }
 
@@ -196,7 +199,7 @@ export class Room {
   private start() {
     const s = this.state
     const spec = specOf(s.choice, s.run.floor, s.run.seed)
-    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name}))))
+    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name, char: m.char, skill: !s.run.used.includes(m.id)}))))
     this.grids.clear()
     this.endT = 0
     s.phase = 'battle'
@@ -229,6 +232,7 @@ export class Room {
 
   private finish() {
     const s = this.state
+    s.run.used = this.battle!.s.fighters.filter(f => !f.skill).map(f => f.id)
     if (this.battle!.s.result === 'won') advance(s.progress, s.choice, s.run.floor)
     s.phase = 'result'
     this.publish()

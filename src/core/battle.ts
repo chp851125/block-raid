@@ -1,22 +1,25 @@
 import {COUNTDOWN_MS, DIFFICULTIES, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
+import {CHARACTERS} from '../data/characters'
 import type {BossDef, MoveDef, PhaseDef} from '../data/types'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
 import {cleanLock, newChain, strike, type Chain} from './damage'
 import type {LockResult} from './engine'
 import {rollGarbage, type GarbageRow} from './garbage'
+import type {Piece} from './pieces'
 import {rand, type RngState} from './rng'
 import {contribute, dequeue, enqueue, newRescue, RESCUE, rescueNeed, type RescueState} from './rescue'
 import {hpMultiplier, rescale} from './scaling'
+import {absorb, power, useSkill} from './skills'
 import {pickTargets} from './targeting'
 
 /** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
 export type Command = {id: number} & CommandBody
-export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive'; rows: number}
+export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive' | 'sweep' | 'mine'; rows: number} | {k: 'force'; count: number; piece: Piece}
 
 /** 玩家回報給房主的事件；seq 連號，房主依此去除重複。 */
 export type PlayerEvent = {seq: number; ack: number} & EventBody
-export type EventBody = ({e: 'lock'} & LockResult) | {e: 'topout'}
+export type EventBody = ({e: 'lock'} & LockResult) | {e: 'topout'} | {e: 'skill'; target: number | null}
 
 /** 給畫面與音效的戰況，保留最近幾筆 */
 export type Notice = {id: number} & NoticeBody
@@ -29,6 +32,8 @@ export type NoticeBody =
   | {n: 'mark'; who: number; rows: number}
   | {n: 'unmark'; who: number}
   | {n: 'dead'; who: number}
+  | {n: 'skill'; who: number; target: number}
+  | {n: 'block'; move: string}
 
 export interface Stats {
   damage: number
@@ -51,6 +56,11 @@ export const newStats = (): Stats => ({damage: 0, lines: 0, bombs: 0, quads: 0, 
 export interface Fighter {
   id: number
   name: string
+  char: string
+  /** 這一局的技能還能不能用 */
+  skill: boolean
+  rageUntil: number
+  veilUntil: number
   status: 'alive' | 'down' | 'dead'
   chain: Chain
   /** 已處理到第幾號事件 */
@@ -81,6 +91,8 @@ export interface Enemy {
   total: number
   /** 進入預警後才鎖定 */
   targets: number[] | null
+  /** 攻擊倒數暫停到什麼時候 */
+  frozenUntil: number
 }
 
 /** 整場戰鬥的純資料；房主持續廣播，任何人都能接手。 */
@@ -93,6 +105,8 @@ export interface BattleState {
   fighters: Fighter[]
   rescue: RescueState
   aggro: AggroState
+  /** 還沒用掉的護盾，各自的到期時間 */
+  shields: number[]
   rng: RngState
   notices: Notice[]
   noticeId: number
@@ -106,6 +120,9 @@ export interface EnemySpec {
 export interface Entrant {
   id: number
   name: string
+  char?: string
+  /** 爬塔整趟只能用一次技能，用過就帶 false 進下一層 */
+  skill?: boolean
 }
 
 const NOTICE_KEEP = 24
@@ -120,9 +137,14 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     seed,
     time: -COUNTDOWN_MS,
     result: 'none',
-    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null},
+    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO},
     fighters: entrants.map(e => ({
-      ...e,
+      id: e.id,
+      name: e.name,
+      char: e.char ?? CHARACTERS[0].id,
+      skill: e.skill ?? true,
+      rageUntil: LONG_AGO,
+      veilUntil: LONG_AGO,
       status: 'alive',
       chain: newChain(),
       seq: 0,
@@ -136,6 +158,7 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     })),
     rescue: newRescue(),
     aggro: newAggro(),
+    shields: [],
     rng: {s: seed},
     notices: [],
     noticeId: 0
@@ -173,9 +196,10 @@ export class Battle {
     f.outbox.push({id: ++f.cmdId, ...c})
   }
 
-  /** 可以被攻擊選中的人 */
-  eligible() {
-    return this.s.fighters.filter(f => f.status === 'alive' && f.guardUntil <= this.s.time).map(f => f.id)
+  /** 可以被攻擊選中的人；遁影只躲得過單體與隨機攻擊 */
+  eligible(all = false) {
+    const t = this.s.time
+    return this.s.fighters.filter(f => f.status === 'alive' && f.guardUntil <= t && (all || f.veilUntil <= t)).map(f => f.id)
   }
 
   tick(dt: number) {
@@ -193,6 +217,7 @@ export class Battle {
     const e = this.s.enemy
     decay(this.s.aggro, dt, this.def.aggro?.decay)
     this.hated()
+    if (e.frozenUntil > this.s.time) return
     e.timer -= dt
     if (!e.targets && e.timer <= this.move.windup) this.aim()
     if (e.timer <= 0) {
@@ -213,7 +238,7 @@ export class Battle {
 
   private aim() {
     const e = this.s.enemy
-    e.targets = pickTargets(this.move.target, this.eligible(), this.s.fighters.length, this.hated(), this.s.rng)
+    e.targets = pickTargets(this.move.target, this.eligible(this.move.target.type === 'all'), this.s.fighters.length, this.hated(), this.s.rng)
   }
 
   /** 依目前階段選下一招並重設 CD */
@@ -241,8 +266,9 @@ export class Battle {
 
   private hit() {
     const {s, move} = this
-    const ok = new Set(this.eligible())
+    const ok = new Set(this.eligible(move.target.type === 'all'))
     const targets = (s.enemy.targets ?? []).filter(id => ok.has(id))
+    if (targets.length && absorb(this)) return this.notify({n: 'block', move: move.name})
     this.notify({n: 'attack', move: move.name, targets})
     for (const id of targets) this.affect(this.fighter(id)!, move)
     if (move.effects.some(fx => fx.type === 'aggroReset')) resetAggro(s.aggro)
@@ -347,12 +373,13 @@ export class Battle {
     if (this.s.result !== 'none' || this.s.time < 0 || f.status !== 'alive') return
     if (ev.e === 'lock') this.locked(f, cleanLock(ev))
     else if (ev.e === 'topout') this.fall(f)
+    else if (ev.e === 'skill') useSkill(this, f, ev.target)
     this.judge()
   }
 
   private locked(f: Fighter, r: LockResult) {
     const st = f.stats
-    const amount = strike(f.chain, r)
+    const amount = Math.round(strike(f.chain, r) * power(this, f))
     st.pieces++
     st.lines += r.lines + r.bombs
     st.bombs += r.bombs
