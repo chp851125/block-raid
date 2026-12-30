@@ -1,11 +1,13 @@
 import {COUNTDOWN_MS, DIFFICULTIES, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import type {BossDef, MoveDef, PhaseDef} from '../data/types'
+import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
 import {cleanLock, newChain, strike, type Chain} from './damage'
 import type {LockResult} from './engine'
 import {rollGarbage, type GarbageRow} from './garbage'
 import {rand, type RngState} from './rng'
 import {contribute, dequeue, enqueue, newRescue, RESCUE, rescueNeed, type RescueState} from './rescue'
+import {hpMultiplier, rescale} from './scaling'
 import {pickTargets} from './targeting'
 
 /** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
@@ -90,6 +92,7 @@ export interface BattleState {
   enemy: Enemy
   fighters: Fighter[]
   rescue: RescueState
+  aggro: AggroState
   rng: RngState
   notices: Notice[]
   noticeId: number
@@ -132,11 +135,13 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
       stats: newStats()
     })),
     rescue: newRescue(),
+    aggro: newAggro(),
     rng: {s: seed},
     notices: [],
     noticeId: 0
   }
-  s.enemy.hp = s.enemy.maxHp = Math.round(bossOf(spec.boss).hp * DIFFICULTIES[difficulty].hp * mul.hp)
+  const def = bossOf(spec.boss)
+  s.enemy.hp = s.enemy.maxHp = Math.round(def.hp * hpMultiplier(entrants.length, def.hpMult) * DIFFICULTIES[difficulty].hp * mul.hp)
   new Battle(s).nextMove()
   return s
 }
@@ -186,6 +191,8 @@ export class Battle {
 
   private advance(dt: number) {
     const e = this.s.enemy
+    decay(this.s.aggro, dt, this.def.aggro?.decay)
+    this.hated()
     e.timer -= dt
     if (!e.targets && e.timer <= this.move.windup) this.aim()
     if (e.timer <= 0) {
@@ -194,9 +201,19 @@ export class Battle {
     }
   }
 
+  /** 目前的仇恨目標 */
+  private hated() {
+    return focus(this.s.aggro, this.eligible(), this.def.aggro?.switchRatio)
+  }
+
+  /** 這隻 BOSS 有沒有仇恨招式，畫面據此決定要不要標示仇恨目標 */
+  get usesAggro() {
+    return Object.values(this.def.moves).some(m => m.target.type === 'aggro')
+  }
+
   private aim() {
     const e = this.s.enemy
-    e.targets = pickTargets(this.move.target, this.eligible(), this.s.fighters.length, this.s.rng)
+    e.targets = pickTargets(this.move.target, this.eligible(), this.s.fighters.length, this.hated(), this.s.rng)
   }
 
   /** 依目前階段選下一招並重設 CD */
@@ -228,6 +245,7 @@ export class Battle {
     const targets = (s.enemy.targets ?? []).filter(id => ok.has(id))
     this.notify({n: 'attack', move: move.name, targets})
     for (const id of targets) this.affect(this.fighter(id)!, move)
+    if (move.effects.some(fx => fx.type === 'aggroReset')) resetAggro(s.aggro)
   }
 
   private affect(f: Fighter, move: MoveDef) {
@@ -265,6 +283,7 @@ export class Battle {
       if (!f.mark || f.mark.until > this.s.time) continue
       f.mark = null
       f.status = 'dead'
+      clearThreat(this.s.aggro, f.id)
       f.stats.downs++
       this.notify({n: 'dead', who: f.id})
     }
@@ -305,7 +324,13 @@ export class Battle {
   /** 玩家斷線或離開：直接移出戰鬥，不算倒地 */
   leave(id: number) {
     const {s} = this
+    const before = s.fighters.length
     s.fighters = s.fighters.filter(f => f.id !== id)
+    const now = s.fighters.length
+    if (now === before) return
+    clearThreat(s.aggro, id)
+    // BOSS 依剩餘血量比例換算新人數
+    if (now) rescale(s.enemy, before, now, this.def.hpMult)
     if (s.enemy.targets) s.enemy.targets = s.enemy.targets.filter(t => t !== id)
     dequeue(s.rescue, id)
     // 人數變少，救援需求跟著降低，可能剛好達標
@@ -349,6 +374,7 @@ export class Battle {
     const dealt = Math.min(e.hp, amount)
     e.hp -= dealt
     f.stats.damage += dealt
+    addThreat(this.s.aggro, f.id, dealt)
     this.notify({n: 'damage', who: f.id, amount: dealt, r, combo: f.chain.combo, streak: f.chain.streak})
     this.enrage()
   }
@@ -370,6 +396,7 @@ export class Battle {
     // 倒地者不是任何攻擊的目標，身上的點名也一併失效
     f.mark = null
     f.chain = newChain()
+    clearThreat(this.s.aggro, f.id)
     enqueue(this.s.rescue, f.id)
     this.notify({n: 'down', who: f.id})
   }

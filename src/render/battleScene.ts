@@ -47,6 +47,7 @@ export class BattleScene extends Phaser.Scene {
   private curtain!: Phaser.GameObjects.Container
   private lockMark!: Phaser.GameObjects.Text
   private alert!: Phaser.GameObjects.Text
+  private hated!: Phaser.GameObjects.Text
   private meter!: Phaser.GameObjects.Graphics
 
   constructor(private model: BattleModel) {
@@ -79,6 +80,7 @@ export class BattleScene extends Phaser.Scene {
       label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
     ])
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
+    this.hated = label(this, 745, 868, 'BOSS 正盯著你', 19, '#ff6a50', 0.5).setStroke('#1a0a12', 6)
     this.alert = label(this, 745, 300, '', 28, '#ffb0a0', 0.5).setStroke('#1a0a12', 8).setAlign('center').setDepth(5)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
@@ -105,6 +107,8 @@ export class BattleScene extends Phaser.Scene {
     this.drawSelf(client)
     this.drawBanner(client)
     this.drawAlert(b, client)
+    // 只有一人時一定是自己，不必提示
+    this.hated.setVisible(b.usesAggro && s.fighters.length > 1 && s.aggro.target === client.me && !client.self?.mark)
     if (s.result === 'won') this.boss?.die()
   }
 
@@ -127,6 +131,8 @@ export class BattleScene extends Phaser.Scene {
     this.garbage.setText(n ? `${n} 行` : '—').setColor(n > 4 ? '#ff6a50' : COLOR.text)
     // 盤面左緣的紅條：即將升上來幾行
     this.meter.clear().fillStyle(0xff5130).fillRect(552, 104 + this.board.h - Math.min(20, n) * 37, 6, Math.min(20, n) * 37)
+    // 被點名時整個盤面亮紅框
+    if (client.self?.mark) this.meter.lineStyle(6, 0xff3040, 0.55 + 0.45 * Math.sin(this.time.now / 120)).strokeRect(548, 94, this.board.w + 24, this.board.h + 22)
   }
 
   private drawBanner(client: BattleClient) {
@@ -143,10 +149,10 @@ export class BattleScene extends Phaser.Scene {
       const turn = b.s.rescue.queue.indexOf(f.id)
       if (f.status === 'dead') text = '永久陣亡\n本場無法復活，替隊友加油吧'
       else if (f.status === 'down') text = turn ? `你倒地了\n救援排隊第 ${turn + 1} 位` : `你倒地了\n隊友再消 ${b.need - b.s.rescue.progress} 行就能救你`
-      else if (f.mark) text = `你被點名了！\n${Math.max(0, (f.mark.until - client.now) / 1000).toFixed(1)} 秒內再消 ${f.mark.left} 行`
+      else if (f.mark) text = `你被點名了！${Math.max(0, (f.mark.until - client.now) / 1000).toFixed(1)} 秒內再消 ${f.mark.left} 行`
       else if (f.guardUntil > client.now) text = '復活保護中'
     }
-    this.alert.setText(text).setY(f?.mark ? 150 : 300)
+    this.alert.setText(text).setY(f?.mark ? 870 : 300)
   }
 
   private show(n: Notice) {

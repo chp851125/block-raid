@@ -78,8 +78,10 @@ export class TeamView {
       c.state.setPosition(tx + tw / 2, y + 58).setText(look.text).setScale(1)
       c.state.setScale(Math.min(1, (tw - 8) / c.state.width))
       const share = total ? Math.round((f.stats.damage / total) * 100) : 0
-      const info = [`傷害 ${share}%`, '']
+      const hated = b.usesAggro && state.aggro.target === f.id
+      const info = [`傷害 ${share}%`, hated ? '仇恨目標' : '']
       c.lines.forEach((t, k) => t.setPosition(tx, y + 98 + k * 24).setText(info[k]))
+      c.lines[1].setColor('#ff6a50')
       this.drawGrid(c, grid, X + 12, y + 10, z, f.status !== 'alive')
       this.show(c, true)
     })
