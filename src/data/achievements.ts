@@ -76,6 +76,7 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['combo5', '停不下來', '連擊達到 5', 50, 5, stat('maxCombo')],
     ['combo10', '真的停不下來', '連擊達到 10', 200, 10, stat('maxCombo')],
     ['streak4', '大招四連發', '連續打出 4 次四行或 T 轉消行', 120, 4, stat('maxStreak')],
+    ['perfect1', '退房檢查', '一場戰鬥打出 1 次全消', 150, 1, stat('perfects')],
     ['bomb20', '拆彈不用剪線', '一場戰鬥引爆 20 行炸彈', 80, 20, stat('bombs')],
     ['escape', '查無此人', '從永久陣亡點名中脫身', 80, 1, stat('escapes')],
     ['speed', '趕下一場', '在 60 秒內打贏', 100, 1, win(l => l.battle.time <= 60_000)],
@@ -92,6 +93,7 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['bombs300', '爆破執照', '累積引爆 300 行炸彈', 120, 300, total('bombs')],
     ['quads100', '百條大業', '累積打出 100 次四行', 250, 100, total('quads')],
     ['spins100', '陀螺', '累積打出 100 次 T 轉', 300, 100, total('tspins')],
+    ['perfects10', '樣品屋', '累積打出 10 次全消', 300, 10, total('perfects')],
     ['damage1m', '百萬傷害', '累積造成 1,000,000 點傷害', 400, 1_000_000, total('damage')]
   )},
   {name: '收藏', list: saved(

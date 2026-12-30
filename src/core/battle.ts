@@ -45,6 +45,8 @@ export interface Stats {
   bombs: number
   quads: number
   tspins: number
+  /** 全消次數 */
+  perfects: number
   maxCombo: number
   maxStreak: number
   pieces: number
@@ -55,7 +57,7 @@ export interface Stats {
   /** 成功躲過點名的次數 */
   escapes: number
 }
-export const newStats = (): Stats => ({damage: 0, lines: 0, bombs: 0, quads: 0, tspins: 0, maxCombo: 0, maxStreak: 0, pieces: 0, downs: 0, garbage: 0, rescue: 0, escapes: 0})
+export const newStats = (): Stats => ({damage: 0, lines: 0, bombs: 0, quads: 0, tspins: 0, perfects: 0, maxCombo: 0, maxStreak: 0, pieces: 0, downs: 0, garbage: 0, rescue: 0, escapes: 0})
 
 export interface Fighter {
   id: number
@@ -439,6 +441,7 @@ export class Battle {
     st.bombs += r.bombs
     if (r.lines >= 4) st.quads++
     if (r.tspin !== 'none') st.tspins++
+    if (r.perfect) st.perfects++
     st.maxCombo = Math.max(st.maxCombo, f.chain.combo)
     st.maxStreak = Math.max(st.maxStreak, f.chain.streak)
     if (gone) {

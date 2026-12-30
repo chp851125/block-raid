@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 import {DEFAULT_HANDLING, FEEL} from '../src/config/feel'
 import {Bag} from '../src/core/bag'
 import {COLS, HIDDEN, ROWS} from '../src/core/board'
+import {BOMB} from '../src/core/garbage'
 import {Engine, type LockResult} from '../src/core/engine'
 import {I, L, O, PIECES, SHAPES, T} from '../src/core/pieces'
 
@@ -153,8 +154,27 @@ describe('消行與 T-Spin', () => {
     e.press('cw')
     for (let i = 0; i < 9; i++) e.press('left'), e.release('left')
     e.press('hard')
-    expect(locks).toEqual([{lines: 4, bombs: 0, tspin: 'none'}])
+    expect(locks).toEqual([{lines: 4, bombs: 0, tspin: 'none', perfect: true}])
     expect(e.grid.flat().every(c => c === 0)).toBe(true)
+  })
+  it('還有殘塊就不是全消；引爆炸彈也接續連擊，沒消行才中斷', () => {
+    const {e, locks} = make(I)
+    const drop = (rows: string[]) => {
+      for (const r of e.grid) r.fill(0)
+      fill(e, rows)
+      if (rows[0][0] === '*') e.grid[ROWS - 1][0] = BOMB
+      e.active = {piece: I, rot: 1, x: -2, y: HIDDEN}
+      e.press('hard')
+      return e.combo
+    }
+    expect(e.combo).toBe(-1)
+    expect(drop(['.#########', '.#########', '.####.####'])).toBe(0)
+    expect(locks[0].perfect).toBeUndefined()
+    // 直的 I 最底下一格碰到炸彈，上面沒有整行
+    expect(drop(['*#########'])).toBe(1)
+    expect(locks[1]).toMatchObject({lines: 0, bombs: 1})
+    expect(e.fx.findLast(f => f.t === 'clear')).toMatchObject({combo: 1})
+    expect(drop(['.####.####'])).toBe(-1)
   })
   it('T-Spin 雙消', () => {
     const {e, locks} = make(T)
@@ -169,6 +189,6 @@ describe('消行與 T-Spin', () => {
     fill(e, ['#...######', '##.#######'])
     e.active = {piece: T, rot: 2, x: 1, y: HIDDEN}
     e.press('hard')
-    expect(locks[0]).toEqual({lines: 2, bombs: 0, tspin: 'none'})
+    expect(locks[0]).toEqual({lines: 2, bombs: 0, tspin: 'none', perfect: true})
   })
 })

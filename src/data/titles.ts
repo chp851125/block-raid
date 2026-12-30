@@ -17,6 +17,7 @@ export const TITLES: TitleDef[] = [
   {name: '職業抬棺人', desc: '抬了整場，沒有一具真的下葬', fit: top('rescue', 1, 96)},
   {name: '王城首席拆遷戶', desc: '城牆看到都會自己讓開', fit: (f, all) => (team(all) ? top('damage', 1, 92)(f, all) : 0)},
   {name: '閻王退件', desc: '點名時本人不在，公文原封退回', fit: top('escapes', 1, 90)},
+  {name: '王城房務總管', desc: '盤面清得像沒人來過', fit: top('perfects', 1, 89)},
   {name: '旋轉門管理員', desc: '任何縫隙，轉一下就進去了', fit: top('tspins', 2, 88)},
   {name: '垃圾分類大師', desc: '可燃、不可燃、會爆炸，分得清清楚楚', fit: top('bombs', 3, 86)},
   {name: '四行詩人', desc: '一次四行，格律工整', fit: top('quads', 3, 84)},

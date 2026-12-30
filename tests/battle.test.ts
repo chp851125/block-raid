@@ -37,6 +37,20 @@ describe('傷害', () => {
   it('炸彈連鎖越長越痛', () => {
     expect(strike(newChain(), r(0, {bombs: 3}))).toBe(3 * DAMAGE.bomb + 2 * DAMAGE.bombChain)
   })
+  it('全消另外加傷害，倍率不會乘到它；沒清掉任何行就不能謊報', () => {
+    expect(strike(newChain(), r(1, {perfect: true}))).toBe(100 + DAMAGE.perfect)
+    expect(cleanLock({lines: 1, bombs: 0, tspin: 'none', perfect: true}).perfect).toBe(true)
+    expect(cleanLock({lines: 0, bombs: 0, tspin: 'none', perfect: true}).perfect).toBeUndefined()
+    const {b, send} = start(1)
+    send(1, lock(1, {perfect: true}))
+    expect(b.fighter(1)!.stats).toMatchObject({perfects: 1, damage: 100 + DAMAGE.perfect})
+  })
+  it('引爆炸彈也接續連擊並吃到加成', () => {
+    const c = newChain()
+    strike(c, r(1))
+    expect(strike(c, r(0, {bombs: 1}))).toBe(DAMAGE.bomb + DAMAGE.combo)
+    expect(strike(c, r(1))).toBe(100 + DAMAGE.combo * 2)
+  })
   it('亂填的事件會被限制在合理範圍', () => {
     expect(cleanLock({lines: 999, bombs: -5, tspin: 'x' as 'full'})).toEqual({lines: 4, bombs: 0, tspin: 'none'})
   })
