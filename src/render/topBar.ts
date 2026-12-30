@@ -17,7 +17,7 @@ export class TopBar {
   private trail = 1
 
   constructor(s: Phaser.Scene) {
-    frame(s.add.graphics(), 24, 18, 1552, 66)
+    frame(s, 24, 18, 1552, 66)
     this.name = label(s, 46, 52, '', 25)
     this.place = label(s, 400, 52, '', 17, COLOR.sub).setOrigin(1, 0.5)
     this.bars = s.add.graphics()
@@ -33,6 +33,9 @@ export class TopBar {
     g.fillStyle(0x000000, 0.5).fillRect(X, 34, W, 32)
     g.fillStyle(0xf5d684, 0.8).fillRect(X, 36, W * this.trail, 28)
     g.fillGradientStyle(0xe04450, 0x8a1628, 0x9c1e2e, 0x5c0c1c).fillRect(X, 36, W * ratio, 28)
+    // 血條上緣反光與金框
+    g.fillStyle(0xffffff, 0.16).fillRect(X, 37, W * ratio, 9)
+    g.lineStyle(2, 0xd9a83c).strokeRect(X - 3, 33, W + 6, 34)
     g.fillStyle(0xffffff, 0.8)
     for (const p of b.def.phases) if (p.at < 1) g.fillRect(X + W * p.at - 1, 34, 3, 32)
     // 出手倒數；鎖定目標後轉紅

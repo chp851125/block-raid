@@ -23,10 +23,10 @@ export class BoardView {
     g.lineStyle(1, 0xffdcaa, 0.06)
     for (let i = 1; i < COLS; i++) g.lineBetween(i * CELL, 0, i * CELL, this.h)
     for (let i = 1; i < VISIBLE; i++) g.lineBetween(0, i * CELL, this.w, i * CELL)
-    this.border = scene.add.image(-PAD, -PAD, this.borderKey('plain')).setOrigin(0)
+    this.border = scene.add.image(-PAD, -PAD, this.borderKey('plain')).setOrigin(0).setDisplaySize(this.w + PAD * 2, this.h + PAD * 2)
     this.root.add([this.border, g])
     for (let i = 0; i < COLS * (VISIBLE + 1); i++) {
-      const im = scene.add.image((i % COLS) * CELL, (Math.floor(i / COLS) - 1) * CELL, cellKey(1)).setOrigin(0).setVisible(false)
+      const im = scene.add.image((i % COLS) * CELL, (Math.floor(i / COLS) - 1) * CELL, cellKey(1)).setOrigin(0).setDisplaySize(CELL, CELL).setVisible(false)
       this.cells.push(im)
       this.root.add(im)
     }

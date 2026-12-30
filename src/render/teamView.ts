@@ -2,7 +2,7 @@ import type Phaser from 'phaser'
 import {COLS, VISIBLE} from '../core/board'
 import type {Battle, Fighter} from '../core/battle'
 import type {Thumbnail} from '../game/room'
-import {label} from './hud'
+import {label, panelKey, placePanel} from './hud'
 import {heroKey} from './textures'
 import {CELL_COLORS, COLOR, hex} from './theme'
 
@@ -14,6 +14,7 @@ const W = 380
 const COLORS = CELL_COLORS.map(hex)
 
 interface Card {
+  panel: Phaser.GameObjects.Image
   g: Phaser.GameObjects.Graphics
   grid: Phaser.GameObjects.Graphics
   name: Phaser.GameObjects.Text
@@ -33,6 +34,7 @@ export class TeamView {
 
   private card(i: number): Card {
     return (this.cards[i] ??= {
+      panel: this.s.add.image(0, 0, panelKey(this.s, W, 300)),
       g: this.s.add.graphics(),
       grid: this.s.add.graphics(),
       hero: this.s.add.image(0, 0, heroKey(this.s, 'sweeper')).setOrigin(1, 1),
@@ -59,7 +61,7 @@ export class TeamView {
     const mates = state.fighters.filter(f => f.id !== me)
     const total = state.fighters.reduce((n, f) => n + f.stats.damage, 0)
     const h = Math.min(300, (H - GAP * (mates.length - 1)) / Math.max(1, mates.length))
-    const z = (h - 20) / VISIBLE
+    const z = (h - 26) / VISIBLE
     this.areas = []
     mates.forEach((f, i) => {
       const c = this.card(i)
@@ -67,10 +69,12 @@ export class TeamView {
       const {cells: grid, height} = grids.get(f.id) ?? {cells: '', height: 0}
       const look = this.look(b, f, height, now)
       this.areas.push({id: f.id, x: X, y, w: W, h})
-      c.g.clear().fillStyle(COLOR.panel, 0.92).fillRoundedRect(X, y, W, h, 5)
-      c.g.lineStyle(f.status === 'alive' && look.color === COLOR.ok ? 2 : 4, look.color).strokeRoundedRect(X, y, W, h, 5)
-      const tx = X + 24 + z * COLS
-      const tw = X + W - 12 - tx
+      placePanel(c.panel, X, y, W, h)
+      c.g.clear()
+      // 平安時只有金框，出狀況才亮起狀態色
+      if (f.status !== 'alive' || look.color !== COLOR.ok) c.g.lineStyle(4, look.color).strokeRoundedRect(X, y, W, h, 5)
+      const tx = X + 30 + z * COLS
+      const tw = X + W - 16 - tx
       c.g.fillStyle(look.color).fillRoundedRect(tx, y + 44, tw, 28, 5)
       if (state.rescue.queue[0] === f.id) {
         c.g.fillStyle(0x000000, 0.5).fillRect(tx, y + 74, tw, 7)
@@ -86,9 +90,9 @@ export class TeamView {
       c.lines.forEach((t, k) => t.setPosition(tx, y + 98 + k * 24).setText(info[k]))
       c.lines[1].setColor(hated || state.enemy.targets?.includes(f.id) ? '#ff6a50' : '#7fd0ff')
       const tall = Math.min(130, h - 92)
-      c.hero.setTexture(heroKey(this.s, f.char, skins.get(f.id))).setPosition(X + W - 10, y + h - 5).setDisplaySize((tall * 260) / 300, tall).setAlpha(f.status === 'alive' ? 1 : 0.35)
+      c.hero.setTexture(heroKey(this.s, f.char, skins.get(f.id))).setPosition(X + W - 16, y + h - 9).setDisplaySize((tall * 260) / 300, tall).setAlpha(f.status === 'alive' ? 1 : 0.35)
       if (f.id === aid) c.g.lineStyle(3, 0x7fd0ff).strokeRoundedRect(X + 5, y + 5, W - 10, h - 10, 4)
-      this.drawGrid(c, grid, X + 12, y + 10, z, f.status !== 'alive')
+      this.drawGrid(c, grid, X + 15, y + 13, z, f.status !== 'alive')
       this.show(c, true)
     })
     this.cards.slice(mates.length).forEach(c => this.show(c, false))
@@ -108,6 +112,6 @@ export class TeamView {
   }
 
   private show(c: Card, on: boolean) {
-    for (const o of [c.g, c.grid, c.hero, c.name, c.state, ...c.lines]) o.setVisible(on)
+    for (const o of [c.panel, c.g, c.grid, c.hero, c.name, c.state, ...c.lines]) o.setVisible(on)
   }
 }
