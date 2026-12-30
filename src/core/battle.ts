@@ -232,10 +232,18 @@ export class Battle {
     e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * ratio))
   }
 
-  /** 處理玩家回報；重複或跳號以外的舊事件直接忽略 */
+  /** 玩家斷線或離開：直接移出戰鬥，不算倒地 */
+  leave(id: number) {
+    const {s} = this
+    s.fighters = s.fighters.filter(f => f.id !== id)
+    if (s.enemy.targets) s.enemy.targets = s.enemy.targets.filter(t => t !== id)
+    this.judge()
+  }
+
+  /** 處理玩家回報；只收下一號，重複的忽略、跳號的等玩家重送 */
   receive(id: number, ev: PlayerEvent) {
     const f = this.fighter(id)
-    if (!f || typeof ev?.seq !== 'number' || ev.seq <= f.seq) return
+    if (!f || typeof ev?.seq !== 'number' || ev.seq !== f.seq + 1) return
     f.seq = ev.seq
     f.outbox = f.outbox.filter(c => c.id > ev.ack)
     if (this.s.result !== 'none' || this.s.time < 0 || f.status !== 'alive') return

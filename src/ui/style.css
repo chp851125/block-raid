@@ -30,3 +30,22 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .corner button {opacity: .8; padding: 4px 12px; font-size: 14px}
 @media (prefers-reduced-motion: no-preference) {.modal .panel {animation: rise .18s ease-out}}
 @keyframes rise {from {transform: translateY(10px); opacity: 0}}
+#screen {position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; pointer-events: none}
+#screen > * {pointer-events: auto}
+.title {text-align: center; display: grid; gap: 22px; text-shadow: 0 2px 12px #000}
+.title h1 {font-size: clamp(56px, 9vw, 118px); line-height: 1.1; color: #f5d684; letter-spacing: .08em; text-shadow: 0 4px 0 #6c1620, 0 10px 40px #000}
+.title h1 small {display: block; font-size: .26em; letter-spacing: .6em; color: var(--text)}
+.title nav {display: grid; gap: 12px; width: 280px; margin: 10px auto}
+.title nav button {padding: 12px; font-size: 19px}
+.form {display: grid; gap: 14px; min-width: min(380px, 80vw)}
+.field {display: grid; gap: 4px}
+.field span {color: var(--sub)}
+.error {color: #ff8a7a; min-height: 1.6em}
+.lobby {width: min(1100px, 96vw); display: grid; gap: 10px}
+.bar {display: flex; flex-wrap: wrap; gap: 8px; align-items: center}
+.members {list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px}
+.members li {display: flex; gap: 8px; align-items: center; border: 1px solid rgba(163, 130, 78, .5); border-radius: 4px; padding: 8px 12px; background: #1b1422}
+.tag {font-size: 13px; padding: 0 8px; border-radius: 3px; background: #5d4522}
+.lobby footer {display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px}
+.lobby footer .primary {font-size: 20px; padding: 10px 46px}
+.toast {position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #2a1420; border: 1px solid #e8a06a; border-radius: 4px; padding: 10px 22px; z-index: 20}
