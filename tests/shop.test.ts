@@ -155,6 +155,29 @@ describe('房間裡的商店', () => {
   })
 })
 
+describe('中途加入', () => {
+  it('戰鬥中加入的人，外觀也帶得進來，下一場才參戰', async () => {
+    vi.useFakeTimers()
+    const p = await Party.of(2)
+    await p.fight()
+    const late = p.add()
+    await p.run(1500)
+    late.act({a: 'bring', owned: ['clear:soul'], look: {cell: 'gem', frame: 'plain', clear: 'soul', skins: {}}, char: 'mage'})
+    late.act({a: 'buy', key: 'item:broom'})
+    await p.run(300)
+    const m = p.rooms[0].state.members[2]
+    expect(m).toMatchObject({char: 'mage', purse: {look: {clear: 'soul'}, items: {}}})
+    expect(late.client.engine).toBeNull()
+    p.rooms[0].battle!.s.enemy.hp = 0
+    await p.run(4000)
+    expect(p.rooms[0].state.members[2].purse.coins).toBe(100)
+    p.rooms[0].act({a: 'next'})
+    await p.run(500)
+    expect(late.client.self?.char).toBe('mage')
+    vi.useRealTimers()
+  })
+})
+
 describe('存檔', () => {
   const store = () => {
     const m = new Map<string, string>()
