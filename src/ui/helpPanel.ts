@@ -1,0 +1,20 @@
+import {KEY_LABELS, keyName, settings, type KeyAction} from '../game/settings'
+import {h, modal} from './dom'
+
+const RULES: [string, string][] = [
+  ['攻擊', '消行就會傷害敵人。四行、T-Spin、連擊和連續大招的傷害更高。'],
+  ['垃圾行', '敵人會往你的盤面底部送垃圾行。消一行可以抵銷一行待收的垃圾，傷害照算。'],
+  ['炸彈', '方塊落在炸彈上，或緊鄰的行被消除時就會引爆，清掉整行並連鎖相鄰的炸彈行。'],
+  ['倒地與救援', '堆到頂就倒地。隊友一起消滿指定行數就能救你回來，依倒地順序一次救一位。單人堆滿就失敗。'],
+  ['永久陣亡', '被點名的人要在時限內消夠行數才能脫身，否則本場無法復活。護盾擋得住。'],
+  ['仇恨', '有些敵人專打傷害最高的人；想換人，另一位的仇恨要超過一成才會轉移。'],
+  ['技能與道具', '技能每局一次，爬塔整趟算一局。道具每場帶兩個。兩者清掉的行不算傷害和救援。']
+]
+
+export function openHelp() {
+  modal('玩法說明', h('div', {className: 'settings'},
+    h('section', {}, ...RULES.flatMap(([t, d]) => [h('h3', {textContent: t}), h('p', {textContent: d})])),
+    h('section', {}, h('h3', {textContent: '按鍵（可在設定裡更改）'}),
+      ...(Object.keys(KEY_LABELS) as KeyAction[]).map(a =>
+        h('div', {className: 'row'}, h('span', {textContent: KEY_LABELS[a]}), h('b', {textContent: settings.keys[a].map(keyName).join('、') || '未設定'}))))))
+}

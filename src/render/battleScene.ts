@@ -1,8 +1,10 @@
 import Phaser from 'phaser'
+import {sound} from '../audio/sound'
 import {VIEW} from '../config/app'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
 import {characterOf} from '../data/characters'
+import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
@@ -45,8 +47,10 @@ export class BattleScene extends Phaser.Scene {
   private watching!: Phaser.GameObjects.Text
   private boss: BossView | null = null
   private battleId = ''
+  private ended = ''
   private garbage!: Phaser.GameObjects.Text
   private combo!: Phaser.GameObjects.Text
+  private intro!: Phaser.GameObjects.Text
   private banner!: Phaser.GameObjects.Text
   private curtain!: Phaser.GameObjects.Container
   private lockMark!: Phaser.GameObjects.Text
@@ -105,6 +109,7 @@ export class BattleScene extends Phaser.Scene {
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
     this.hated = label(this, 745, 868, 'BOSS 正盯著你', 19, '#ff6a50', 0.5).setStroke('#1a0a12', 6)
     this.alert = label(this, 745, 300, '', 28, '#ffb0a0', 0.5).setStroke('#1a0a12', 8).setAlign('center').setDepth(5)
+    this.intro = label(this, 745, 510, '', 22, COLOR.text, 0.5).setStroke('#1a0a12', 8).setAlign('center').setWordWrapWidth(350, true).setLineSpacing(8).setDepth(5)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
 
@@ -137,6 +142,10 @@ export class BattleScene extends Phaser.Scene {
     this.drawAlert(b, client)
     // 只有一人時一定是自己，不必提示
     this.hated.setVisible(b.usesAggro && s.fighters.length > 1 && s.aggro.target === client.me && !client.self?.mark)
+    if (s.result !== 'none' && this.ended !== s.id) {
+      this.ended = s.id
+      sound.end(s.result === 'won')
+    }
     if (s.result === 'won') this.boss?.die()
   }
 
@@ -145,6 +154,7 @@ export class BattleScene extends Phaser.Scene {
     if (!e) return
     for (const fx of e.fx.splice(0)) {
       this.board.play(fx)
+      sound.fx(fx)
       if (fx.t === 'rise' && settings.shake) this.cameras.main.shake(140, 0.0018 * fx.rows * settings.shake)
     }
     this.board.draw(e)
@@ -190,6 +200,7 @@ export class BattleScene extends Phaser.Scene {
   private drawBanner(client: BattleClient) {
     const s = client.state!
     const wait = Math.ceil(-client.now / 1000)
+    this.intro.setText(wait > 0 ? `${bossOf(s.enemy.boss).name}\n${bossOf(s.enemy.boss).intro}` : '')
     this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
   }
 
@@ -208,6 +219,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private show(n: Notice) {
+    sound.notice(n, this.model.room!.client.me)
     if (n.n === 'damage') this.boss?.hurt(n.amount)
     else if (n.n === 'attack') {
       this.boss?.attack()
