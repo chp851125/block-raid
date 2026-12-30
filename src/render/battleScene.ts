@@ -163,7 +163,7 @@ export class BattleScene extends Phaser.Scene {
     }
     for (const fx of e.fx.splice(0)) {
       this.board.play(fx)
-      if (fx.t === 'clear') praise(this, fx.result)
+      if (fx.t === 'clear') praise(this, fx.result, fx.combo)
       sound.fx(fx)
       if (fx.t === 'rise' && settings.shake) this.cameras.main.shake(140, 0.0018 * fx.rows * settings.shake)
     }
@@ -174,7 +174,7 @@ export class BattleScene extends Phaser.Scene {
     const queue = e.preview.slice(0, twistPreview(client.state!.twists))
     this.next.forEach((n, i) => n.show(queue[i] ?? null))
     this.curtain.setVisible(client.blind)
-    const combo = client.self?.chain.combo ?? -1
+    const combo = e.combo
     this.combo.setText(combo > 0 ? `× ${combo}` : '—')
     const n = e.pending.length
     this.garbage.setText(n ? `${n} 行` : '—').setColor(n > 4 ? '#ff6a50' : COLOR.text)
@@ -247,7 +247,11 @@ export class BattleScene extends Phaser.Scene {
 
   private show(n: Notice) {
     sound.notice(n, this.model.room!.client.me)
-    if (n.n === 'damage') this.boss?.hurt(n.amount)
+    if (n.n === 'damage') {
+      this.boss?.hurt(n.amount)
+      const {client} = this.model.room!
+      if (n.r.perfect && n.who !== client.me) this.shout(`${client.state!.fighters.find(f => f.id === n.who)?.name ?? '隊友'}　全消！`, '#ffe08a')
+    }
     else if (n.n === 'attack') {
       this.boss?.attack()
       if (n.targets.includes(this.model.room!.client.me)) this.orb(this.board.x + this.board.w / 2, this.board.y + this.board.h - 40)

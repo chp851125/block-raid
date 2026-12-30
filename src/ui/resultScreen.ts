@@ -20,7 +20,7 @@ function card({fighter: f, share, mvp, title}: ResultRow, room: Room) {
     h('strong', {className: 'epithet', textContent: `「${title.name}」`}),
     h('p', {className: 'hint', textContent: title.desc}),
     h('div', {className: 'share'}, h('i', {style: `width:${share}%`}), h('span', {textContent: `傷害 ${s.damage.toLocaleString()}（${share}%）`})),
-    h('dl', {}, cell('最大連擊', s.maxCombo), cell('T-Spin', s.tspins), cell('救援行數', s.rescue), cell('倒地', s.downs), cell('消行', s.lines), cell('引爆', s.bombs)))
+    h('dl', {}, cell('最大連擊', s.maxCombo), cell('T-Spin', s.tspins), cell('全消', s.perfects), cell('救援行數', s.rescue), cell('倒地', s.downs), cell('消行', s.lines), cell('引爆', s.bombs)))
 }
 
 export function resultScreen(room: Room, shop: () => void) {

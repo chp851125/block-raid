@@ -3,6 +3,10 @@ import type {Fx} from '../core/engine'
 import {settings} from '../game/settings'
 import {Music} from './music'
 
+/** 連擊音階（半音數），一輪五階，最高爬到第幾次連擊 */
+const CLIMB = [0, 3, 5, 7, 10]
+const CLIMB_MAX = 13
+
 /** 所有聲音都用 Web Audio 即時合成，沒有任何音檔。 */
 class Sound {
   private ctx: AudioContext | null = null
@@ -96,7 +100,29 @@ class Sound {
       const chord = [294, 349, 440, 587].slice(0, Math.max(1, Math.min(4, lines + (tspin !== 'none' ? 1 : 0))))
       if (lines) chord.forEach((f, i) => this.tone(f * (big ? 2 : 1), big ? 0.5 : 0.24, {vol: 0.22, at: i * 0.045}))
       if (big) this.bell(587, 0.9, 0.2, 0.1)
+      if (e.combo > 0) this.chain(e.combo)
+      if (e.result.perfect) this.perfect()
     }
+  }
+
+  /** 連擊：每多一次就沿五聲音階往上一階，疊的聲部也越來越多 */
+  private chain(n: number) {
+    const step = Math.min(n, CLIMB_MAX) - 1
+    const f = 294 * 2 ** ((CLIMB[step % CLIMB.length] + 12 * Math.floor(step / CLIMB.length)) / 12)
+    const vol = 0.2 + step * 0.006
+    this.tone(f, 0.22, {vol, at: 0.05})
+    this.tone(f * 1.5, 0.28, {vol, at: 0.13})
+    if (n >= 3) this.tone(f * 2, 0.32, {vol: vol * 0.8, at: 0.21})
+    if (n >= 6) this.tone(f, 0.4, {type: 'sawtooth', vol: 0.07, at: 0.05}), this.tone(f / 2, 0.4, {vol: 0.22, at: 0.05})
+    if (n >= 9) this.bell(f, 1, 0.16, 0.21)
+    if (n >= CLIMB_MAX) this.noise(0.5, 900, 7000, 0.14, 0.05)
+  }
+
+  /** 全消：一路往上的亮音，最後敲鐘 */
+  private perfect() {
+    ;[587, 740, 880, 1175, 1480, 1760].forEach((f, i) => this.tone(f, 0.6, {vol: 0.18, at: 0.12 + i * 0.07}))
+    this.noise(0.9, 500, 8000, 0.2, 0.1)
+    for (const [f, at] of [[294, 0.1], [587, 0.56], [880, 0.62]]) this.bell(f, 2, 0.26, at)
   }
 
   notice(n: Notice, me: number) {
