@@ -1,6 +1,7 @@
-import {COUNTDOWN_MS, DIFFICULTIES, PACE, type Difficulty} from '../config/balance'
+import {COUNTDOWN_MS, DIFFICULTIES, PACE, TWIST, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
+import type {TwistId} from '../data/twists'
 import type {BossDef, MoveDef, PhaseDef} from '../data/types'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
 import {cleanLock, newChain, strike, type Chain} from './damage'
@@ -13,6 +14,7 @@ import {hpMultiplier, rescale} from './scaling'
 import {boosted, phoenix, useItem} from './items'
 import {absorb, power, useSkill} from './skills'
 import {pickTargets} from './targeting'
+import {twistCd, twistDamage, twistRows} from './twists'
 
 /** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
 export type Command = {id: number} & CommandBody
@@ -103,6 +105,8 @@ export interface Enemy {
   targets: number[] | null
   /** 攻擊倒數暫停到什麼時候 */
   frozenUntil: number
+  /** 上次受傷的時間，「癒合」規則用 */
+  hurtAt: number
 }
 
 /** 整場戰鬥的純資料；房主持續廣播，任何人都能接手。 */
@@ -112,6 +116,10 @@ export interface BattleState {
   time: number
   result: 'none' | 'won' | 'lost'
   enemy: Enemy
+  /** 連戰中還沒登場的敵人 */
+  queue: string[]
+  /** 這場的關卡規則 */
+  twists: TwistId[]
   fighters: Fighter[]
   rescue: RescueState
   aggro: AggroState
@@ -126,6 +134,8 @@ export interface EnemySpec {
   boss: string
   difficulty?: Difficulty
   mul?: Partial<Enemy['mul']>
+  then?: string[]
+  twists?: TwistId[]
 }
 export interface Entrant {
   id: number
@@ -148,7 +158,9 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     seed,
     time: -COUNTDOWN_MS,
     result: 'none',
-    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO},
+    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO, hurtAt: 0},
+    queue: [...(spec.then ?? [])],
+    twists: [...(spec.twists ?? [])],
     fighters: entrants.map(e => ({
       id: e.id,
       name: e.name,
@@ -178,18 +190,37 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     notices: [],
     noticeId: 0
   }
-  const def = bossOf(spec.boss)
-  s.enemy.hp = s.enemy.maxHp = Math.round(def.hp * PACE.hp * hpMultiplier(entrants.length, def.hpMult) * DIFFICULTIES[difficulty].hp * mul.hp)
-  new Battle(s).nextMove()
+  const b = new Battle(s)
+  b.enter(spec.boss)
+  if (s.twists.includes('rubble')) for (const f of s.fighters) b.litter(f, TWIST.rubbleRows)
   return s
 }
 
 /** 戰鬥規則。只由目前的房主執行，所有狀態都在 s 裡。 */
 export class Battle {
-  readonly def: BossDef
+  constructor(readonly s: BattleState) {}
 
-  constructor(readonly s: BattleState) {
-    this.def = bossOf(s.enemy.boss)
+  /** 連戰會換敵人，所以每次都看目前是誰 */
+  get def(): BossDef {
+    return bossOf(this.s.enemy.boss)
+  }
+
+  /** 敵人登場：滿血、從第一階段開始 */
+  enter(boss: string) {
+    const {s} = this
+    const e = s.enemy
+    e.boss = boss
+    e.phase = e.turn = 0
+    e.hp = e.maxHp = Math.round(this.def.hp * PACE.hp * hpMultiplier(s.fighters.length, this.def.hpMult) * DIFFICULTIES[e.difficulty].hp * e.mul.hp)
+    e.hurtAt = Math.max(0, s.time)
+    e.frozenUntil = LONG_AGO
+    this.nextMove()
+  }
+
+  /** 送垃圾行給一個人 */
+  litter(f: Fighter, rows: number) {
+    f.stats.garbage += rows
+    this.command(f, {k: 'garbage', rows: rollGarbage(this.s.rng, rows)})
   }
 
   get phase(): PhaseDef {
@@ -232,6 +263,7 @@ export class Battle {
     const e = this.s.enemy
     decay(this.s.aggro, dt, this.def.aggro?.decay)
     this.hated()
+    this.mend(dt)
     if (e.frozenUntil > this.s.time) return
     e.timer -= dt
     if (!e.targets && e.timer <= this.move.windup) this.aim()
@@ -239,6 +271,14 @@ export class Battle {
       this.hit()
       this.nextMove()
     }
+  }
+
+  /** 「癒合」：一陣子沒受傷，每滿一秒回一點血 */
+  private mend(dt: number) {
+    const {time, enemy, twists} = this.s
+    if (!twists.includes('regen') || time - enemy.hurtAt < TWIST.regenMs) return
+    const ticks = Math.floor(time / 1000) - Math.floor((time - dt) / 1000)
+    if (ticks > 0) this.heal(TWIST.regenRatio * ticks)
   }
 
   /** 目前的仇恨目標 */
@@ -267,7 +307,7 @@ export class Battle {
       let roll = rand(this.s.rng) * entries.reduce((n, [, w]) => n + w, 0)
       e.move = (entries.find(([, w]) => (roll -= w) < 0) ?? entries[0])[0]
     }
-    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd * PACE.cd * (PACE.party[this.s.fighters.length - 1] ?? 1)
+    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd * PACE.cd * (PACE.party[this.s.fighters.length - 1] ?? 1) * twistCd(this.s.twists, this.s.time)
     e.total = e.timer = Math.max(cd, this.move.windup + 500)
     e.targets = null
   }
@@ -276,7 +316,7 @@ export class Battle {
   rowsOf(rows: number, move = this.move) {
     const e = this.s.enemy
     const power = this.def.power?.[move.target.type === 'all' ? 'all' : 'single'] ?? 1
-    return Math.max(1, Math.round(rows * power * (this.phase.power ?? 1) * PACE.rows * DIFFICULTIES[e.difficulty].rows * e.mul.rows))
+    return Math.max(1, Math.round(rows * power * (this.phase.power ?? 1) * PACE.rows * DIFFICULTIES[e.difficulty].rows * e.mul.rows * twistRows(this.s.twists)))
   }
 
   private hit() {
@@ -292,11 +332,8 @@ export class Battle {
   private affect(f: Fighter, move: MoveDef) {
     const {s} = this
     for (const fx of move.effects) {
-      if (fx.type === 'garbage') {
-        const n = this.rowsOf(fx.rows, move)
-        f.stats.garbage += n
-        this.command(f, {k: 'garbage', rows: rollGarbage(s.rng, n)})
-      } else if ((fx.type === 'blind' || fx.type === 'lock') && f.calmUntil > s.time) continue
+      if (fx.type === 'garbage') this.litter(f, this.rowsOf(fx.rows, move))
+      else if ((fx.type === 'blind' || fx.type === 'lock') && f.calmUntil > s.time) continue
       else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
       else if (fx.type === 'lock') f.lockUntil = s.time + fx.ms
       else if (fx.type === 'drain') this.heal(fx.ratio)
@@ -395,7 +432,8 @@ export class Battle {
   private locked(f: Fighter, r: LockResult) {
     const st = f.stats
     const gone = r.lines + r.bombs
-    const amount = Math.round(strike(f.chain, r) * power(this, f) * boosted(f, gone))
+    const base = strike(f.chain, r)
+    const amount = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone))
     st.pieces++
     st.lines += r.lines + r.bombs
     st.bombs += r.bombs
@@ -415,6 +453,7 @@ export class Battle {
     const e = this.s.enemy
     const dealt = Math.min(e.hp, amount)
     e.hp -= dealt
+    e.hurtAt = this.s.time
     f.stats.damage += dealt
     addThreat(this.s.aggro, f.id, dealt)
     this.notify({n: 'damage', who: f.id, amount: dealt, r, combo: f.chain.combo, streak: f.chain.streak})
@@ -444,10 +483,14 @@ export class Battle {
     this.notify({n: 'down', who: f.id})
   }
 
-  /** 勝負判定：BOSS 倒下即勝；沒有人能行動即敗 */
+  /** 勝負判定：最後一隻倒下即勝；沒有人能行動即敗 */
   private judge() {
     const {s} = this
     if (s.result !== 'none') return
+    if (s.enemy.hp <= 0 && s.queue.length) {
+      this.enter(s.queue.shift()!)
+      this.notify({n: 'phase', name: `${this.def.name} 登場`})
+    }
     if (s.enemy.hp <= 0) s.result = 'won'
     else if (!s.fighters.some(f => f.status === 'alive')) s.result = 'lost'
   }

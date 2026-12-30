@@ -1,7 +1,7 @@
-import {DIFFICULTIES, TOWER, type Difficulty} from '../config/balance'
+import {DIFFICULTIES, TOWER, TWIST, type Difficulty} from '../config/balance'
 import {bossOf, LORDS, MINIONS} from '../data/bosses'
 import {STAGES} from '../data/stages'
-import type {EnemySpec} from './battle'
+import type {BattleState, EnemySpec} from './battle'
 import {randInt} from './rng'
 
 /** 大廳裡選好的玩法 */
@@ -43,7 +43,10 @@ export function floorMul(floor: number) {
 }
 
 export function specOf(c: Choice, floor: number, seed: number): EnemySpec {
-  if (c.mode === 'stage') return {boss: STAGES[c.stage].boss, mul: STAGES[c.stage].mul}
+  if (c.mode === 'stage') {
+    const {boss, mul, then, twists} = STAGES[c.stage]
+    return {boss, mul, then, twists}
+  }
   if (c.mode === 'challenge') return {boss: c.boss, difficulty: c.difficulty}
   return {boss: floorBoss(floor, seed), mul: floorMul(floor)}
 }
@@ -62,9 +65,14 @@ export function advance(p: Progress, c: Choice, floor: number) {
   } else if (c.mode === 'tower') p.floor = Math.max(p.floor, floor)
 }
 
-/** 這場的金幣；全隊每人相同。輸了給一點安慰獎。 */
+/** 還剩多少沒打完（0 到 1），連戰中沒登場的也算 */
+export const remaining = ({enemy, queue}: BattleState, spec: EnemySpec) => (queue.length + enemy.hp / enemy.maxHp) / (1 + (spec.then?.length ?? 0))
+
+/** 這場的金幣；全隊每人相同。輸了給一點安慰獎。連戰依血量折算，規則越多給越多。 */
 export function reward(c: Choice, spec: EnemySpec, floor: number, won: boolean, hpLeft: number): number {
-  const base = bossOf(spec.boss).coins * DIFFICULTIES[spec.difficulty ?? 'normal'].coins
+  const foes = [spec.boss, ...(spec.then ?? [])]
+  const worth = foes.reduce((n, id) => n + bossOf(id).coins, 0) * (foes.length > 1 ? 0.75 : 1) * (1 + TWIST.coins * (spec.twists?.length ?? 0))
+  const base = worth * DIFFICULTIES[spec.difficulty ?? 'normal'].coins
   const scale = c.mode === 'tower' ? 0.6 + TOWER.coinStep * (floor - 1) : 1
   return Math.round(base * scale * (won ? 1 : 0.3 * (1 - hpLeft)))
 }

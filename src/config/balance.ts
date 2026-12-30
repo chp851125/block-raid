@@ -69,3 +69,23 @@ export const ITEM = {
   potionPower: 1.5,
   incenseMs: 10_000
 }
+
+/** 關卡規則，說明在 src/data/twists.ts */
+export const TWIST = {
+  rubbleRows: 5,
+  hasteCd: 0.8,
+  armorSmall: 0.5,
+  armorBig: 1.3,
+  /** 多久沒受傷開始回血，以及每秒回復最大 HP 的比例 */
+  regenMs: 6000,
+  regenRatio: 0.01,
+  furyMs: 30_000,
+  furyStep: 0.05,
+  furyMin: 0.6,
+  heavy: 3,
+  magazineRows: 1.3,
+  rhythmLow: 0.7,
+  rhythmHigh: 1.5,
+  /** 每條規則多給的金幣比例 */
+  coins: 0.2
+}

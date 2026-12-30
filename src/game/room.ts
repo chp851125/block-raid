@@ -1,7 +1,7 @@
 import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/battle'
 import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
 import {buy, cleanLooks, consume, equip, newPurse, wear} from '../core/shop'
-import {advance, newProgress, reward, specOf, validChoice} from '../core/modes'
+import {advance, newProgress, remaining, reward, specOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
 import {Session, type CloseReason} from '../net/session'
@@ -280,11 +280,12 @@ export class Room {
   private finish() {
     const s = this.state
     s.run.used = [...new Set([...s.run.used, ...this.battle!.s.fighters.filter(f => !f.skill).map(f => f.id)])]
-    const {enemy, result, fighters} = this.battle!.s
+    const {result, fighters} = this.battle!.s
+    const spec = specOf(s.choice, s.run.floor, s.run.seed)
     const won = result === 'won'
     this.settle()
     // 全隊每人一樣多；沒參戰的人沒有
-    s.earned = reward(s.choice, specOf(s.choice, s.run.floor, s.run.seed), s.run.floor, won, enemy.hp / enemy.maxHp)
+    s.earned = reward(s.choice, spec, s.run.floor, won, remaining(this.battle!.s, spec))
     for (const m of s.members) if (fighters.some(f => f.id === m.id)) m.purse.coins += s.earned
     if (won) advance(s.progress, s.choice, s.run.floor)
     s.phase = 'result'
