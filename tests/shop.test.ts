@@ -197,7 +197,7 @@ describe('存檔', () => {
     expect(importCode(` ${exportCode(data())}\n`)).toEqual(data())
     for (const bad of ['', 'x', 'BR1-', 'BR1-@@@', 'BR1-' + btoa('[]'), 'BR1-' + btoa('null')]) expect(importCode(bad), bad).toBeNull()
     const odd = importCode('BR1-' + btoa(JSON.stringify({profile: {char: 'x', progress: {stage: 999, done: [2, 'x', 99, 2], floor: -1}}, settings: {handling: {das: 9e9}, keys: {left: 5}}})))!
-    expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 17, done: [2], floor: 0}})
+    expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 65, done: [2], floor: 0}})
     expect(odd.settings.keys).toEqual(defaultSettings().keys)
     expect(odd.settings.handling.das).toBeLessThan(1000)
   })

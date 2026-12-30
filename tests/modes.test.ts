@@ -38,21 +38,21 @@ describe('BOSS 資料檔', () => {
 })
 
 describe('關卡', () => {
-  it('每關的對手都存在，最後一關是枯王', () => {
+  it('每關的對手都存在，每種敵人都會出場', () => {
     for (const s of STAGES) expect(bossOf(s.boss)).toBeTruthy()
     expect(new Set(STAGES.map(s => s.boss)).size).toBe(18)
-    expect(STAGES.at(-1)!.boss).toBe('king')
   })
   it('全部一開始就能選；過關後預設選下一關，最後一關停在原地', () => {
     for (const i of STAGES.keys()) expect(validChoice({mode: 'stage', stage: i})).toBe(true)
     const p = newProgress()
     advance(p, {mode: 'stage', stage: 9}, 1)
     expect(p.stage).toBe(10)
-    advance(p, {mode: 'stage', stage: 17}, 1)
-    expect(p.stage).toBe(17)
+    const last = STAGES.length - 1
+    advance(p, {mode: 'stage', stage: last}, 1)
+    expect(p.stage).toBe(last)
     // 重玩不會重複記
     advance(p, {mode: 'stage', stage: 9}, 1)
-    expect(p.done).toEqual([9, 17])
+    expect(p.done).toEqual([9, last])
   })
   it('不合法的選擇一律擋下', () => {
     for (const c of [{mode: 'stage', stage: 99}, {mode: 'stage', stage: 0.5}, {mode: 'challenge', boss: 'x', difficulty: 'normal'}, {mode: 'challenge', boss: 'king', difficulty: 'toString'}, {mode: 'x'}, null]) expect(validChoice(c as Choice)).toBe(false)

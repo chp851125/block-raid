@@ -3,7 +3,8 @@ import {Battle, createBattle} from '../core/battle'
 import {describeMove} from '../core/describe'
 import {specOf, type Choice} from '../core/modes'
 import {bossOf, LORDS} from '../data/bosses'
-import {STAGES} from '../data/stages'
+import {CHAPTERS, CHAPTER_START, chapterOf, STAGES} from '../data/stages'
+import {twistOf} from '../data/twists'
 import type {Room} from '../game/room'
 import {h} from './dom'
 import {bossPortrait} from './portrait'
@@ -23,11 +24,27 @@ export function questPicker(room: Room, practice: () => void) {
   const tabs = h('div', {className: 'bar'}, ...(Object.keys(MODES) as Choice['mode'][]).map(m =>
     h('button', {className: c.mode === m ? 'on' : '', textContent: MODES[m], disabled: locked, onclick: () => c.mode !== m && pick(first[m])})),
     room.solo && h('button', {className: 'study', textContent: '練習模式', onclick: practice}))
+  /** 章節頁籤加該章的關卡；換章節就選那一章第一個還沒完成的 */
+  const stageList = (at: number) => {
+    const now = chapterOf(at)
+    const {intro, stages} = CHAPTERS[now]
+    const from = CHAPTER_START[now]
+    const left = (k: number) => CHAPTERS[k].stages.findIndex((_, i) => !progress.done.includes(CHAPTER_START[k] + i))
+    return h('div', {},
+      h('div', {className: 'bar chapters'}, ...CHAPTERS.map((ch, k) =>
+        h('button', {className: [k === now && 'on', left(k) < 0 && 'done'].filter(Boolean).join(' '), disabled: locked, onclick: () => k !== now && pick({mode: 'stage', stage: CHAPTER_START[k] + Math.max(0, left(k))})},
+          h('small', {textContent: `第 ${k + 1} 章`}), ch.name))),
+      h('p', {className: 'hint', textContent: `${intro}　已完成 ${progress.done.length} / ${STAGES.length} 關，完成的可以重玩`}),
+      h('div', {className: 'grid'}, ...stages.map((st, k) => {
+        const i = from + k
+        const done = progress.done.includes(i)
+        const tag = st.then ? `・${st.then.length + 1} 連戰` : bossOf(st.boss).kind === 'boss' ? '・BOSS' : ''
+        return h('button', {className: [at === i && 'on', done && 'done'].filter(Boolean).join(' '), title: done ? '已完成，可以重玩' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
+          h('small', {textContent: `第 ${i + 1} 關${tag}`}), st.name, done && h('i', {className: 'seal', textContent: '完成'}))
+      })))
+  }
   const options =
-    c.mode === 'stage' ? h('div', {className: 'grid'}, ...STAGES.map((st, i) =>
-        h('button', {className: [c.stage === i && 'on', progress.done.includes(i) && 'done'].filter(Boolean).join(' '), title: progress.done.includes(i) ? '已完成，可以重玩' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
-          h('small', {textContent: `第 ${i + 1} 關${bossOf(st.boss).kind === 'boss' ? '・BOSS' : ''}`}), st.name, progress.done.includes(i) && h('i', {className: 'seal', textContent: '完成'}))),
-        h('p', {className: 'hint tally', textContent: `已完成 ${progress.done.length} / ${STAGES.length} 關，完成的關卡可以重玩`}))
+    c.mode === 'stage' ? stageList(c.stage)
     : c.mode === 'challenge' ? h('div', {},
         h('div', {className: 'grid'}, ...LORDS.map(b =>
           h('button', {className: c.boss === b.id ? 'on' : '', disabled: locked, textContent: b.name, onclick: () => pick({...c, boss: b.id})}))),
@@ -50,6 +67,8 @@ function bossCard(c: Choice, party: number) {
     bossPortrait(def.id, 230),
     h('h3', {textContent: `${def.name}　HP ${b.s.enemy.maxHp.toLocaleString()}`}),
     h('p', {textContent: def.intro}),
+    spec.then && h('p', {className: 'foes', textContent: `打倒後接著登場：${spec.then.map(id => bossOf(id).name).join('、')}`}),
+    spec.twists && h('ul', {className: 'twists'}, ...spec.twists.map(twistOf).map(t => h('li', {}, h('b', {textContent: t.name}), t.desc))),
     h('ul', {}, ...Object.values(def.moves).map(m =>
       h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : ''}, h('b', {textContent: m.name}), describeMove(b, m)))))
 }

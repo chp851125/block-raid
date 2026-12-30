@@ -5,6 +5,7 @@ import {Battle, type Notice} from '../core/battle'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
+import {twistOf} from '../data/twists'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
 import {keyHint, keyName, settings} from '../game/settings'
@@ -35,6 +36,8 @@ export class BattleScene extends Phaser.Scene {
   private watching!: Phaser.GameObjects.Text
   private boss: BossView | null = null
   private battleId = ''
+  private foe = ''
+  private rules!: Phaser.GameObjects.Text
   private ended = ''
   private garbage!: Phaser.GameObjects.Text
   private combo!: Phaser.GameObjects.Text
@@ -89,6 +92,7 @@ export class BattleScene extends Phaser.Scene {
     frame(this, 952, 104, 112, 400)
     label(this, 1008, 126, '接下來', 17, COLOR.sub, 0.5)
     this.next = Array.from({length: FEEL.preview}, (_, i) => new PieceIcon(this, 1008, 176 + i * 72))
+    this.rules = label(this, 1008, 518, '', 17, '#ffb060', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5).setLineSpacing(4)
     this.curtain = this.add.container(0, 0, [
       this.add.rectangle(958, 146, 100, 350, 0x000000, 0.96).setOrigin(0),
       label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
@@ -100,7 +104,7 @@ export class BattleScene extends Phaser.Scene {
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
     this.hated = label(this, 745, 868, 'BOSS 正盯著你', 19, '#ff6a50', 0.5).setStroke('#1a0a12', 6)
     this.alert = label(this, 745, 300, '', 28, '#ffb0a0', 0.5).setStroke('#1a0a12', 8).setAlign('center').setDepth(5)
-    this.intro = label(this, 745, 510, '', 22, COLOR.text, 0.5).setStroke('#1a0a12', 8).setAlign('center').setWordWrapWidth(350, true).setLineSpacing(8).setDepth(5)
+    this.intro = label(this, 745, 455, '', 22, COLOR.text, 0.5).setOrigin(0.5, 0).setStroke('#1a0a12', 8).setAlign('center').setWordWrapWidth(350, true).setLineSpacing(8).setDepth(5)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
 
@@ -113,15 +117,21 @@ export class BattleScene extends Phaser.Scene {
     const {client} = room
     if (s.id !== this.battleId) {
       this.battleId = s.id
-      this.boss?.destroy()
-      this.boss = new BossView(this, 1322, 541, s.enemy.boss)
-      this.top.reset()
+      this.foe = ''
       const look = room.state.members.find(m => m.id === client.me)?.purse.look
       paintCells(this, look?.cell)
       this.board.dress(look?.frame ?? 'plain', look?.clear ?? 'spark')
       this.skins = new Map(room.state.members.map(m => [m.id, m.purse.look.skins[m.char] ?? 0]))
+    }
+    // 新的一場，或連戰換下一隻登場
+    if (s.enemy.boss !== this.foe) {
+      this.foe = s.enemy.boss
+      this.boss?.destroy()
+      this.boss = new BossView(this, 1322, 541, s.enemy.boss)
+      this.top.reset()
       if (s.enemy.phase) this.boss.enrage(s.enemy.phase)
     }
+    this.rules.setText([...s.twists.map(t => twistOf(t).name), s.queue.length > 0 && `還有 ${s.queue.length} 隻`].filter(Boolean).join('\n'))
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)
@@ -200,7 +210,7 @@ export class BattleScene extends Phaser.Scene {
   private drawBanner(client: BattleClient) {
     const s = client.state!
     const wait = Math.ceil(-client.now / 1000)
-    this.intro.setText(wait > 0 ? `${bossOf(s.enemy.boss).name}\n${bossOf(s.enemy.boss).intro}` : '')
+    this.intro.setText(wait > 0 ? [bossOf(s.enemy.boss).name, bossOf(s.enemy.boss).intro, ...s.twists.map(twistOf).map(t => `【${t.name}】${t.desc}`)].join('\n') : '')
     this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
   }
 
