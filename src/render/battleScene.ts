@@ -2,14 +2,15 @@ import Phaser from 'phaser'
 import {VIEW} from '../config/app'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
+import {characterOf} from '../data/characters'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
-import {settings} from '../game/settings'
+import {keyName, settings} from '../game/settings'
 import {drawBackdrop} from './backdrop'
 import {BoardView} from './boardView'
 import {BossView} from './bossView'
 import {frame, label, PieceIcon} from './hud'
-import {paintCells, paintTexture} from './textures'
+import {heroKey, paintCells, paintTexture} from './textures'
 import {COLOR} from './theme'
 import {TeamView} from './teamView'
 import {TopBar} from './topBar'
@@ -19,6 +20,8 @@ export interface BattleModel {
   room: Room | null
   /** 關卡或樓層名稱 */
   place: string
+  /** 點隊友卡：選為支援對象 */
+  pickAid(id: number): void
 }
 
 /** 背景獨立一層，戰鬥畫面震動或隱藏時不受影響 */
@@ -49,6 +52,10 @@ export class BattleScene extends Phaser.Scene {
   private alert!: Phaser.GameObjects.Text
   private hated!: Phaser.GameObjects.Text
   private meter!: Phaser.GameObjects.Graphics
+  private hero!: Phaser.GameObjects.Image
+  private skillName!: Phaser.GameObjects.Text
+  private skillKey!: Phaser.GameObjects.Text
+  private effects!: Phaser.GameObjects.Text
 
   constructor(private model: BattleModel) {
     super('battle')
@@ -68,6 +75,11 @@ export class BattleScene extends Phaser.Scene {
     side(104, 120, '暫存')
     this.hold = new PieceIcon(this, 479, 176)
     this.lockMark = label(this, 479, 176, '鎖住', 24, '#ff8a6a', 0.5).setStroke('#000000', 6).setVisible(false)
+    side(236, 134, '技能')
+    this.hero = this.add.image(479, 344, heroKey(this, 'sweeper')).setOrigin(0.5, 1).setDisplaySize(76, 88)
+    this.skillName = label(this, 479, 354, '', 17, COLOR.text, 0.5)
+    this.skillKey = label(this, 432, 276, '', 16, COLOR.bright).setStroke('#000000', 5)
+    this.effects = label(this, 479, 610, '', 16, '#7fd0ff', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5)
     side(382, 92, '連擊')
     this.combo = label(this, 479, 440, '', 32, '#ffb060', 0.5)
     side(490, 92, '待收垃圾')
@@ -79,6 +91,10 @@ export class BattleScene extends Phaser.Scene {
       this.add.rectangle(958, 146, 100, 350, 0x000000, 0.96).setOrigin(0),
       label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
     ])
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const hit = this.team.areas.find(a => p.x >= a.x && p.x <= a.x + a.w && p.y >= a.y && p.y <= a.y + a.h)
+      if (hit) this.model.pickAid(hit.id)
+    })
     this.watching = label(this, 745, 470, '觀戰中，下一場參戰', 30, COLOR.sub, 0.5)
     this.hated = label(this, 745, 868, 'BOSS 正盯著你', 19, '#ff6a50', 0.5).setStroke('#1a0a12', 6)
     this.alert = label(this, 745, 300, '', 28, '#ffb0a0', 0.5).setStroke('#1a0a12', 8).setAlign('center').setDepth(5)
@@ -102,9 +118,10 @@ export class BattleScene extends Phaser.Scene {
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)
-    this.team.draw(b, client.now, client.me, room.grids)
+    this.team.draw(b, client.now, client.me, room.grids, client.aid)
     this.watching.setVisible(!client.engine)
     this.drawSelf(client)
+    this.drawSkill(client)
     this.drawBanner(client)
     this.drawAlert(b, client)
     // 只有一人時一定是自己，不必提示
@@ -135,6 +152,23 @@ export class BattleScene extends Phaser.Scene {
     if (client.self?.mark) this.meter.lineStyle(6, 0xff3040, 0.55 + 0.45 * Math.sin(this.time.now / 120)).strokeRect(548, 94, this.board.w + 24, this.board.h + 22)
   }
 
+  private drawSkill(client: BattleClient) {
+    const f = client.self
+    for (const o of [this.hero, this.skillName, this.skillKey, this.effects]) o.setVisible(!!f)
+    if (!f) return
+    this.hero.setTexture(heroKey(this, f.char)).setDisplaySize(76, 88).setAlpha(f.skill ? 1 : 0.3)
+    this.skillName.setText(f.skill ? characterOf(f.char).skill.name : '已用過').setColor(f.skill ? COLOR.text : COLOR.sub)
+    this.skillKey.setText(f.skill ? keyName(settings.keys.skill[0] ?? '') : '')
+    const s = client.state!
+    const left = (until: number) => Math.ceil((until - client.now) / 1000)
+    this.effects.setText([
+      left(f.rageUntil) > 0 && `狂戰 ${left(f.rageUntil)} 秒`,
+      left(f.veilUntil) > 0 && `遁影 ${left(f.veilUntil)} 秒`,
+      ...s.shields.filter(t => left(t) > 0).map(t => `護盾 ${left(t)} 秒`),
+      left(s.enemy.frozenUntil) > 0 && `凍結 ${left(s.enemy.frozenUntil)} 秒`
+    ].filter(Boolean).join('\n'))
+  }
+
   private drawBanner(client: BattleClient) {
     const s = client.state!
     const wait = Math.ceil(-client.now / 1000)
@@ -163,6 +197,10 @@ export class BattleScene extends Phaser.Scene {
     } else if (n.n === 'phase') {
       this.boss?.enrage(this.model.room!.client.state!.enemy.phase)
       this.shout(n.name, '#ff6a50')
+    } else if (n.n === 'block') this.shout('護盾擋下了！', '#7fd0ff')
+    else if (n.n === 'skill') {
+      const f = this.model.room!.client.state!.fighters.find(x => x.id === n.who)
+      if (f) this.shout(`${f.name}　${characterOf(f.char).skill.name}`, '#f5d684')
     } else if (n.n === 'mark' || n.n === 'dead') {
       this.boss?.attack()
       this.shout(n.n === 'mark' ? '永久陣亡點名' : '永久陣亡', '#ff3040')
@@ -177,8 +215,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private shout(text: string, color: string) {
-    const t = label(this, 1330, 180, text, 46, color, 0.5).setStroke('#1a0a12', 10).setScale(0.6)
-    this.tweens.add({targets: t, scale: 1, duration: 220, ease: 'Back.easeOut'})
+    const t = label(this, 1330, 180, text, 46, color, 0.5).setStroke('#1a0a12', 10)
+    const size = Math.min(1, 500 / t.width)
+    this.tweens.add({targets: t.setScale(size * 0.6), scale: size, duration: 220, ease: 'Back.easeOut'})
     this.tweens.add({targets: t, alpha: 0, delay: 1500, duration: 400, onComplete: () => t.destroy()})
   }
 }

@@ -63,3 +63,13 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .gap, .note {margin-top: 14px}
 .note {display: grid; gap: 10px}
 @media (max-width: 860px) {.quest {grid-template-columns: 1fr} .quest aside {border: 0; padding: 0}}
+.heroes {display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px}
+.heroes button {padding: 4px 4px 6px; display: grid; justify-items: center; font-size: 14px}
+.hero {display: block; height: 76px; width: auto}
+.skill {margin-top: 6px}
+.skill b {color: var(--bright); margin-right: 10px}
+.skill small {color: var(--sub); margin-left: 14px}
+.members .hero {height: 46px}
+.members small {display: block; color: var(--sub); font-size: 13px; line-height: 1.2}
+.lobby {gap: 4px}
+.lobby .portrait {height: 170px}

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser'
 import {drawCell} from './cellArt'
+import {drawHero, HERO_H, HERO_W} from './heroes'
 import type {Ctx} from './paint'
 
 /** 用 Canvas 畫一張圖並登記成 Phaser 貼圖；重複呼叫會重畫。 */
@@ -9,6 +10,12 @@ export function paintTexture(scene: Phaser.Scene, key: string, w: number, h: num
   draw(tex.getContext())
   tex.refresh()
   return key
+}
+
+/** 角色半身像貼圖，畫過就重用 */
+export function heroKey(scene: Phaser.Scene, id: string, skin = 0) {
+  const key = `hero-${id}-${skin}`
+  return scene.textures.exists(key) ? key : paintTexture(scene, key, HERO_W, HERO_H, c => drawHero(c, id, skin))
 }
 
 export const CELL = 37

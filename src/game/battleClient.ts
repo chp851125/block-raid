@@ -1,6 +1,8 @@
 import type {BattleState, Command, EventBody, Fighter, Notice, PlayerEvent} from '../core/battle'
 import {Engine} from '../core/engine'
 import {RESCUE} from '../core/rescue'
+import {canUseSkill, supportTarget} from '../core/skills'
+import {characterOf} from '../data/characters'
 import {settings} from './settings'
 
 const HISTORY = 80
@@ -15,6 +17,9 @@ export class BattleClient {
   state: BattleState | null = null
   engine: Engine | null = null
   notices: Notice[] = []
+  /** 選好的支援對象，null 表示交給預設 */
+  want: number | null = null
+  private cast = false
   private seq = 0
   private applied = 0
   private seen = 0
@@ -48,6 +53,7 @@ export class BattleClient {
 
   private begin(s: BattleState) {
     this.seq = this.applied = 0
+    this.cast = false
     this.history = []
     this.staleT = 0
     this.notices = []
@@ -75,12 +81,33 @@ export class BattleClient {
     for (const e of this.history) if (e.seq > done) this.send(e)
   }
 
+  /** 會支援到誰；不是提燈修士就沒有對象 */
+  get aid(): number | null {
+    const f = this.self
+    return f && this.state && characterOf(f.char).skill.id === 'support' ? supportTarget(this.state.fighters, f.id, this.want) : null
+  }
+
+  /** 換下一位站著的隊友 */
+  cycleAid() {
+    const ids = this.state?.fighters.filter(f => f.id !== this.me && f.status === 'alive').map(f => f.id) ?? []
+    if (ids.length) this.want = ids[(ids.indexOf(this.aid ?? -1) + 1) % ids.length]
+  }
+
+  useSkill() {
+    if (!this.canPlay || this.cast || !canUseSkill(this.self)) return
+    this.cast = true
+    this.report({e: 'skill', target: this.aid})
+  }
+
   private apply(c: Command) {
     this.applied = c.id
     const e = this.engine
     if (!e) return
     if (c.k === 'garbage') e.pending.push(...c.rows)
     else if (c.k === 'revive') e.revive(c.rows)
+    else if (c.k === 'sweep') e.sweep(c.rows)
+    else if (c.k === 'mine') e.mine(c.rows)
+    else if (c.k === 'force') e.forceNext(c.count, c.piece)
   }
 
   update(dt: number) {

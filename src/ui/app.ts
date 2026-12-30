@@ -44,9 +44,15 @@ export class App implements BattleModel {
     this.room?.update(dt)
   }
 
+  pickAid(id: number) {
+    if (this.room) this.room.client.want = id
+  }
+
   private press(a: KeyAction) {
     const c = this.room?.client
     if (c?.canPlay && ENGINE_KEYS.has(a)) c.engine!.press(a as Action)
+    else if (a === 'skill') c?.useSkill()
+    else if (a === 'target') c?.cycleAid()
   }
   private release(a: KeyAction) {
     if (ENGINE_KEYS.has(a)) this.room?.client.engine?.release(a as Action)
