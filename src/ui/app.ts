@@ -12,7 +12,7 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
 import {resultScreen} from './resultScreen'
-import {leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
+import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {openShop, refreshShop} from './shopPanel'
@@ -44,6 +44,7 @@ export class App implements BattleModel {
   private asked = false
   /** 已經用哪個座位代號報到過外觀 */
   private brought = 0
+  private fighting = false
 
   constructor() {
     const saved = this.file.load()
@@ -82,6 +83,12 @@ export class App implements BattleModel {
     // 單人開著設定時暫停
     if (this.room?.solo && modalOpen()) return
     this.room?.update(dt)
+    // 開場與中途退出時，離開鈕的意思會變
+    const fighting = !!this.room?.client.self
+    if (fighting !== this.fighting) {
+      this.fighting = fighting
+      this.render()
+    }
   }
 
   pickAid(id: number) {
@@ -196,6 +203,19 @@ export class App implements BattleModel {
     this.closeAsk = confirmBox(r.solo ? '要離開遠征嗎？' : '要離開房間嗎？', leaveNotes(r, this.recording), '確定離開', this.leave)
   }
 
+  /** 戰鬥中先回選關，不會連房間一起離開 */
+  private askExit = () => {
+    const r = this.room
+    if (!r) return
+    const exit = exitOf(r)
+    if (exit === 'room') return this.askLeave()
+    this.closeAsk = confirmBox(`要${EXIT_TEXT[exit]}嗎？`, exitNotes(r, exit), `確定${EXIT_TEXT[exit]}`, () => {
+      // 問的時候剛好分出勝負，就照常進結算
+      if (this.room !== r || r.state.phase !== 'battle' || r.client.state?.result !== 'none') return
+      r.act({a: exit})
+    })
+  }
+
   private shop = () => openShop(() => this.room)
 
   private render() {
@@ -208,7 +228,7 @@ export class App implements BattleModel {
     }
     const phase = !r ? 'title' : !r.ready ? 'wait' : r.state.phase
     // 內容沒變就不重畫，避免按鈕失去焦點
-    const sign = r ? JSON.stringify([phase, r.me, r.isHost, r.state]) : phase
+    const sign = r ? JSON.stringify([phase, r.me, r.isHost, !!r.client.self, r.state]) : phase
     if (sign === this.shown) return
     this.shown = sign
     this.place = r ? placeOf(r.state.choice, r.state.run.floor) : ''
@@ -224,10 +244,10 @@ export class App implements BattleModel {
         : !r.ready ? [waitScreen(this.leave)]
         : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
-        : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askLeave})]
+        : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))
     this.corner.replaceChildren(...(phase === 'battle'
-      ? [r!.isHost && h('button', {textContent: r!.paused ? '繼續' : '暫停', title: 'Esc', onclick: this.togglePause}), h('button', {textContent: '離開', onclick: this.askLeave}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})].filter(b => !!b)
+      ? [r!.isHost && h('button', {textContent: r!.paused ? '繼續' : '暫停', title: 'Esc', onclick: this.togglePause}), h('button', {textContent: EXIT_TEXT[exitOf(r!)], onclick: this.askExit}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})].filter(b => !!b)
       : []))
   }
 }

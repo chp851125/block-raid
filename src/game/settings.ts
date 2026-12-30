@@ -69,3 +69,5 @@ const NAMES: Record<string, string> = {
 }
 export const keyName = (code: string) =>
   NAMES[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, '數字鍵盤 ')
+/** 畫面上的小提示：這個動作目前設定的第一個鍵 */
+export const keyHint = (a: KeyAction) => (settings.keys[a][0] ? `按 ${keyName(settings.keys[a][0])}` : '')

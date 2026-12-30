@@ -96,6 +96,34 @@ describe('暫停', () => {
   })
 })
 
+describe('中途退出戰鬥', () => {
+  it('隊員退出後留在房間觀戰，其他人繼續打，下一場照常參戰', async () => {
+    const p = await Party.of(3)
+    await p.fight()
+    p.rooms[1].act({a: 'quit'})
+    await p.run(300)
+    expect(p.rooms[0].battle!.s.fighters.map(f => f.id)).toEqual([1, 3])
+    expect(p.rooms.map(r => [r.state.phase, r.state.members.length])).toEqual(Array(3).fill(['battle', 3]))
+    expect([p.rooms[1].client.engine, p.rooms[1].client.self]).toEqual([null, undefined])
+    p.rooms[0].act({a: 'lobby'})
+    await p.run(300)
+    expect(p.rooms.map(r => r.state.phase)).toEqual(['lobby', 'lobby', 'lobby'])
+    await p.fight()
+    expect(p.rooms[1].client.engine).not.toBeNull()
+  })
+  it('暫停中退出也會馬上通知大家；最後一位打的人退出就算輸', async () => {
+    const p = await Party.of(2)
+    await p.fight()
+    p.rooms[0].act({a: 'pause', on: true})
+    await p.run(200)
+    p.rooms[1].act({a: 'quit'})
+    await p.run(200)
+    expect(p.rooms[1].client.self).toBeUndefined()
+    p.rooms[0].act({a: 'quit'})
+    expect(p.rooms[0].battle!.s.result).toBe('lost')
+  })
+})
+
 describe('房主繼承', () => {
   it('房主離開，加入最早的人接手，戰鬥接續', async () => {
     const p = await Party.of(4)

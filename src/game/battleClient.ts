@@ -48,7 +48,7 @@ export class BattleClient {
     const f = this.self
     if (f) {
       for (const c of f.outbox) if (c.id > this.applied) this.apply(c)
-    }
+    } else this.engine = null
     for (const n of s.notices) if (n.id > this.seen) this.notices.push(n), (this.seen = n.id)
   }
 

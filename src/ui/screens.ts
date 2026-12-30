@@ -63,6 +63,18 @@ export function waitScreen(cancel: () => void) {
   return h('main', {className: 'title'}, h('h2', {textContent: '正在尋找房間…'}), h('p', {textContent: '第一次連線可能要等十幾秒'}), h('nav', {}, h('button', {textContent: '取消', onclick: cancel})))
 }
 
+/** 戰鬥中的離開鈕會做什麼：單人與房主回選關，隊員退出這場，觀戰者才是離開房間 */
+export type Exit = 'lobby' | 'quit' | 'room'
+export const exitOf = (room: Room): Exit => (room.isHost ? 'lobby' : room.client.self ? 'quit' : 'room')
+export const EXIT_TEXT: Record<Exit, string> = {lobby: '回到選關', quit: '退出戰鬥', room: '離開房間'}
+
+/** 按下去之前要讓人知道的後果 */
+export function exitNotes(room: Room, exit: Exit): string[] {
+  const lost = room.state.choice.mode === 'tower' ? '這趟爬塔會直接結束，用掉的道具不會退回。' : '這場戰鬥會直接放棄，用掉的道具不會退回。'
+  if (exit === 'quit') return ['你會留在房間裡觀戰，下一場再一起打。', '這場拿不到金幣，用掉的道具不會退回。']
+  return room.solo ? [lost] : [lost, '你是房主，全隊會一起回到選關，房間不會解散。']
+}
+
 /** 暫停中：房主可以繼續，其他人等房主 */
 export function pauseScreen(room: Room, on: {resume(): void; settings(): void; leave(): void}) {
   return h('main', {className: 'panel pause'},
@@ -71,10 +83,10 @@ export function pauseScreen(room: Room, on: {resume(): void; settings(): void; l
     h('nav', {},
       room.isHost && h('button', {className: 'primary', textContent: '繼續', onclick: on.resume}),
       h('button', {textContent: '設定', onclick: on.settings}),
-      h('button', {textContent: '離開', onclick: on.leave})))
+      h('button', {textContent: EXIT_TEXT[exitOf(room)], onclick: on.leave})))
 }
 
-/** 離開前要讓人知道的後果 */
+/** 離開房間前要讓人知道的後果 */
 export function leaveNotes(room: Room, recording: boolean): string[] {
   const {phase, members, choice} = room.state
   const notes: string[] = []
@@ -105,7 +117,7 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
   return h('main', {className: 'panel lobby'},
     h('header', {},
       h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
-      h('div', {className: 'bar'}, code && copy, room.solo && h('button', {textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: '離開', onclick: on.leave}))),
+      h('div', {className: 'bar'}, code && copy, room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
     h('section', {},
       h('h3', {textContent: `隊伍 ${s.members.length} / ${room.solo ? 1 : MAX_PLAYERS}`}),
       h('ul', {className: 'members'}, ...s.members.map(m =>

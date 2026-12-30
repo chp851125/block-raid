@@ -8,7 +8,7 @@ import {itemOf} from '../data/items'
 import type {LockResult} from '../core/engine'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
-import {keyName, settings} from '../game/settings'
+import {keyHint, keyName, settings} from '../game/settings'
 import {BoardView} from './boardView'
 import {BossView} from './bossView'
 import {frame, label, PieceIcon} from './hud'
@@ -41,6 +41,7 @@ export class BattleScene extends Phaser.Scene {
   private intro!: Phaser.GameObjects.Text
   private banner!: Phaser.GameObjects.Text
   private curtain!: Phaser.GameObjects.Container
+  private holdKey!: Phaser.GameObjects.Text
   private lockMark!: Phaser.GameObjects.Text
   private alert!: Phaser.GameObjects.Text
   private hated!: Phaser.GameObjects.Text
@@ -69,8 +70,9 @@ export class BattleScene extends Phaser.Scene {
       label(this, 479, y + 22, title, 17, COLOR.sub, 0.5)
     }
     side(104, 120, '暫存')
-    this.hold = new PieceIcon(this, 479, 176)
-    this.lockMark = label(this, 479, 176, '鎖住', 24, '#ff8a6a', 0.5).setStroke('#000000', 6).setVisible(false)
+    this.hold = new PieceIcon(this, 479, 170)
+    this.holdKey = label(this, 479, 210, '', 15, COLOR.bright, 0.5)
+    this.lockMark = label(this, 479, 170, '鎖住', 24, '#ff8a6a', 0.5).setStroke('#000000', 6).setVisible(false)
     side(236, 134, '')
     this.hero = this.add.image(479, 344, heroKey(this, 'sweeper')).setOrigin(0.5, 1).setDisplaySize(76, 88)
     this.skillName = label(this, 479, 354, '', 17, COLOR.text, 0.5)
@@ -139,7 +141,15 @@ export class BattleScene extends Phaser.Scene {
 
   private drawSelf(client: BattleClient) {
     const e = client.engine
-    if (!e) return
+    if (!e) {
+      // 觀戰或中途退出：不留下自己的舊盤面
+      this.board.clear()
+      this.meter.clear()
+      for (const p of [this.hold, ...this.next]) p.show(null)
+      for (const t of [this.lockMark, this.curtain]) t.setVisible(false)
+      for (const t of [this.combo, this.garbage]) t.setText('—')
+      return
+    }
     for (const fx of e.fx.splice(0)) {
       this.board.play(fx)
       if (fx.t === 'clear') this.praise(fx.result)
@@ -149,6 +159,7 @@ export class BattleScene extends Phaser.Scene {
     this.board.draw(e)
     this.hold.show(e.hold, e.holdUsed || e.holdLocked)
     this.lockMark.setVisible(e.holdLocked)
+    this.holdKey.setText(keyHint('hold'))
     const queue = e.preview
     this.next.forEach((n, i) => n.show(queue[i]))
     this.curtain.setVisible(client.blind)
