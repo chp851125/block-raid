@@ -12,7 +12,11 @@ export const wolf: BossDef = {
   moves: {
     pounce: {name: '撲咬', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 2}], windup: 1700},
     rend: {name: '連撕', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 1}], windup: 1100, cd: 0.3},
-    howl: {name: '嗥月', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'aggroReset'}], windup: 2200, cd: 0.8}
+    howl: {name: '嗥月', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'aggroReset'}], windup: 2200, cd: 0.8},
+    // 進階招式
+    hunt: {name: '獵性大發', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 12_000}], windup: 1600, cd: 0.6},
+    devour: {name: '吞月', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 4}, {type: 'blind', ms: 4000}], windup: 9000, cd: 1.6, breakable: 3},
+    pack: {name: '呼喚狼群', tier: 3, target: {type: 'random', count: 2, perPlayer: 0.67}, effects: [{type: 'garbage', rows: 2}, {type: 'lock', ms: 5000}], windup: 2200}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['pounce', 'rend', 'pounce', 'howl']}},

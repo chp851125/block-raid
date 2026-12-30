@@ -13,7 +13,11 @@ export const astrologer: BossDef = {
     orbit: {name: '星軌', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2}], windup: 2300},
     omen: {name: '凶兆', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}, {type: 'blind', ms: 3500}], windup: 2600},
     fall: {name: '墜星', target: {type: 'all'}, effects: [{type: 'garbage', rows: 3}], windup: 5500, cd: 1.4},
-    eclipse: {name: '日蝕', target: {type: 'all'}, effects: [{type: 'blind', ms: 5000}, {type: 'lock', ms: 5000}], windup: 2600, cd: 0.6}
+    eclipse: {name: '日蝕', target: {type: 'all'}, effects: [{type: 'blind', ms: 5000}, {type: 'lock', ms: 5000}], windup: 2600, cd: 0.6},
+    // 進階招式
+    chart: {name: '星盤護佑', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
+    retrograde: {name: '逆行', tier: 2, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6},
+    doom: {name: '天墜', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 7}], windup: 11_000, cd: 1.5, breakable: 5}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['orbit', 'omen', 'orbit', 'fall']}},

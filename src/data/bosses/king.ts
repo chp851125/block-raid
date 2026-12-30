@@ -15,7 +15,11 @@ export const king: BossDef = {
     tide: {name: '亡者之潮', target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}], windup: 3500},
     night: {name: '永夜', target: {type: 'all'}, effects: [{type: 'blind', ms: 4500}, {type: 'aggroReset'}], windup: 2500, cd: 0.7},
     pyre: {name: '焚城', target: {type: 'random', count: 3, perPlayer: 0.5}, effects: [{type: 'garbage', rows: 3}], windup: 2800},
-    judgment: {name: '王之裁決', target: {type: 'random', count: 1}, effects: [{type: 'mark'}], windup: 5000, cd: 1.3}
+    judgment: {name: '王之裁決', target: {type: 'random', count: 1}, effects: [{type: 'mark'}], windup: 5000, cd: 1.3},
+    // 進階招式
+    bulwark: {name: '王權壁壘', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6},
+    ruin: {name: '王城崩落', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 6}], windup: 10_000, cd: 1.4, breakable: 4},
+    crusade: {name: '亡者親征', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 15_000}], windup: 1800, cd: 0.6}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['spear', 'decree', 'spear', 'tide']}},

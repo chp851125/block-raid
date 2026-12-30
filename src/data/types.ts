@@ -4,6 +4,8 @@ export type TargetRule =
   /** perPlayer：每位參戰者增加的目標數，人多時才會打到更多人 */
   | {type: 'random'; count: number; perPlayer?: number}
   | {type: 'all'}
+  /** 對自己施展，不攻擊任何人 */
+  | {type: 'self'}
 
 export type Effect =
   /** 每行都是炸彈行，炸彈位置逐行隨機 */
@@ -17,6 +19,14 @@ export type Effect =
   | {type: 'aggroReset'}
   /** 永久陣亡點名：時限內消不夠行就永久陣亡 */
   | {type: 'mark'}
+  /** 結界：傷害大減，全隊消滿幾行就打破，時間到也會消失 */
+  | {type: 'ward'; lines: number}
+  /** 反刺：期間內一次只消 1 行的人會多收 1 行垃圾 */
+  | {type: 'thorns'; ms: number}
+  /** 狂亂：期間內出手變快 */
+  | {type: 'frenzy'; ms: number}
+  /** 回復最大 HP 的比例，不必命中 */
+  | {type: 'mend'; ratio: number}
 
 export interface MoveDef {
   name: string
@@ -26,6 +36,10 @@ export interface MoveDef {
   windup: number
   /** 這招的 CD 倍率 */
   cd?: number
+  /** 進階招式：敵人的階級到了才會用，並自動穿插進每個階段 */
+  tier?: 1 | 2 | 3
+  /** 蓄力中全隊消滿幾行就能打斷（單人的行數，人多會增加） */
+  breakable?: number
 }
 
 export interface PhaseDef {

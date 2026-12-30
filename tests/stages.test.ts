@@ -2,7 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {TWIST} from '../src/config/balance'
 import {DEFAULT_TEMPO} from '../src/config/feel'
 import {Battle, createBattle, type EnemySpec} from '../src/core/battle'
-import {remaining, reward, specOf} from '../src/core/modes'
+import {remaining, reward, specOf, stageMul} from '../src/core/modes'
 import {twistPreview} from '../src/core/twists'
 import {CHAPTERS, CHAPTER_START, chapterOf, STAGES} from '../src/data/stages'
 import {bossOf} from '../src/data/bosses'
@@ -27,6 +27,23 @@ describe('章節資料', () => {
       expect(new Set(s.twists).size).toBe(s.twists?.length ?? 0)
     }
     expect(new Set(STAGES.flatMap(s => s.twists ?? []))).toEqual(new Set(TWISTS.map(t => t.id)))
+  })
+  it('血量漸進：同類關卡一路變厚，每章壓軸都比前一章硬；出手越來越快', () => {
+    const hp = (i: number) => {
+      const b = new Battle(createBattle('t', 1, specOf({mode: 'stage', stage: i}, 1, 0), [{id: 1, name: ''}]))
+      return [STAGES[i].boss, ...(STAGES[i].then ?? [])].reduce((n, id) => n + b.hpOf(id), 0)
+    }
+    for (const i of STAGES.keys()) expect(Math.abs(hp(i) - STAGES[i].hp)).toBeLessThan(3)
+    expect(hp(17)).toBe(18_300)
+    const finals = CHAPTERS.map(c => c.stages.at(-1)!.hp)
+    expect(finals).toEqual([...finals].sort((a, b) => a - b))
+    // BOSS 關與小怪關各自看平均
+    for (const kind of ['boss', 'minion']) {
+      const avg = CHAPTERS.map(c => c.stages.filter(s => (s.then ?? []).concat(s.boss).some(id => bossOf(id).kind === 'boss') === (kind === 'boss')).map(s => s.hp)).filter(l => l.length).map(l => l.reduce((a, b) => a + b, 0) / l.length)
+      expect(avg).toEqual([...avg].sort((a, b) => a - b))
+    }
+    expect(CHAPTERS.map(c => c.tier)).toEqual([0, 1, 1, 2, 2, 3, 3, 3])
+    expect(stageMul(99).cd / (STAGES[99].mul?.cd ?? 1)).toBeLessThan(stageMul(18).cd)
   })
   it('由總編號找得到章節', () => {
     expect(CHAPTER_START).toEqual([0, 18, 30, 42, 54, 66, 78, 90])

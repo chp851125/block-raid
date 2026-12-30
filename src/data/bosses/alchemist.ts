@@ -13,7 +13,11 @@ export const alchemist: BossDef = {
   moves: {
     flask: {name: '爆瓶', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 3}], windup: 2500},
     acid: {name: '潑酸', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 3}], windup: 2300},
-    fume: {name: '濃煙', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'garbage', rows: 1}], windup: 2800}
+    fume: {name: '濃煙', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'garbage', rows: 1}], windup: 2800},
+    // 進階招式
+    elixir: {name: '回春藥劑', tier: 1, target: {type: 'self'}, effects: [{type: 'mend', ratio: 0.05}], windup: 8500, cd: 1.1, breakable: 3},
+    crystal: {name: '結晶化', tier: 2, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6},
+    blast: {name: '大爆炸', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 6}], windup: 10_000, cd: 1.4, breakable: 4}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['flask', 'acid', 'flask', 'fume']}},

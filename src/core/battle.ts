@@ -1,4 +1,4 @@
-import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, PACE, TWIST, type Difficulty} from '../config/balance'
+import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, PACE, TWIST, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
 import type {TwistId} from '../data/twists'
@@ -13,6 +13,7 @@ import {contribute, dequeue, enqueue, newRescue, RESCUE, rescueNeed, type Rescue
 import {hpMultiplier, rescale} from './scaling'
 import {boosted, phoenix, useItem} from './items'
 import {absorb, power, useSkill} from './skills'
+import {movesOf, patternOf} from './pattern'
 import {pickTargets} from './targeting'
 import {twistCd, twistDamage, twistRows} from './twists'
 
@@ -30,6 +31,9 @@ export type NoticeBody =
   | {n: 'damage'; who: number; amount: number; r: LockResult; combo: number; streak: number}
   | {n: 'attack'; move: string; targets: number[]}
   | {n: 'phase'; name: string}
+  /** 蓄力被打斷、結界被打破 */
+  | {n: 'broke'; move: string}
+  | {n: 'shatter'}
   | {n: 'down'; who: number}
   | {n: 'revive'; who: number}
   | {n: 'mark'; who: number; rows: number}
@@ -109,6 +113,15 @@ export interface Enemy {
   frozenUntil: number
   /** 上次受傷的時間，「癒合」規則用 */
   hurtAt: number
+  /** 會用到第幾階的進階招式 */
+  tier: number
+  /** 再消幾行就能打斷目前的蓄力，0 表示不能打斷 */
+  breaks: number
+  /** 結界還要消幾行才破，0 表示沒有結界 */
+  ward: number
+  wardUntil: number
+  thornsUntil: number
+  frenzyUntil: number
 }
 
 /** 整場戰鬥的純資料；房主持續廣播，任何人都能接手。 */
@@ -138,6 +151,7 @@ export interface EnemySpec {
   mul?: Partial<Enemy['mul']>
   then?: string[]
   twists?: TwistId[]
+  tier?: number
 }
 export interface Entrant {
   id: number
@@ -160,7 +174,7 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     seed,
     time: -COUNTDOWN_MS,
     result: 'none',
-    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO, hurtAt: 0},
+    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO, hurtAt: 0, tier: spec.tier ?? 0, breaks: 0, ward: 0, wardUntil: LONG_AGO, thornsUntil: LONG_AGO, frenzyUntil: LONG_AGO},
     queue: [...(spec.then ?? [])],
     twists: [...(spec.twists ?? [])],
     fighters: entrants.map(e => ({
@@ -213,10 +227,27 @@ export class Battle {
     const e = s.enemy
     e.boss = boss
     e.phase = e.turn = 0
-    e.hp = e.maxHp = Math.round(this.def.hp * PACE.hp * hpMultiplier(s.fighters.length, this.def.hpMult) * DIFFICULTIES[e.difficulty].hp * e.mul.hp)
+    e.hp = e.maxHp = this.hpOf(boss)
+    e.ward = 0
+    e.wardUntil = e.thornsUntil = e.frenzyUntil = LONG_AGO
     e.hurtAt = Math.max(0, s.time)
     e.frozenUntil = LONG_AGO
     this.nextMove()
+  }
+
+  /** 某隻敵人在這場的滿血 */
+  hpOf(boss: string) {
+    const {fighters, enemy} = this.s
+    const def = bossOf(boss)
+    return Math.round(def.hp * PACE.hp * hpMultiplier(fighters.length, def.hpMult) * DIFFICULTIES[enemy.difficulty].hp * enemy.mul.hp)
+  }
+
+  /** 結界與打斷需要的行數，人多就多 */
+  linesFor(n: number) {
+    return Math.round(n * (1 + FEAT.perAlly * (this.s.fighters.length - 1)))
+  }
+  get warded() {
+    return this.s.enemy.ward > 0 && this.s.enemy.wardUntil > this.s.time
   }
 
   /** 送垃圾行給一個人 */
@@ -290,18 +321,19 @@ export class Battle {
 
   /** 這隻 BOSS 有沒有仇恨招式，畫面據此決定要不要標示仇恨目標 */
   get usesAggro() {
-    return Object.values(this.def.moves).some(m => m.target.type === 'aggro')
+    return movesOf(this.def, this.s.enemy.tier).some(([, m]) => m.target.type === 'aggro')
   }
 
   private aim() {
     const e = this.s.enemy
+    e.breaks = this.linesFor(this.move.breakable ?? 0)
     e.targets = pickTargets(this.move.target, this.eligible(this.move.target.type === 'all'), this.s.fighters.length, this.hated(), this.s.rng)
   }
 
   /** 依目前階段選下一招並重設 CD */
   nextMove(forced?: string) {
     const e = this.s.enemy
-    const p = this.phase.pattern
+    const p = patternOf(this.def, e.phase, e.tier)
     if (forced) e.move = forced
     else if (p.type === 'sequence') e.move = p.moves[e.turn++ % p.moves.length]
     else {
@@ -309,9 +341,10 @@ export class Battle {
       let roll = rand(this.s.rng) * entries.reduce((n, [, w]) => n + w, 0)
       e.move = (entries.find(([, w]) => (roll -= w) < 0) ?? entries[0])[0]
     }
-    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd * PACE.cd * (PACE.party[this.s.fighters.length - 1] ?? 1) * twistCd(this.s.twists, this.s.time)
+    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd * PACE.cd * (PACE.party[this.s.fighters.length - 1] ?? 1) * twistCd(this.s.twists, this.s.time) * (e.frenzyUntil > this.s.time ? FEAT.frenzyCd : 1)
     e.total = e.timer = Math.max(cd, this.move.windup + 500)
     e.targets = null
+    e.breaks = 0
   }
 
   /** 這招實際的垃圾行數，單體與全體強度分開調 */
@@ -328,7 +361,30 @@ export class Battle {
     if (targets.length && absorb(this)) return this.notify({n: 'block', move: move.name})
     this.notify({n: 'attack', move: move.name, targets})
     for (const id of targets) this.affect(this.fighter(id)!, move)
+    this.empower(move)
     if (move.effects.some(fx => fx.type === 'aggroReset')) resetAggro(s.aggro)
+  }
+
+  /** 對自己的效果，不必命中任何人 */
+  private empower(move: MoveDef) {
+    const {time, enemy: e} = this.s
+    for (const fx of move.effects) {
+      if (fx.type === 'ward') (e.ward = this.linesFor(fx.lines)), (e.wardUntil = time + FEAT.wardMs)
+      else if (fx.type === 'thorns') e.thornsUntil = time + fx.ms
+      else if (fx.type === 'frenzy') e.frenzyUntil = time + fx.ms
+      else if (fx.type === 'mend') this.heal(fx.ratio)
+    }
+  }
+
+  /** 消行與引爆會削結界、打斷蓄力；反刺期間只消 1 行會被扎 */
+  private counter(f: Fighter, r: LockResult, gone: number) {
+    const e = this.s.enemy
+    if (this.warded && (e.ward = Math.max(0, e.ward - gone)) === 0) this.notify({n: 'shatter'})
+    if (e.breaks > 0 && (e.breaks = Math.max(0, e.breaks - gone)) === 0) {
+      this.notify({n: 'broke', move: this.move.name})
+      this.nextMove()
+    }
+    if (e.thornsUntil > this.s.time && r.lines === 1 && !r.bombs && r.tspin === 'none') this.litter(f, 1)
   }
 
   private affect(f: Fighter, move: MoveDef) {
@@ -435,7 +491,9 @@ export class Battle {
     const st = f.stats
     const gone = r.lines + r.bombs
     const base = strike(f.chain, r)
-    const hit = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone))
+    // 先削結界再算傷害，打破的那一下就是全額
+    if (gone) this.counter(f, r, gone)
+    const hit = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone) * (this.warded ? FEAT.wardPower : 1))
     const amount = hit + (r.perfect ? Math.round(this.s.enemy.maxHp * DAMAGE.perfect) : 0)
     st.pieces++
     st.lines += r.lines + r.bombs

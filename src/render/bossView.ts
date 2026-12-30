@@ -15,7 +15,13 @@ export class BossView {
   private layers: Partial<Record<(typeof LAYERS)[number], Phaser.GameObjects.Image>> = {}
   private aura: Phaser.GameObjects.Image
   private last = 0
+  /** 結界的光罩、反刺的尖環 */
+  private shell: Phaser.GameObjects.Ellipse
+  private spikes: Phaser.GameObjects.Star
   private dead = false
+  private wild = false
+  /** 階段帶來的紅光強度，狂亂結束後要還原 */
+  private rage = 0
 
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number, id: string) {
     const def = BOSS_ART[id] ?? BOSS_ART.skeleton
@@ -34,6 +40,11 @@ export class BossView {
       this.layers[k] = im
       this.art.add(im)
     }
+    this.spikes = scene.add.star(0, 20, 32, 285, 312).setStrokeStyle(4, 0x7ddc6a, 0.75).setVisible(false)
+    this.shell = scene.add.ellipse(0, 20, 580, 690, 0x58b8ff, 0.16).setStrokeStyle(5, 0xa8e4ff, 0.9).setVisible(false)
+    this.root.add([this.spikes, this.shell])
+    scene.tweens.add({targets: this.shell, alpha: 0.55, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'})
+    scene.tweens.add({targets: this.spikes, angle: 360, duration: 24_000, repeat: -1})
     this.layers.glow?.setBlendMode(Phaser.BlendModes.ADD)
     const idle = (o: object | undefined, props: object, duration: number) =>
       o && scene.tweens.add({targets: o, ...props, duration, yoyo: true, repeat: -1, ease: 'Sine.easeInOut'})
@@ -57,6 +68,16 @@ export class BossView {
     this.scene.tweens.add({targets: this.root, angle: -4, duration: 130, yoyo: true})
   }
 
+  /** 身上正在作用的進階招式 */
+  empower({ward, thorns, frenzy}: {ward: boolean; thorns: boolean; frenzy: boolean}) {
+    this.shell.setVisible(ward && !this.dead)
+    this.spikes.setVisible(thorns && !this.dead)
+    this.aura.setTint(frenzy ? 0xffc040 : 0xffffff)
+    if (frenzy && this.aura.alpha < 0.8) this.aura.setAlpha(0.8)
+    else if (!frenzy && this.wild) this.aura.setAlpha(this.rage)
+    this.wild = frenzy
+  }
+
   hurt(amount: number) {
     const s = this.scene
     // 小傷害太密集時只跳數字
@@ -73,7 +94,8 @@ export class BossView {
   }
 
   enrage(level: number) {
-    this.scene.tweens.add({targets: this.aura, alpha: Math.min(1, level * 0.6), duration: 500})
+    this.rage = Math.min(1, level * 0.6)
+    this.scene.tweens.add({targets: this.aura, alpha: this.rage, duration: 500})
     if (settings.shake) this.scene.cameras.main.shake(350, 0.004 * settings.shake)
   }
 
@@ -84,7 +106,7 @@ export class BossView {
   }
 
   destroy() {
-    this.scene.tweens.killTweensOf([this.root, this.art, this.aura, ...Object.values(this.layers)])
+    this.scene.tweens.killTweensOf([this.root, this.art, this.aura, this.shell, this.spikes, ...Object.values(this.layers)])
     this.root.destroy()
   }
 }

@@ -12,7 +12,11 @@ export const count: BossDef = {
   moves: {
     drain: {name: '汲血', target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 2}, {type: 'drain', ratio: 0.013}], windup: 3000},
     glass: {name: '碎鏡', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 2}], windup: 2200},
-    feast: {name: '血宴', target: {type: 'all'}, effects: [{type: 'garbage', rows: 1}, {type: 'drain', ratio: 0.004}], windup: 3000}
+    feast: {name: '血宴', target: {type: 'all'}, effects: [{type: 'garbage', rows: 1}, {type: 'drain', ratio: 0.004}], windup: 3000},
+    // 進階招式
+    mirror: {name: '鏡像', tier: 1, target: {type: 'self'}, effects: [{type: 'thorns', ms: 9000}], windup: 2500, cd: 0.6},
+    toast: {name: '敬自己一杯', tier: 2, target: {type: 'self'}, effects: [{type: 'mend', ratio: 0.06}], windup: 9000, cd: 1.2, breakable: 3},
+    mist: {name: '化為蝠霧', tier: 3, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['glass', 'drain']}},
