@@ -1,0 +1,52 @@
+import {DIFFICULTIES, TOWER, type Difficulty} from '../config/balance'
+import {Battle, createBattle} from '../core/battle'
+import {describeMove} from '../core/describe'
+import {specOf, type Choice} from '../core/modes'
+import {bossOf, LORDS} from '../data/bosses'
+import {STAGES} from '../data/stages'
+import type {Room} from '../game/room'
+import {h} from './dom'
+import {bossPortrait} from './portrait'
+
+const MODES = {stage: '關卡', challenge: 'BOSS 挑戰', tower: '無限爬塔'} as const
+
+/** 大廳的玩法選擇：左邊選項、右邊對手介紹。非房主只能看。 */
+export function questPicker(room: Room) {
+  const {choice: c, progress} = room.state
+  const locked = !room.isHost
+  const pick = (choice: Choice) => room.act({a: 'select', choice})
+  const first: Record<Choice['mode'], Choice> = {
+    stage: {mode: 'stage', stage: progress.stage},
+    challenge: {mode: 'challenge', boss: LORDS[0].id, difficulty: 'normal'},
+    tower: {mode: 'tower'}
+  }
+  const tabs = h('div', {className: 'bar'}, ...(Object.keys(MODES) as Choice['mode'][]).map(m =>
+    h('button', {className: c.mode === m ? 'on' : '', textContent: MODES[m], disabled: locked, onclick: () => c.mode !== m && pick(first[m])})))
+  const options =
+    c.mode === 'stage' ? h('div', {className: 'grid'}, ...STAGES.map((st, i) =>
+        h('button', {className: c.stage === i ? 'on' : '', disabled: locked || i > progress.stage, onclick: () => pick({mode: 'stage', stage: i})},
+          h('small', {textContent: `第 ${i + 1} 關`}), i > progress.stage ? '？？？' : st.name)))
+    : c.mode === 'challenge' ? h('div', {},
+        h('div', {className: 'grid'}, ...LORDS.map(b =>
+          h('button', {className: c.boss === b.id ? 'on' : '', disabled: locked, textContent: b.name, onclick: () => pick({...c, boss: b.id})}))),
+        h('div', {className: 'bar gap'}, ...(Object.keys(DIFFICULTIES) as Difficulty[]).map(d =>
+          h('button', {className: c.difficulty === d ? 'on' : '', disabled: locked, textContent: DIFFICULTIES[d].name, onclick: () => pick({...c, difficulty: d})}))))
+    : h('div', {className: 'note'},
+        h('p', {textContent: `一層一層往上打，敵人越來越硬、出手越來越快，每 ${TOWER.bossEvery} 層遇到一隻 BOSS。`}),
+        h('p', {textContent: '整趟算一局，技能只能用一次。樓層之間可以休息，倒地或陣亡的隊友下一層都會回來。'}),
+        h('p', {textContent: `最高紀錄：第 ${progress.floor} 層`}))
+  return h('section', {className: 'quest'}, h('div', {}, tabs, options), bossCard(c, room.state.members.length))
+}
+
+function bossCard(c: Choice, party: number) {
+  if (c.mode === 'tower') return h('aside', {}, bossPortrait('king', 230), h('p', {textContent: '塔頂的人說歡迎光臨，但沒有人回來轉達。'}))
+  const spec = specOf(c, 1, 0)
+  const def = bossOf(spec.boss)
+  const b = new Battle(createBattle('info', 1, spec, Array.from({length: party}, (_, id) => ({id, name: ''}))))
+  return h('aside', {},
+    bossPortrait(def.id, 230),
+    h('h3', {textContent: `${def.name}　HP ${b.s.enemy.maxHp.toLocaleString()}`}),
+    h('p', {textContent: def.intro}),
+    h('ul', {}, ...Object.values(def.moves).map(m =>
+      h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : ''}, h('b', {textContent: m.name}), describeMove(b, m)))))
+}

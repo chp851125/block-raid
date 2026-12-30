@@ -1,9 +1,11 @@
 import {MAX_PLAYERS} from '../config/app'
-import {BOSSES} from '../data/bosses'
+import {placeOf} from '../core/modes'
+import {STAGES} from '../data/stages'
 import type {Room} from '../game/room'
 import {NAME_MAX} from '../net/nickname'
 import {cleanRoomId, PASSWORD_MAX, PASSWORD_MIN, ROOM_LENGTH} from '../net/roomCode'
 import {h, modal} from './dom'
+import {questPicker} from './questPicker'
 
 export interface Menu {
   solo(name: string): void
@@ -73,10 +75,7 @@ export function lobbyScreen(room: Room, leave: () => void) {
       h('h3', {textContent: `隊伍 ${s.members.length} / ${room.solo ? 1 : MAX_PLAYERS}`}),
       h('ul', {className: 'members'}, ...s.members.map(m =>
         h('li', {}, h('b', {textContent: m.name}), m.id === hostId && !room.solo && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
-    h('section', {},
-      h('h3', {textContent: '討伐對象'}),
-      h('div', {className: 'bar'}, ...BOSSES.map(b =>
-        h('button', {className: s.select.boss === b.id ? 'on' : '', textContent: b.name, disabled: !room.isHost, onclick: () => room.act({a: 'select', spec: {boss: b.id}})})))),
+    questPicker(room),
     h('footer', {}, room.isHost
       ? h('button', {className: 'primary', textContent: '開戰', onclick: () => room.act({a: 'start'})})
       : h('p', {textContent: '等待房主開戰…'})))
@@ -85,9 +84,18 @@ export function lobbyScreen(room: Room, leave: () => void) {
 export function resultScreen(room: Room) {
   const b = room.client.state!
   return h('main', {className: 'panel lobby'},
-    h('h2', {textContent: b.result === 'won' ? '討伐成功' : '遠征失敗'}),
+    h('h2', {textContent: `${placeOf(room.state.choice, room.state.run.floor)}　${b.result === 'won' ? '討伐成功' : '遠征失敗'}`}),
     h('ul', {className: 'members'}, ...b.fighters.map(f => h('li', {}, h('b', {textContent: f.name}), `傷害 ${f.stats.damage.toLocaleString()}`))),
     h('footer', {}, room.isHost
-      ? h('button', {className: 'primary', textContent: '回到大廳', onclick: () => room.act({a: 'lobby'})})
+      ? h('div', {className: 'bar'},
+          h('button', {textContent: '回到大廳', onclick: () => room.act({a: 'lobby'})}),
+          h('button', {className: 'primary', textContent: nextLabel(room), onclick: () => room.act({a: 'next'})}))
       : h('p', {textContent: '等待房主…'})))
+}
+
+function nextLabel(room: Room) {
+  const {choice: c, run} = room.state
+  const won = room.client.state!.result === 'won'
+  if (c.mode === 'tower') return won ? `前往第 ${run.floor + 1} 層` : '從第 1 層再來'
+  return won && c.mode === 'stage' && c.stage < STAGES.length - 1 ? '下一關' : '再打一次'
 }

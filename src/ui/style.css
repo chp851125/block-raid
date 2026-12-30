@@ -49,3 +49,17 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .lobby footer {display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px}
 .lobby footer .primary {font-size: 20px; padding: 10px 46px}
 .toast {position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #2a1420; border: 1px solid #e8a06a; border-radius: 4px; padding: 10px 22px; z-index: 20}
+.quest {display: grid; grid-template-columns: 1fr 340px; gap: 22px; margin-top: 8px}
+.quest aside {text-align: center; border-left: 1px solid rgba(163, 130, 78, .4); padding-left: 20px; font-size: 14px; color: var(--sub)}
+.quest aside h3 {margin: 4px 0}
+.quest aside ul {list-style: none; margin: 8px 0 0; padding: 0; text-align: left}
+.quest aside li b {color: var(--text); margin-right: 8px}
+.quest aside li.deadly {color: #ff8a7a}
+.portrait {height: 210px; width: auto; filter: drop-shadow(0 6px 14px #000)}
+.grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 12px}
+.grid button {padding: 8px 6px; min-height: 56px}
+.grid small {display: block; font-size: 12px; color: var(--sub)}
+.grid .on small {color: var(--text)}
+.gap, .note {margin-top: 14px}
+.note {display: grid; gap: 10px}
+@media (max-width: 860px) {.quest {grid-template-columns: 1fr} .quest aside {border: 0; padding: 0}}
