@@ -121,10 +121,11 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
     h('header', {},
       h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
       h('div', {className: 'bar'}, code && copy, s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
-    h('section', {},
-      h('h3', {textContent: `隊伍 ${s.members.length} / ${room.solo ? 1 : MAX_PLAYERS}`}),
+    // 單人的隊伍只有自己，下面的角色列就看得到
+    !room.solo && h('section', {},
+      h('h3', {textContent: `隊伍 ${s.members.length} / ${MAX_PLAYERS}`}),
       h('ul', {className: 'members'}, ...s.members.map(m =>
-        h('li', {}, heroPortrait(m.char, m.purse.look.skins[m.char], 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && !room.solo && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
+        h('li', {}, heroPortrait(m.char, m.purse.look.skins[m.char], 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
     heroPicker(room),
     questPicker(room, on.practice),
     h('footer', {}, shopButton(room, on.shop), room.isHost

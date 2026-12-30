@@ -46,11 +46,23 @@ export function confirmBox(title: string, lines: string[], yes: string, onYes: (
   return close
 }
 
-/** 重畫前後保留 .scroll 區塊的捲動位置 */
+/** 可捲動的區塊；key 說明裡面是什麼，內容換了就不沿用捲動位置 */
+export function scroller<T extends HTMLElement>(el: T, key: string): T {
+  el.classList.add('scroll')
+  el.dataset.key = key
+  return el
+}
+
+/** 重畫前後保留捲動位置；第一次出現的區塊捲到選取的項目 */
 export function keepScroll(root: Element, redraw: () => void) {
-  const at = [...root.querySelectorAll('.scroll')].map(e => e.scrollTop)
+  const areas = () => [...root.querySelectorAll<HTMLElement>('.scroll')]
+  const at = new Map(areas().map(e => [e.dataset.key, e.scrollTop]))
   redraw()
-  root.querySelectorAll('.scroll').forEach((e, i) => (e.scrollTop = at[i] ?? 0))
+  for (const e of areas()) {
+    const top = at.get(e.dataset.key)
+    if (top === undefined) e.querySelector('.on')?.scrollIntoView({block: 'nearest'})
+    else e.scrollTop = top
+  }
 }
 
 export const modalOpen = () => document.querySelector('.modal') !== null
