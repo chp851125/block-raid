@@ -1,5 +1,7 @@
 import {limb, shape, INK} from '../bosses/parts'
+import {finished} from '../finish'
 import {box, glow, line, linear, mirror, oval, poly, ring, type Ctx} from '../paint'
+import {knight} from './knight'
 
 export const HERO_W = 260
 export const HERO_H = 300
@@ -14,7 +16,6 @@ export interface Palette {
 }
 
 const SKIN = '#e2b894'
-const metal = (c: Ctx, p: Palette) => linear(c, 60, 80, 200, 280, '#d4d0de', p.main, p.dark)
 
 function torso(c: Ctx, p: Palette, w = 74) {
   shape(c, linear(c, 0, 160, 0, 300, p.main, p.dark), 4, [X - 30, 166], [X - w, 172, X - w - 8, 230], [X - w - 4, 306], [X + w + 4, 306], [X + w + 8, 230], [X + w, 172, X + 30, 166])
@@ -62,18 +63,7 @@ export const HERO_ART: Record<string, (c: Ctx, p: Palette) => void> = {
     })
     line(c, p.trim, 6, [X + 6, 96], [X + 30, 136])
   },
-  knight(c, p) {
-    torso(c, p, 84)
-    mirror(c, X, () => shape(c, metal(c, p), 4, [40, 176], [66, 146, 104, 166], [112, 206, 96, 226], [70, 206, 42, 212]))
-    shape(c, metal(c, p), 4, [X - 42, 92], [X - 40, 48, X, 44], [X + 40, 48, X + 42, 92], [X + 40, 166], [X, 186], [X - 40, 166])
-    poly(c, INK, [X - 34, 104], [X, 112, X + 34, 104], [X + 34, 118], [X, 126, X - 34, 118])
-    line(c, p.trim, 6, [X, 46], [X, 184])
-    shape(c, p.trim, 4, [X - 4, 46], [X - 10, 4, X + 50, 12], [X + 30, 24, X + 12, 48])
-    eyes(c, '#bfe8ff', 111)
-    // 塔盾
-    shape(c, metal(c, p), 5, [14, 132], [70, 112, 128, 132], [128, 250], [70, 316, 14, 250])
-    shape(c, p.trim, 4, [71, 150], [86, 190], [116, 196], [86, 210], [71, 268], [56, 210], [26, 196], [56, 190])
-  },
+  knight,
   cleric(c, p) {
     torso(c, p)
     shape(c, p.trim, 3, [X - 14, 176], [X + 14, 176], [X + 18, 304], [X - 18, 304])
@@ -190,4 +180,13 @@ export function drawHero(c: Ctx, id: string, skin = 0) {
   const p = PALETTES[id] ?? PALETTES.sweeper
   const at = HERO_ART[id] ? id : 'sweeper'
   HERO_ART[at](c, p[skin] ?? p[0])
+}
+
+const sheets = new Map<string, HTMLCanvasElement>()
+/** 畫好並打過光的角色圖，兩倍大小；每套配色只畫一次 */
+export function heroSheet(id: string, skin = 0) {
+  const key = `${id}:${skin}`
+  let cv = sheets.get(key)
+  if (!cv) sheets.set(key, (cv = finished(HERO_W, HERO_H, 2, c => drawHero(c, id, skin))))
+  return cv
 }
