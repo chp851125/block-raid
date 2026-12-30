@@ -24,8 +24,8 @@ export function questPicker(room: Room) {
     h('button', {className: c.mode === m ? 'on' : '', textContent: MODES[m], disabled: locked, onclick: () => c.mode !== m && pick(first[m])})))
   const options =
     c.mode === 'stage' ? h('div', {className: 'grid'}, ...STAGES.map((st, i) =>
-        h('button', {className: c.stage === i ? 'on' : '', disabled: locked || i > progress.stage, onclick: () => pick({mode: 'stage', stage: i})},
-          h('small', {textContent: `第 ${i + 1} 關`}), i > progress.stage ? '？？？' : st.name)))
+        h('button', {className: c.stage === i ? 'on' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
+          h('small', {textContent: `第 ${i + 1} 關${bossOf(st.boss).kind === 'boss' ? '・BOSS' : ''}`}), st.name)))
     : c.mode === 'challenge' ? h('div', {},
         h('div', {className: 'grid'}, ...LORDS.map(b =>
           h('button', {className: c.boss === b.id ? 'on' : '', disabled: locked, textContent: b.name, onclick: () => pick({...c, boss: b.id})}))),
@@ -35,15 +35,16 @@ export function questPicker(room: Room) {
         h('p', {textContent: `一層一層往上打，敵人越來越硬、出手越來越快，每 ${TOWER.bossEvery} 層遇到一隻 BOSS。`}),
         h('p', {textContent: '整趟算一局，技能只能用一次。樓層之間可以休息，倒地或陣亡的隊友下一層都會回來。'}),
         h('p', {textContent: `最高紀錄：第 ${progress.floor} 層`}))
-  return h('section', {className: 'quest'}, h('div', {}, tabs, options), bossCard(c, room.state.members.length))
+  options.classList.add('scroll')
+  return h('section', {className: 'quest'}, h('div', {className: 'options'}, tabs, options), bossCard(c, room.state.members.length))
 }
 
 function bossCard(c: Choice, party: number) {
-  if (c.mode === 'tower') return h('aside', {}, bossPortrait('king', 230), h('p', {textContent: '塔頂的人說歡迎光臨，但沒有人回來轉達。'}))
+  if (c.mode === 'tower') return h('aside', {className: 'scroll'}, bossPortrait('king', 230), h('p', {textContent: '塔頂的人說歡迎光臨，但沒有人回來轉達。'}))
   const spec = specOf(c, 1, 0)
   const def = bossOf(spec.boss)
   const b = new Battle(createBattle('info', 1, spec, Array.from({length: party}, (_, id) => ({id, name: ''}))))
-  return h('aside', {},
+  return h('aside', {className: 'scroll'},
     bossPortrait(def.id, 230),
     h('h3', {textContent: `${def.name}　HP ${b.s.enemy.maxHp.toLocaleString()}`}),
     h('p', {textContent: def.intro}),

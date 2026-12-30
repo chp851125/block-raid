@@ -33,4 +33,24 @@ export function modal(title: string, body: Node, onClose?: () => void) {
   return close
 }
 
+/** 做了就收不回來的事先問一次；預設停在安全的選項 */
+export function confirmBox(title: string, lines: string[], yes: string, onYes: () => void) {
+  const stay = h('button', {textContent: '留下來', onclick: () => close()})
+  const close = modal(title, h('div', {className: 'form'},
+    ...lines.map(textContent => h('p', {textContent})),
+    h('div', {className: 'bar end'}, stay, h('button', {className: 'primary', textContent: yes, onclick: () => {
+      close()
+      onYes()
+    }}))))
+  stay.focus()
+  return close
+}
+
+/** 重畫前後保留 .scroll 區塊的捲動位置 */
+export function keepScroll(root: Element, redraw: () => void) {
+  const at = [...root.querySelectorAll('.scroll')].map(e => e.scrollTop)
+  redraw()
+  root.querySelectorAll('.scroll').forEach((e, i) => (e.scrollTop = at[i] ?? 0))
+}
+
 export const modalOpen = () => document.querySelector('.modal') !== null

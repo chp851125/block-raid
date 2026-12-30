@@ -63,6 +63,18 @@ export function waitScreen(cancel: () => void) {
   return h('main', {className: 'title'}, h('h2', {textContent: '正在尋找房間…'}), h('p', {textContent: '第一次連線可能要等十幾秒'}), h('nav', {}, h('button', {textContent: '取消', onclick: cancel})))
 }
 
+/** 離開前要讓人知道的後果 */
+export function leaveNotes(room: Room, recording: boolean): string[] {
+  const {phase, members, choice} = room.state
+  const notes: string[] = []
+  if (phase === 'battle') notes.push(choice.mode === 'tower' ? '這趟爬塔會直接結束，用掉的道具不會退回。' : '這場戰鬥會直接放棄，用掉的道具不會退回。')
+  if (room.solo) return [...notes, recording ? '進度已經存好，隨時可以回來。' : '紀錄沒有開啟，關掉網頁後進度就會消失。']
+  const heir = members.filter(m => m.id !== room.me).sort((a, b) => a.id - b.id)[0]
+  if (!heir) return [...notes, '房間裡只剩你，離開後房間就會關閉，這裡的進度、金幣和道具都會消失。']
+  if (room.isHost) notes.push(`你是房主。離開後由「${heir.name}」接手，其他人可以繼續。`)
+  return [...notes, phase === 'battle' ? '想回來要重新輸入房號和密碼，而且下一場才能參戰。' : '想回來要重新輸入房號和密碼。']
+}
+
 export interface LobbyActions {
   leave(): void
   shop(): void

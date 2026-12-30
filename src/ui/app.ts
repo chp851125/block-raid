@@ -10,9 +10,9 @@ import {cleanRoomId, createRoomId} from '../net/roomCode'
 import {CLOSE_TEXT} from '../net/session'
 import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
-import {h, modalOpen, ui} from './dom'
+import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
 import {resultScreen} from './resultScreen'
-import {lobbyScreen, titleScreen, waitScreen} from './screens'
+import {leaveNotes, lobbyScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {openShop, refreshShop} from './shopPanel'
@@ -54,6 +54,8 @@ export class App implements BattleModel {
     // 分頁在背景時畫面不會更新，改由 Worker 接手推進
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), true)
     startTicker(50, () => performance.now() - this.last > 100 && this.step())
+    // 關分頁或重新整理前也問一次（文字由瀏覽器決定）
+    addEventListener('beforeunload', e => this.room && (!this.room.solo || this.room.state.phase === 'battle') && e.preventDefault())
     addEventListener('pagehide', () => this.leaveRoom())
     // 別的分頁改了存檔：關閉紀錄要一起關，新進度也不能被這裡的舊資料蓋掉
     addEventListener('storage', e => {
@@ -150,6 +152,7 @@ export class App implements BattleModel {
     return {
       onChange: () => this.render(),
       onClosed: why => {
+        this.closeAsk()
         this.room = null
         this.render()
         if (CLOSE_TEXT[why]) this.toast(CLOSE_TEXT[why])
@@ -175,6 +178,13 @@ export class App implements BattleModel {
     this.render()
   }
 
+  private closeAsk = () => {}
+  private askLeave = () => {
+    const r = this.room
+    if (!r) return
+    this.closeAsk = confirmBox(r.solo ? '要離開遠征嗎？' : '要離開房間嗎？', leaveNotes(r, this.recording), '確定離開', this.leave)
+  }
+
   private shop = () => openShop(() => this.room)
 
   private render() {
@@ -192,7 +202,7 @@ export class App implements BattleModel {
     this.shown = sign
     this.place = r ? placeOf(r.state.choice, r.state.run.floor) : ''
     refreshShop()
-    this.shell.replaceChildren(
+    keepScroll(this.shell, () => this.shell.replaceChildren(
       ...(!r
         ? [titleScreen({
             solo: this.soloStart,
@@ -201,11 +211,11 @@ export class App implements BattleModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.leave, shop: this.shop, record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
-        : []))
+        : [])))
     this.corner.replaceChildren(...(phase === 'battle'
-      ? [h('button', {textContent: '離開', onclick: this.leave}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})]
+      ? [h('button', {textContent: '離開', onclick: this.askLeave}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})]
       : []))
   }
 }
