@@ -197,6 +197,14 @@ describe('存檔', () => {
   it('匯出碼可以匯入；壞掉或亂改的資料不會讓遊戲出錯', () => {
     expect(importCode(` ${exportCode(data())}\n`)).toEqual(data())
     for (const bad of ['', 'x', 'BR1-', 'BR1-@@@', 'BR1-' + btoa('[]'), 'BR1-' + btoa('null')]) expect(importCode(bad), bad).toBeNull()
+    // 舊存檔：沒動過的音量換成新預設，自己調過的留著；新存檔的 70% 是玩家選的，不能動
+    const old = (sfx: number, music: number, v?: number) => {
+      const {settings: s} = importCode('BR1-' + btoa(JSON.stringify({...data(), settings: {...defaultSettings(), sfx, music}, v})))!
+      return [s.sfx, s.music]
+    }
+    expect(old(0.7, 0.4)).toEqual([0.3, 0.3])
+    expect(old(0.5, 0)).toEqual([0.5, 0])
+    expect(old(0.7, 0.4, 2)).toEqual([0.7, 0.4])
     const odd = importCode('BR1-' + btoa(JSON.stringify({profile: {char: 'x', progress: {stage: 999, done: [2, 'x', 99, 2], floor: -1}}, settings: {handling: {das: 9e9}, keys: {left: 5}}})))!
     expect(odd.profile).toMatchObject({char: 'sweeper', progress: {stage: 65, done: [2], floor: 0}})
     expect(odd.settings.keys).toEqual(defaultSettings().keys)

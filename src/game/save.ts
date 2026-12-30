@@ -17,6 +17,8 @@ export const newProfile = (): Profile => ({char: CHARACTERS[0].id, purse: newPur
 
 export const SAVE_KEY = 'block-raid'
 const PREFIX = 'BR1-'
+/** 存檔版本。2：音量預設改成 30%，在那之前存的舊預設值要跟著換 */
+const VERSION = 2
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export interface SaveData {
@@ -30,9 +32,11 @@ const whole = (v: unknown, max: number) => Math.floor(clamp(v, 0, max, 0))
 /** 存檔可能被改過或壞掉，每一欄都檢查 */
 export function cleanSave(raw: unknown): SaveData | null {
   if (!raw || typeof raw !== 'object' || !('profile' in raw)) return null
-  const {profile: p, settings: s} = raw as {profile?: Partial<Profile>; settings?: Partial<Settings>}
+  const {profile: p, settings: s, v} = raw as {profile?: Partial<Profile>; settings?: Partial<Settings>; v?: number}
   const base = defaultSettings()
   const keys = {...base.keys}
+  /** 舊存檔裡沒動過的音量（等於當時的預設）換成新預設 */
+  const volume = (now: unknown, before: number, or: number) => (!v && now === before ? or : clamp(now, 0, 1, or))
   for (const a of Object.keys(KEY_LABELS) as KeyAction[]) {
     const k = s?.keys?.[a]
     if (Array.isArray(k) && k.every(x => typeof x === 'string')) keys[a] = k.slice(0, 3)
@@ -53,11 +57,13 @@ export function cleanSave(raw: unknown): SaveData | null {
       },
       shake: whole(s?.shake ?? 2, 2) as 0 | 1 | 2,
       flash: whole(s?.flash ?? 2, 2) as 0 | 1 | 2,
-      sfx: clamp(s?.sfx, 0, 1, base.sfx),
-      music: clamp(s?.music, 0, 1, base.music)
+      sfx: volume(s?.sfx, 0.7, base.sfx),
+      music: volume(s?.music, 0.4, base.music)
     }
   }
 }
+
+const pack = (d: SaveData) => JSON.stringify({...d, v: VERSION})
 
 export class SaveFile {
   constructor(private store: Store | null) {}
@@ -73,7 +79,7 @@ export class SaveFile {
   write(d: SaveData): boolean {
     try {
       if (!this.store) return false
-      this.store.setItem(SAVE_KEY, JSON.stringify(d))
+      this.store.setItem(SAVE_KEY, pack(d))
       return true
     } catch {
       return false
@@ -86,7 +92,7 @@ export class SaveFile {
   }
 }
 
-export const exportCode = (d: SaveData) => PREFIX + btoa(JSON.stringify(d))
+export const exportCode = (d: SaveData) => PREFIX + btoa(pack(d))
 export function importCode(code: string): SaveData | null {
   const text = code.replace(/\s/g, '')
   if (!text.startsWith(PREFIX)) return null
