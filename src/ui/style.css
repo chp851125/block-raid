@@ -110,8 +110,8 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .cards dd {margin: 0; font-weight: 700; line-height: 1.3}
 @media (max-height: 800px) {.lineup .hero {height: 90px} .title h1 {font-size: 76px}}
 /* 固定高：內容多寡只影響內部捲動，外框不跟著變 */
-.lobby:not(.result) {height: min(840px, calc(100vh - 40px)); grid-template-rows: auto auto auto minmax(200px, 1fr) auto}
-.quest {min-height: 0; grid-template-rows: minmax(0, 1fr)}
+.lobby:not(.result) {height: min(900px, calc(100vh - 40px)); display: flex; flex-direction: column; gap: 8px}
+.quest {flex: 1; min-height: 200px; grid-template-rows: minmax(0, 1fr)}
 .options {display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0}
 .scroll {overflow-y: auto; overscroll-behavior: contain; min-height: 0; scrollbar-gutter: stable; padding-right: 8px}
 .options .grid {align-content: start}
@@ -174,12 +174,54 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .practice .tools {gap: 6px}
 .practice .tools button {padding: 3px 9px; font-size: 13px}
 @media (max-height: 800px) {.practice {gap: 5px; font-size: 14px; line-height: 1.42; padding: 20px 24px} .practice h2 {font-size: 20px} .keys kbd {border-bottom-width: 2px; padding: 0 8px}}
-/* 章節頁籤與關卡規則 */
-.chapters {margin: 10px 0 6px}
-.chapters button {padding: 3px 12px; font-size: 15px; line-height: 1.35}
-.chapters small {display: block; font-size: 12px; color: var(--sub)}
-.chapters .on small {color: var(--text)}
-.chapters .done:not(.on) {--tone: #3d5c44, #263a2c, #141f18}
+/* 玩法頁籤：每種玩法一個顏色，選到的才亮 */
+.modes {display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; padding-bottom: 12px}
+.modes button {padding: 5px 8px; font-size: 18px; font-weight: 700; line-height: 1.35}
+.modes small {display: block; font-size: 12px; font-weight: 400; opacity: .8}
+.modes .stage {--tone: #66501f, #403113, #20180a; --lit: #f5c65a}
+.modes .challenge {--tone: #672735, #42151f, #210a10; --lit: #ff6a78}
+.modes .tower {--tone: #4b3784, #2e2056, #170f2c; --lit: #a98bff}
+.modes .study {--tone: #28536a, #193546, #0c1b25; --lit: #6cc6f0}
+.modes .stage.on {--tone: #d39c34, #94691f, #523610}
+.modes .challenge.on {--tone: #d24a5b, #952635, #53101b}
+.modes .tower.on {--tone: #8c69dc, #5b3ea5, #311f63}
+.modes .on {box-shadow: 0 0 16px -2px var(--lit)}
+.modes .on small {opacity: 1}
+.modes .on::after {content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--lit); border-bottom: 0}
+/* 章節目錄在左、該章關卡在右；長相和上面的玩法按鈕分開 */
+.journey {display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 14px; min-height: 0}
+.chapters, .stages {display: grid; align-content: start; grid-auto-rows: max-content; gap: 6px}
+.chapters button, .stages button {border: 1px solid rgba(163, 130, 78, .32); border-radius: 5px; background: #1b1422; box-shadow: none; text-align: left}
+.chapters button {padding: 5px 10px 8px; line-height: 1.35; overflow: hidden}
+.chapters small {display: flex; justify-content: space-between; font-size: 12px; color: var(--sub)}
+.chapters i {position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #7a5524, #d9a83c)}
+.chapters .done span {color: #7dff9e}
+.chapters .done i {background: #4caf6a}
+.chapters .on {border-color: #f5d684; background: linear-gradient(90deg, #5a431c, #2a1f1c); font-weight: 700}
+.chapters .on small {color: var(--text); font-weight: 400}
+.stages {grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 8px; padding-top: 6px}
+.stages .hint {grid-column: 1 / -1; margin-top: -6px}
+.stages button {display: flex; align-items: center; gap: 10px; padding: 7px 10px; min-height: 58px; line-height: 1.35}
+.stages b {min-width: 30px; text-align: center; font-size: 21px; color: var(--bright)}
+.stages small {display: block; font-size: 12px; color: var(--sub)}
+.stages .done {border-color: rgba(76, 175, 106, .6); background: #17221b}
+.stages .done b {color: #6fc985}
+.stages .on {border-color: #f5d684; background: linear-gradient(#5a431c, #33251a); box-shadow: 0 0 0 1px #f5d684}
+.stages .on b {color: #f5d684}
+.stages .on small {color: var(--text)}
+@media (max-width: 860px) {.options {min-height: 340px} .journey {grid-template-columns: 128px minmax(0, 1fr); gap: 8px} .modes {grid-auto-flow: row; grid-template-columns: 1fr 1fr}}
+/* 角色列：平常收成一列 */
+.hero-now {display: flex; align-items: center; gap: 14px; padding: 5px 12px; border: 1px solid rgba(163, 130, 78, .5); border-radius: 5px; background: #1b1422}
+.hero-now .hero {height: 54px}
+.hero-now small {display: block; color: var(--sub); font-size: 13px; line-height: 1.4}
+.hero-now .skill {flex: 1; margin: 0; padding-left: 14px; border-left: 1px solid rgba(163, 130, 78, .4)}
+.hero-now .fold {padding: 5px 14px; white-space: nowrap}
+.hero-pick .heroes {margin-top: 8px}
+.heroes button {align-content: start; line-height: 1.35}
+.heroes small {color: var(--sub); font-size: 12px}
+.heroes .on small {color: var(--text)}
+@media (max-width: 860px) {.hero-now {flex-wrap: wrap; gap: 8px} .hero-now .skill {flex: 1 0 100%; padding: 0; border: 0}}
+/* 關卡規則 */
 .quest aside .foes {margin-top: 6px; color: #ffb060}
 .quest aside .twists li {margin-bottom: 4px; padding: 4px 10px; border-left: 3px solid #ffb060; background: rgba(255, 176, 96, .1)}
 /* 成就 */

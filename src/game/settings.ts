@@ -50,8 +50,8 @@ export const defaultSettings = (): Settings => ({
   handling: {...DEFAULT_HANDLING},
   shake: 2,
   flash: 2,
-  sfx: 0.7,
-  music: 0.4
+  sfx: 0.3,
+  music: 0.3
 })
 
 export const settings: Settings = defaultSettings()
