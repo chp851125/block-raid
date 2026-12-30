@@ -4,7 +4,8 @@ export const FEEL = {
   lockMs: 500,
   /** 貼地後最多可重置鎖定延遲幾次 */
   lockResets: 15,
-  softFactor: 20,
+  /** 按住往下時每格間隔；要看得清楚、來得及轉，貼地後仍有完整鎖定延遲 */
+  softMs: 60,
   preview: 5,
   /** 一次落塊最多升上幾行垃圾 */
   riseMax: 8

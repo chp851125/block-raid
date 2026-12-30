@@ -74,7 +74,8 @@ export class Engine {
       this.shift(this.dir)
     } else if (a === 'soft') {
       this.held.soft = true
-      this.fallT = Infinity
+      // 按下立刻走一格，之後照軟降速度一格一格落
+      this.fallT = FEEL.softMs
     } else if (a === 'hard') this.hardDrop()
     else if (a === 'cw') this.rotate(1)
     else if (a === 'ccw') this.rotate(3)
@@ -126,7 +127,7 @@ export class Engine {
   }
 
   private fall(dt: number) {
-    const step = this.held.soft ? FEEL.gravityMs / FEEL.softFactor : FEEL.gravityMs
+    const step = this.held.soft ? FEEL.softMs : FEEL.gravityMs
     this.fallT = Math.min(this.fallT + dt, step * ROWS)
     while (this.active && this.fallT >= step && this.canMove(0, 1)) {
       this.fallT -= step

@@ -90,6 +90,20 @@ describe('操作', () => {
     e.press('hard')
     expect(e.grid[g.y + 1][g.x]).toBe(L)
   })
+  it('按住往下是一格一格落，不會瞬間到底；貼地後還來得及轉', () => {
+    const {e, locks} = make(T)
+    e.active!.y = HIDDEN
+    e.press('soft')
+    e.update(1)
+    expect(e.active!.y).toBe(HIDDEN + 1)
+    e.update(FEEL.softMs * 3)
+    expect(e.active!.y).toBe(HIDDEN + 4)
+    for (let i = 0; i < 40; i++) e.update(FEEL.softMs / 2)
+    expect(e.active!.y).toBe(e.ghost!.y)
+    expect(locks).toHaveLength(0)
+    e.press('cw')
+    expect(e.active!.rot).toBe(1)
+  })
   it('軟降比自然落下快', () => {
     const a = make(T).e
     const b = make(T).e

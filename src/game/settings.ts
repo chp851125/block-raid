@@ -6,8 +6,8 @@ export type KeyAction = Action | 'skill' | 'item1' | 'item2' | 'target'
 export const KEY_LABELS: Record<KeyAction, string> = {
   left: '左移',
   right: '右移',
-  soft: '軟降',
-  hard: '硬降',
+  soft: '加速往下',
+  hard: '直接到底',
   cw: '順時針旋轉',
   ccw: '逆時針旋轉',
   flip: '旋轉 180 度',
