@@ -139,3 +139,10 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .pause {text-align: center; display: grid; gap: 14px; width: 340px}
 .pause nav {display: grid; gap: 10px}
 #screen:has(.pause) {background: rgba(5, 3, 10, .6)}
+/* 介面不能選取反白；要輸入或複製的欄位除外 */
+body {-webkit-user-select: none; user-select: none}
+input, textarea {-webkit-user-select: text; user-select: text}
+/* 紀錄開關：綠燈是有在存，紅燈是沒存 */
+.record::before {content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 8px var(--lamp)}
+.record.yes {--tone: #3f8a54, #235c36, #12321d; --lamp: #7dff9e}
+.record.no {--tone: #7a3038, #4c1a22, #290d13; --lamp: #ff6a5c}
