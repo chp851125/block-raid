@@ -80,14 +80,14 @@ describe('HP 倍率', () => {
     expect(hpMultiplier(2, [1, 9])).toBe(9)
     expect(hpMultiplier(6, [1, 9])).toBe(9)
   })
-  it('人少時攻擊較慢，且不因人多而變快', () => {
+  it('人越多出手越快，但遠低於人數比例', () => {
     const cd = Array.from({length: 6}, (_, i) => {
       const {b} = fight(i + 1)
       b.nextMove()
       return b.s.enemy.total
     })
     expect(cd).toEqual([...cd].sort((a, b) => b - a))
-    expect(cd[5]).toBe(cd[3])
+    expect(cd[0] / cd[5]).toBeLessThan(2.5)
   })
   it('開戰依人數設定 HP', () => {
     for (let n = 1; n <= 6; n++) expect(fight(n).b.s.enemy.maxHp).toBe(Math.round(bossOf('skeleton').hp * PACE.hp * HP_MULT[n - 1]))

@@ -23,5 +23,5 @@ export const STAGES: Stage[] = [
   {name: '深窖', boss: 'alchemist'},
   {name: '無名塚', boss: 'gravedigger'},
   {name: '刑場', boss: 'executioner'},
-  {name: '枯王之座', boss: 'king'}
+  {name: '枯王之座', boss: 'king', mul: {rows: 1.15}}
 ]

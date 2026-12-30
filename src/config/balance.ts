@@ -4,8 +4,8 @@ export const DAMAGE = {
   tspin: [120, 500, 900, 1300],
   mini: [40, 200, 400, 500],
   /** 每炸掉一行，以及連鎖時每多一行的加成 */
-  bomb: 130,
-  bombChain: 60,
+  bomb: 90,
+  bombChain: 25,
   /** 每段 Combo 加成與上限 */
   combo: 40,
   comboMax: 20,
@@ -17,10 +17,12 @@ export const DAMAGE = {
 
 /** 整體節奏：乘在每隻 BOSS 的 HP 與攻擊 CD 上 */
 export const PACE = {
-  hp: 0.8,
-  cd: 2,
-  /** 人少時沒有隊友分攤攻擊，CD 再放慢；索引 0 是 1 人 */
-  party: [1.3, 1.15, 1.05, 1, 1, 1]
+  hp: 1.1,
+  cd: 0.85,
+  /** 每次攻擊的垃圾行倍率 */
+  rows: 1.8,
+  /** 人少時沒有隊友分攤攻擊，CD 放慢；人多時輸出高，CD 加快。索引 0 是 1 人 */
+  party: [1.3, 1.05, 0.85, 0.75, 0.68, 0.62]
 }
 
 /** 開戰倒數 */
@@ -38,11 +40,11 @@ export type Difficulty = keyof typeof DIFFICULTIES
 export const TOWER = {
   bossEvery: 5,
   hpBase: 0.75,
-  hpStep: 0.05,
-  cdStep: 0.012,
+  hpStep: 0.035,
+  cdStep: 0.008,
   cdMin: 0.5,
-  rowsStep: 0.03,
-  rowsMax: 2.2,
+  rowsStep: 0.014,
+  rowsMax: 1.6,
   coinStep: 0.03
 }
 
