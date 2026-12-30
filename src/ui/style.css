@@ -148,9 +148,29 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .record.no {--tone: #7a3038, #4c1a22, #290d13; --lamp: #ff6a5c}
 /* 練習：說明固定在右側，不蓋到盤面 */
 .study {--tone: #3b6a86, #22435a, #112433}
-.practice {position: fixed; right: 1.5vw; top: 50%; transform: translateY(-50%); width: min(480px, 30vw); display: grid; gap: 10px; padding: 18px 20px; max-height: calc(100vh - 24px)}
+.practice {position: fixed; right: 1.5vw; top: 50%; transform: translateY(-50%); width: min(480px, 30vw); display: grid; gap: 10px; padding: 24px 26px; max-height: calc(100vh - 24px)}
 .practice h2 {font-size: 24px; line-height: 1.3}
 .stats {display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0; text-align: center}
 .stats dt {color: var(--sub); font-size: 13px}
 .stats dd {margin: 0; font-size: 24px; font-weight: 700; line-height: 1.3}
 .tools button {padding: 5px 12px; font-size: 14px}
+.practice h3 {margin: 4px 0 -4px}
+.check {display: flex; gap: 8px; align-items: center; cursor: pointer}
+.check input {width: 18px; height: 18px; accent-color: var(--bright)}
+.three {grid-template-columns: repeat(3, 1fr)}
+.look-for {margin: 0; padding-left: 22px}
+.keys {list-style: none; margin: 0; padding: 0; display: grid; gap: 6px}
+.keys li {display: flex; align-items: center; gap: 12px; padding: 4px 10px; border: 1px solid transparent; border-radius: 5px; color: var(--sub)}
+.keys kbd {font: inherit; font-weight: 700; min-width: 64px; text-align: center; padding: 1px 10px; border-radius: 5px; border: 1px solid var(--gold); border-bottom-width: 3px; background: #120d18}
+.keys .now {color: var(--text); font-weight: 700; border-color: #f5d684; background: rgba(217, 168, 60, .18)}
+.keys .now kbd {background: linear-gradient(#f5d684, #b98f4c); color: #1c141e}
+.say {padding: 6px 12px; border-left: 3px solid #e8a06a; background: rgba(232, 160, 106, .12)}
+.good {font-size: 24px; font-weight: 700; color: #f5d684}
+.study-menu {width: min(620px, 84vw); gap: 8px}
+.study-menu .grid {margin-top: 2px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr))}
+.practice {gap: 8px; font-size: 15px; line-height: 1.5}
+.keys {gap: 3px}
+.keys li {padding: 2px 8px}
+.practice .tools {gap: 6px}
+.practice .tools button {padding: 3px 9px; font-size: 13px}
+@media (max-height: 800px) {.practice {gap: 5px; font-size: 14px; line-height: 1.42; padding: 20px 24px} .practice h2 {font-size: 20px} .keys kbd {border-bottom-width: 2px; padding: 0 8px}}

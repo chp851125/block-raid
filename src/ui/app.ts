@@ -1,5 +1,6 @@
 import {sound} from '../audio/sound'
 import type {Action} from '../core/engine'
+import {LessonRun, SlotDrill} from '../core/course'
 import {placeOf} from '../core/modes'
 import {freeOptions, FreePractice, type Training} from '../core/practice'
 import {newSeed} from '../core/rng'
@@ -14,7 +15,7 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import type {PracticeModel} from '../render/practiceScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
-import {freePanel, practiceMenu, type PracticePanel} from './practicePanel'
+import {drillPanel, freePanel, lessonPanel, openPractice, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
 import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
@@ -39,6 +40,8 @@ export class App implements BattleModel, PracticeModel {
   training: Training | null = null
   private panel: PracticePanel | null = null
   private free = freeOptions()
+  /** 做完的 T 轉課，只記在這次開啟的網頁 */
+  private learned = new Set<number>()
   place = ''
   private name = ''
   private last = performance.now()
@@ -167,18 +170,32 @@ export class App implements BattleModel, PracticeModel {
     return this.room?.state.members.find(m => m.id === this.room!.me)?.purse.look ?? null
   }
 
-  private practiceOn = {
+  private practiceOn: CourseActions = {
     settings: () => void openSettings(this.save),
     leave: () => {
       this.training = this.panel = null
       this.render()
+    },
+    menu: () => this.practice(),
+    finished: i => void this.learned.add(i),
+    lesson: (i, hints) => {
+      const t = new LessonRun(i)
+      t.hints = hints
+      this.train(t, lessonPanel(t, this.practiceOn))
+    },
+    drill: live => {
+      const t = new SlotDrill(newSeed(), live)
+      this.train(t, drillPanel(t, this.practiceOn))
     }
   }
 
-  private practiceFree = () => {
-    const t = new FreePractice(newSeed(), this.free)
-    this.train(t, freePanel(t, this.practiceOn))
-  }
+  private practice = () => openPractice(this.learned, {
+    ...this.practiceOn,
+    free: () => {
+      const t = new FreePractice(newSeed(), this.free)
+      this.train(t, freePanel(t, this.practiceOn))
+    }
+  })
 
   private train(t: Training, panel: PracticePanel) {
     this.training = t
@@ -291,7 +308,7 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practiceFree, record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))

@@ -2,7 +2,8 @@ import Phaser from 'phaser'
 import {sound} from '../audio/sound'
 import {FEEL} from '../config/feel'
 import {HIDDEN} from '../core/board'
-import type {Cells, Training} from '../core/practice'
+import type {Cells} from '../core/path'
+import type {Training} from '../core/practice'
 import type {Look} from '../core/shop'
 import {keyHint} from '../game/settings'
 import {BoardView} from './boardView'
@@ -74,13 +75,13 @@ export class PracticeScene extends Phaser.Scene {
   private outline(cells: Cells) {
     const has = (x: number, y: number) => cells.some(c => c[0] === x && c[1] === y)
     const g = this.marks
-    const pulse = 0.7 + 0.3 * Math.sin(this.time.now / 260)
+    const pulse = 0.85 + 0.15 * Math.sin(this.time.now / 260)
     for (const [cx, cy] of cells) {
       if (cy < HIDDEN) continue
       const x = this.board.x + cx * CELL
       const y = this.board.y + (cy - HIDDEN) * CELL
       g.fillStyle(0xf5d684, 0.14 * pulse).fillRect(x, y, CELL, CELL)
-      g.lineStyle(3, 0xf5d684, pulse)
+      g.lineStyle(4, 0xffe08a, pulse)
       if (!has(cx, cy - 1)) g.lineBetween(x, y, x + CELL, y)
       if (!has(cx, cy + 1)) g.lineBetween(x, y + CELL, x + CELL, y + CELL)
       if (!has(cx - 1, cy)) g.lineBetween(x, y, x, y + CELL)
