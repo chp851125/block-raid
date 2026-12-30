@@ -1,0 +1,291 @@
+import {COUNTDOWN_MS, DIFFICULTIES, type Difficulty} from '../config/balance'
+import {bossOf} from '../data/bosses'
+import type {BossDef, MoveDef, PhaseDef} from '../data/types'
+import {cleanLock, newChain, strike, type Chain} from './damage'
+import type {LockResult} from './engine'
+import {rollGarbage, type GarbageRow} from './garbage'
+import {rand, type RngState} from './rng'
+import {pickTargets} from './targeting'
+
+/** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
+export type Command = {id: number} & CommandBody
+export type CommandBody = {k: 'garbage'; rows: GarbageRow[]}
+
+/** 玩家回報給房主的事件；seq 連號，房主依此去除重複。 */
+export type PlayerEvent = {seq: number; ack: number} & EventBody
+export type EventBody = ({e: 'lock'} & LockResult) | {e: 'topout'}
+
+/** 給畫面與音效的戰況，保留最近幾筆 */
+export type Notice = {id: number} & NoticeBody
+export type NoticeBody =
+  | {n: 'damage'; who: number; amount: number; r: LockResult; combo: number; streak: number}
+  | {n: 'attack'; move: string; targets: number[]}
+  | {n: 'phase'; name: string}
+  | {n: 'down'; who: number}
+
+export interface Stats {
+  damage: number
+  lines: number
+  bombs: number
+  quads: number
+  tspins: number
+  maxCombo: number
+  maxStreak: number
+  pieces: number
+  downs: number
+  garbage: number
+}
+export const newStats = (): Stats => ({damage: 0, lines: 0, bombs: 0, quads: 0, tspins: 0, maxCombo: 0, maxStreak: 0, pieces: 0, downs: 0, garbage: 0})
+
+export interface Fighter {
+  id: number
+  name: string
+  status: 'alive' | 'down' | 'dead'
+  chain: Chain
+  /** 已處理到第幾號事件 */
+  seq: number
+  cmdId: number
+  outbox: Command[]
+  blindUntil: number
+  lockUntil: number
+  stats: Stats
+}
+
+export interface Enemy {
+  boss: string
+  difficulty: Difficulty
+  /** 關卡或樓層的額外倍率 */
+  mul: {hp: number; cd: number; rows: number}
+  hp: number
+  maxHp: number
+  phase: number
+  turn: number
+  move: string
+  /** 距離下次出手 */
+  timer: number
+  total: number
+  /** 進入預警後才鎖定 */
+  targets: number[] | null
+}
+
+/** 整場戰鬥的純資料；房主持續廣播，任何人都能接手。 */
+export interface BattleState {
+  id: string
+  seed: number
+  time: number
+  result: 'none' | 'won' | 'lost'
+  enemy: Enemy
+  fighters: Fighter[]
+  rng: RngState
+  notices: Notice[]
+  noticeId: number
+}
+
+export interface EnemySpec {
+  boss: string
+  difficulty?: Difficulty
+  mul?: Partial<Enemy['mul']>
+}
+export interface Entrant {
+  id: number
+  name: string
+}
+
+const NOTICE_KEEP = 24
+
+export function createBattle(id: string, seed: number, spec: EnemySpec, entrants: Entrant[]): BattleState {
+  const difficulty = spec.difficulty ?? 'normal'
+  const mul = {hp: 1, cd: 1, rows: 1, ...spec.mul}
+  const s: BattleState = {
+    id,
+    seed,
+    time: -COUNTDOWN_MS,
+    result: 'none',
+    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null},
+    fighters: entrants.map(e => ({
+      ...e,
+      status: 'alive',
+      chain: newChain(),
+      seq: 0,
+      cmdId: 0,
+      outbox: [],
+      blindUntil: 0,
+      lockUntil: 0,
+      stats: newStats()
+    })),
+    rng: {s: seed},
+    notices: [],
+    noticeId: 0
+  }
+  s.enemy.hp = s.enemy.maxHp = Math.round(bossOf(spec.boss).hp * DIFFICULTIES[difficulty].hp * mul.hp)
+  new Battle(s).nextMove()
+  return s
+}
+
+/** 戰鬥規則。只由目前的房主執行，所有狀態都在 s 裡。 */
+export class Battle {
+  readonly def: BossDef
+
+  constructor(readonly s: BattleState) {
+    this.def = bossOf(s.enemy.boss)
+  }
+
+  get phase(): PhaseDef {
+    return this.def.phases[this.s.enemy.phase]
+  }
+  get move(): MoveDef {
+    return this.def.moves[this.s.enemy.move]
+  }
+  fighter(id: number) {
+    return this.s.fighters.find(f => f.id === id)
+  }
+
+  notify(n: NoticeBody) {
+    this.s.notices.push({id: ++this.s.noticeId, ...n})
+    if (this.s.notices.length > NOTICE_KEEP) this.s.notices.shift()
+  }
+
+  command(f: Fighter, c: CommandBody) {
+    f.outbox.push({id: ++f.cmdId, ...c})
+  }
+
+  /** 可以被攻擊選中的人 */
+  eligible() {
+    return this.s.fighters.filter(f => f.status === 'alive').map(f => f.id)
+  }
+
+  tick(dt: number) {
+    const s = this.s
+    if (s.result !== 'none') return
+    const before = s.time
+    s.time += dt
+    if (s.time <= 0) return
+    this.advance(before < 0 ? s.time : dt)
+    this.judge()
+  }
+
+  private advance(dt: number) {
+    const e = this.s.enemy
+    e.timer -= dt
+    if (!e.targets && e.timer <= this.move.windup) this.aim()
+    if (e.timer <= 0) {
+      this.hit()
+      this.nextMove()
+    }
+  }
+
+  private aim() {
+    const e = this.s.enemy
+    e.targets = pickTargets(this.move.target, this.eligible(), this.s.fighters.length, this.s.rng)
+  }
+
+  /** 依目前階段選下一招並重設 CD */
+  nextMove(forced?: string) {
+    const e = this.s.enemy
+    const p = this.phase.pattern
+    if (forced) e.move = forced
+    else if (p.type === 'sequence') e.move = p.moves[e.turn++ % p.moves.length]
+    else {
+      const entries = Object.entries(p.weights)
+      let roll = rand(this.s.rng) * entries.reduce((n, [, w]) => n + w, 0)
+      e.move = (entries.find(([, w]) => (roll -= w) < 0) ?? entries[0])[0]
+    }
+    const cd = this.def.cd * (this.phase.cd ?? 1) * (this.move.cd ?? 1) * DIFFICULTIES[e.difficulty].cd * e.mul.cd
+    e.total = e.timer = Math.max(cd, this.move.windup + 500)
+    e.targets = null
+  }
+
+  /** 這招實際的垃圾行數，單體與全體強度分開調 */
+  rowsOf(rows: number, move = this.move) {
+    const e = this.s.enemy
+    const power = this.def.power?.[move.target.type === 'all' ? 'all' : 'single'] ?? 1
+    return Math.max(1, Math.round(rows * power * (this.phase.power ?? 1) * DIFFICULTIES[e.difficulty].rows * e.mul.rows))
+  }
+
+  private hit() {
+    const {s, move} = this
+    const ok = new Set(this.eligible())
+    const targets = (s.enemy.targets ?? []).filter(id => ok.has(id))
+    this.notify({n: 'attack', move: move.name, targets})
+    for (const id of targets) this.affect(this.fighter(id)!, move)
+  }
+
+  private affect(f: Fighter, move: MoveDef) {
+    const {s} = this
+    for (const fx of move.effects) {
+      if (fx.type === 'garbage') {
+        const n = this.rowsOf(fx.rows, move)
+        // 行數被倍率放大時，炸彈行按比例增加
+        const bombs = fx.bombs ? Math.max(1, Math.round((n * fx.bombs) / fx.rows)) : 0
+        f.stats.garbage += n
+        this.command(f, {k: 'garbage', rows: rollGarbage(s.rng, n, bombs, fx.messy)})
+      } else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
+      else if (fx.type === 'lock') f.lockUntil = s.time + fx.ms
+      else if (fx.type === 'drain') this.heal(fx.ratio)
+    }
+  }
+
+  private heal(ratio: number) {
+    const e = this.s.enemy
+    e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * ratio))
+  }
+
+  /** 處理玩家回報；重複或跳號以外的舊事件直接忽略 */
+  receive(id: number, ev: PlayerEvent) {
+    const f = this.fighter(id)
+    if (!f || typeof ev?.seq !== 'number' || ev.seq <= f.seq) return
+    f.seq = ev.seq
+    f.outbox = f.outbox.filter(c => c.id > ev.ack)
+    if (this.s.result !== 'none' || this.s.time < 0 || f.status !== 'alive') return
+    if (ev.e === 'lock') this.locked(f, cleanLock(ev))
+    else if (ev.e === 'topout') this.fall(f)
+    this.judge()
+  }
+
+  private locked(f: Fighter, r: LockResult) {
+    const st = f.stats
+    const amount = strike(f.chain, r)
+    st.pieces++
+    st.lines += r.lines + r.bombs
+    st.bombs += r.bombs
+    if (r.lines >= 4) st.quads++
+    if (r.tspin !== 'none') st.tspins++
+    st.maxCombo = Math.max(st.maxCombo, f.chain.combo)
+    st.maxStreak = Math.max(st.maxStreak, f.chain.streak)
+    if (amount) this.hurt(f, amount, r)
+  }
+
+  private hurt(f: Fighter, amount: number, r: LockResult) {
+    const e = this.s.enemy
+    const dealt = Math.min(e.hp, amount)
+    e.hp -= dealt
+    f.stats.damage += dealt
+    this.notify({n: 'damage', who: f.id, amount: dealt, r, combo: f.chain.combo, streak: f.chain.streak})
+    this.enrage()
+  }
+
+  /** HP 跨過門檻就進入下一階段 */
+  private enrage() {
+    const e = this.s.enemy
+    const next = this.def.phases.findLastIndex(p => e.hp / e.maxHp <= p.at)
+    if (next <= e.phase || e.hp <= 0) return
+    e.phase = next
+    e.turn = 0
+    this.notify({n: 'phase', name: this.phase.name ?? '狂暴'})
+    this.nextMove(this.phase.enter)
+  }
+
+  private fall(f: Fighter) {
+    f.status = 'down'
+    f.stats.downs++
+    this.notify({n: 'down', who: f.id})
+  }
+
+  /** 勝負判定：BOSS 倒下即勝；沒有人能行動即敗 */
+  private judge() {
+    const {s} = this
+    if (s.result !== 'none') return
+    if (s.enemy.hp <= 0) s.result = 'won'
+    else if (!s.fighters.some(f => f.status === 'alive')) s.result = 'lost'
+  }
+}
