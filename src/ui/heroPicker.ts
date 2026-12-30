@@ -12,7 +12,7 @@ export function heroPicker(room: Room) {
   return h('section', {},
     h('div', {className: 'heroes'}, ...CHARACTERS.map(x => {
       const b = h('button', {className: x.id === c.id ? 'on' : '', title: x.skill.desc, onclick: () => room.act({a: 'char', char: x.id})},
-        heroPortrait(x.id, 0, 78), h('span', {textContent: x.name}))
+        heroPortrait(x.id, mine.purse.look.skins[x.id], 78), h('span', {textContent: x.name}))
       b.setAttribute('aria-pressed', `${x.id === c.id}`)
       return b
     })),

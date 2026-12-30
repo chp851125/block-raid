@@ -54,7 +54,7 @@ export class TeamView {
     return height >= 15 ? {text: '危險！快滿了', color: COLOR.danger} : {text: '正常', color: COLOR.ok}
   }
 
-  draw(b: Battle, now: number, me: number, grids: Map<number, Thumbnail>, aid: number | null) {
+  draw(b: Battle, now: number, me: number, grids: Map<number, Thumbnail>, aid: number | null, skins: Map<number, number>) {
     const state = b.s
     const mates = state.fighters.filter(f => f.id !== me)
     const total = state.fighters.reduce((n, f) => n + f.stats.damage, 0)
@@ -86,7 +86,7 @@ export class TeamView {
       c.lines.forEach((t, k) => t.setPosition(tx, y + 98 + k * 24).setText(info[k]))
       c.lines[1].setColor(hated ? '#ff6a50' : '#7fd0ff')
       const tall = Math.min(130, h - 92)
-      c.hero.setTexture(heroKey(this.s, f.char)).setPosition(X + W - 10, y + h - 5).setDisplaySize((tall * 260) / 300, tall).setAlpha(f.status === 'alive' ? 1 : 0.35)
+      c.hero.setTexture(heroKey(this.s, f.char, skins.get(f.id))).setPosition(X + W - 10, y + h - 5).setDisplaySize((tall * 260) / 300, tall).setAlpha(f.status === 'alive' ? 1 : 0.35)
       if (f.id === aid) c.g.lineStyle(3, 0x7fd0ff).strokeRoundedRect(X + 5, y + 5, W - 10, h - 10, 4)
       this.drawGrid(c, grid, X + 12, y + 10, z, f.status !== 'alive')
       this.show(c, true)

@@ -50,3 +50,12 @@ export const SKILL = {
   mineRows: 4,
   veilMs: 8000
 }
+
+/** 道具 */
+export const ITEM = {
+  broomRows: 1,
+  hourglassMs: 4000,
+  potionHits: 5,
+  potionPower: 1.5,
+  incenseMs: 10_000
+}

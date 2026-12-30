@@ -2,7 +2,8 @@ import Phaser from 'phaser'
 import {cellsOf, COLS, HIDDEN, VISIBLE} from '../core/board'
 import type {Engine, Fx} from '../core/engine'
 import {settings} from '../game/settings'
-import {CELL, cellKey} from './textures'
+import {drawFrame, PAD} from './frameArt'
+import {CELL, cellKey, paintTexture} from './textures'
 import {CELL_COLORS, COLOR, hex} from './theme'
 
 /** 自己的大盤面 */
@@ -12,18 +13,18 @@ export class BoardView {
   root: Phaser.GameObjects.Container
   private cells: Phaser.GameObjects.Image[] = []
   private effects: Phaser.GameObjects.Container
+  private border: Phaser.GameObjects.Image
+  private clearStyle = 'spark'
 
   constructor(private scene: Phaser.Scene, readonly x: number, readonly y: number) {
     this.root = scene.add.container(x, y)
     const g = scene.add.graphics()
-    g.fillStyle(COLOR.panel, 0.92).fillRect(-10, -8, this.w + 20, this.h + 18)
-    g.lineStyle(2, COLOR.gold).strokeRect(-10, -8, this.w + 20, this.h + 18)
-    g.lineStyle(1, COLOR.gold, 0.35).strokeRect(-5, -3, this.w + 10, this.h + 8)
     g.fillStyle(COLOR.well, 0.92).fillRect(0, 0, this.w, this.h)
     g.lineStyle(1, 0xffdcaa, 0.06)
     for (let i = 1; i < COLS; i++) g.lineBetween(i * CELL, 0, i * CELL, this.h)
     for (let i = 1; i < VISIBLE; i++) g.lineBetween(0, i * CELL, this.w, i * CELL)
-    this.root.add(g)
+    this.border = scene.add.image(-PAD, -PAD, this.borderKey('plain')).setOrigin(0)
+    this.root.add([this.border, g])
     for (let i = 0; i < COLS * (VISIBLE + 1); i++) {
       const im = scene.add.image((i % COLS) * CELL, (Math.floor(i / COLS) - 1) * CELL, cellKey(1)).setOrigin(0).setVisible(false)
       this.cells.push(im)
@@ -31,6 +32,17 @@ export class BoardView {
     }
     this.effects = scene.add.container()
     this.root.add(this.effects)
+  }
+
+  private borderKey(style: string) {
+    const key = `border-${style}`
+    return this.scene.textures.exists(key) ? key : paintTexture(this.scene, key, this.w + PAD * 2, this.h + PAD * 2, c => drawFrame(c, this.w, this.h, style))
+  }
+
+  /** 換上邊框與消行特效 */
+  dress(frame: string, clear: string) {
+    this.border.setTexture(this.borderKey(frame))
+    this.clearStyle = clear
   }
 
   private put(x: number, y: number, value: number, alpha = 1) {
@@ -51,7 +63,7 @@ export class BoardView {
   play(fx: Fx) {
     if (fx.t === 'hard') this.trail(fx.cells, fx.from)
     else if (fx.t === 'lock') this.flash(fx.cells)
-    else if (fx.t === 'clear') for (const r of fx.rows) this.shatter(r.y, r.cells)
+    else if (fx.t === 'clear' || fx.t === 'sweep') for (const r of fx.rows) this.shatter(r.y, r.cells)
   }
 
   private fade(o: Phaser.GameObjects.GameObject, props: object, duration: number) {
@@ -78,16 +90,28 @@ export class BoardView {
   private shatter(row: number, cells: number[]) {
     const y = (row - HIDDEN + 0.5) * CELL
     if (settings.flash) this.fade(this.scene.add.rectangle(this.w / 2, y, this.w, CELL, 0xfff0c8, settings.flash * 0.35), {alpha: 0, scaleY: 0.1}, 260)
-    cells.forEach((v, i) => {
+    cells.forEach((v, i) => this.burst((i + 0.5) * CELL, y, hex(CELL_COLORS[v || 8])))
+  }
+
+  /** 四種消行特效：火星四散、鴉羽飄落、霜晶綻開、魂火上升 */
+  private burst(x: number, y: number, color: number) {
+    const {scene: s} = this
+    const rnd = Phaser.Math.Between
+    if (this.clearStyle === 'feather') {
+      for (let k = 0; k < 2; k++)
+        this.fade(s.add.ellipse(x + rnd(-10, 10), y, 7, 24, k ? 0x2a2234 : 0x54466a).setStrokeStyle(1, 0x9a86b8).setAngle(rnd(-80, 80)),
+          {x: x + rnd(-80, 80), y: y + rnd(60, 190), angle: rnd(-260, 260), alpha: 0}, rnd(700, 1200))
+    } else if (this.clearStyle === 'frost') {
+      for (let k = 0; k < 3; k++)
+        this.fade(s.add.star(x, y, 6, 2, rnd(7, 14), k ? 0xc8f0ff : 0xffffff), {x: x + rnd(-45, 45), y: y + rnd(-45, 45), angle: rnd(60, 180), scale: 1.5, alpha: 0}, rnd(420, 760))
+    } else if (this.clearStyle === 'soul') {
+      this.fade(s.add.circle(x, y, 13, 0x40ffb0, 0.4).setBlendMode(Phaser.BlendModes.ADD), {y: y - rnd(110, 230), x: x + rnd(-24, 24), scaleX: 0.3, scaleY: 1.9, alpha: 0}, rnd(700, 1100))
+      this.fade(s.add.circle(x, y, 6, 0xd8fff0).setBlendMode(Phaser.BlendModes.ADD), {y: y - rnd(90, 200), alpha: 0}, rnd(600, 900))
+    } else {
       for (let k = 0; k < 3; k++) {
-        const s = Phaser.Math.Between(5, 12)
-        const x = (i + 0.5) * CELL
-        this.fade(
-          this.scene.add.rectangle(x, y, s, s, hex(CELL_COLORS[v || 8])),
-          {x: x + Phaser.Math.Between(-70, 70), y: y + Phaser.Math.Between(-60, 90), angle: Phaser.Math.Between(-200, 200), alpha: 0},
-          Phaser.Math.Between(320, 620)
-        )
+        const z = rnd(5, 12)
+        this.fade(s.add.rectangle(x, y, z, z, color), {x: x + rnd(-70, 70), y: y + rnd(-60, 90), angle: rnd(-200, 200), alpha: 0}, rnd(320, 620))
       }
-    })
+    }
   }
 }

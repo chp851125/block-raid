@@ -20,11 +20,16 @@ export function heroKey(scene: Phaser.Scene, id: string, skin = 0) {
 
 export const CELL = 37
 export const MINI = 24
-export const cellKey = (value: number, mini = false) => `cell${mini ? 'm' : ''}${value}`
+/** 目前穿的方塊材質 */
+let style = 'gem'
+export const cellKey = (value: number, mini = false) => `cell${mini ? 'm' : ''}-${style}-${value}`
 
-export function paintCells(scene: Phaser.Scene) {
+/** 換材質；每種材質各有一組貼圖，畫過就重用 */
+export function paintCells(scene: Phaser.Scene, use = 'gem') {
+  style = use
+  if (scene.textures.exists(cellKey(1))) return
   for (let v = 1; v <= 9; v++) {
-    paintTexture(scene, cellKey(v), CELL, CELL, c => drawCell(c, 0, 0, CELL, v))
-    paintTexture(scene, cellKey(v, true), MINI, MINI, c => drawCell(c, 0, 0, MINI, v))
+    paintTexture(scene, cellKey(v), CELL, CELL, c => drawCell(c, 0, 0, CELL, v, use))
+    paintTexture(scene, cellKey(v, true), MINI, MINI, c => drawCell(c, 0, 0, MINI, v, use))
   }
 }

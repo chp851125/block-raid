@@ -1,13 +1,15 @@
 import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/battle'
 import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
-import {advance, newProgress, specOf, validChoice} from '../core/modes'
+import {buy, cleanLooks, consume, equip, newPurse, wear} from '../core/shop'
+import {advance, newProgress, reward, specOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
 import {Session, type CloseReason} from '../net/session'
 import {CHARACTERS, isCharacter} from '../data/characters'
 import {STAGES} from '../data/stages'
 import {BattleClient} from './battleClient'
-import type {RoomAction, RoomState} from './roomState'
+import type {Member, RoomAction, RoomState} from './roomState'
+import {newProfile} from './save'
 
 /** 房主多久廣播一次戰鬥狀態 */
 const SYNC_MS = 100
@@ -38,7 +40,7 @@ export interface Thumbnail {
  * 房主執行 Battle 與房間規則並廣播完整狀態，其他人只保留最後一份，接手時直接用。
  */
 export class Room {
-  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, rounds: 0}
+  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1, used: []}, earned: 0, rounds: 0}
   battle: Battle | null = null
   client: BattleClient
   session: Session | null = null
@@ -55,11 +57,13 @@ export class Room {
     this.client = new BattleClient(0, ev => this.sendEvent(ev))
   }
 
-  static solo(name: string, events: RoomEvents) {
+  static solo(name: string, events: RoomEvents, profile = newProfile()) {
     const r = new Room(events)
     r.ready = true
     r.client.me = 1
-    r.state.members = [r.newMember(1, name)]
+    r.state.members = [{id: 1, name, char: profile.char, purse: structuredClone(profile.purse)}]
+    r.state.progress = {...profile.progress}
+    r.state.choice = {mode: 'stage', stage: profile.progress.stage}
     return r
   }
 
@@ -103,6 +107,7 @@ export class Room {
   }
 
   leave() {
+    if (this.isHost) this.settle()
     this.session?.leave()
   }
 
@@ -154,7 +159,7 @@ export class Room {
   }
 
   private newMember(id: number, name: string) {
-    return {id, name: name || `遠征者 ${id}`, char: CHARACTERS[(id - 1) % CHARACTERS.length].id}
+    return {id, name: name || `遠征者 ${id}`, char: CHARACTERS[(id - 1) % CHARACTERS.length].id, purse: newPurse()}
   }
 
   /** 接手成為房主：直接用最後收到的狀態往下跑 */
@@ -170,13 +175,35 @@ export class Room {
     const byHost = who === this.me
     if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress)) s.choice = a.choice
     else if (a.a === 'char' && s.phase === 'lobby' && isCharacter(a.char)) member.char = a.char
+    else if (s.phase !== 'battle' && this.shop(member, a)) void 0
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
     else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
     else if (a.a === 'lobby' && byHost) {
+      this.settle()
       s.phase = 'lobby'
       this.battle = null
     } else return
     this.publish()
+  }
+
+  /** 錢包相關的要求，回傳是不是這一類 */
+  private shop(m: Member, a: RoomAction): boolean {
+    if (a.a === 'buy') buy(m.purse, a.key)
+    else if (a.a === 'equip') equip(m.purse, a.items, this.solo)
+    else if (a.a === 'wear') wear(m.purse, a.key)
+    else if (a.a === 'bring') {
+      Object.assign(m.purse, cleanLooks([...m.purse.owned, ...(Array.isArray(a.owned) ? a.owned : [])], a.look))
+      if (isCharacter(a.char)) m.char = a.char
+    } else return false
+    return true
+  }
+
+  /** 把這場用掉的道具從庫存扣掉；中途離開也會扣，重複呼叫不會多扣 */
+  private settle() {
+    for (const f of this.battle?.s.fighters ?? []) {
+      const m = this.state.members.find(x => x.id === f.id)
+      if (m) consume(m.purse, f.used.splice(0), this.solo)
+    }
   }
 
   /** 開始新的一趟：技能次數重算，爬塔從第 1 層開始 */
@@ -199,7 +226,7 @@ export class Room {
   private start() {
     const s = this.state
     const spec = specOf(s.choice, s.run.floor, s.run.seed)
-    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name, char: m.char, skill: !s.run.used.includes(m.id)}))))
+    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name, char: m.char, skill: !s.run.used.includes(m.id), items: m.purse.loadout}))))
     this.grids.clear()
     this.endT = 0
     s.phase = 'battle'
@@ -233,7 +260,13 @@ export class Room {
   private finish() {
     const s = this.state
     s.run.used = this.battle!.s.fighters.filter(f => !f.skill).map(f => f.id)
-    if (this.battle!.s.result === 'won') advance(s.progress, s.choice, s.run.floor)
+    const {enemy, result, fighters} = this.battle!.s
+    const won = result === 'won'
+    this.settle()
+    // 全隊每人一樣多；沒參戰的人沒有
+    s.earned = reward(s.choice, specOf(s.choice, s.run.floor, s.run.seed), s.run.floor, won, enemy.hp / enemy.maxHp)
+    for (const m of s.members) if (fighters.some(f => f.id === m.id)) m.purse.coins += s.earned
+    if (won) advance(s.progress, s.choice, s.run.floor)
     s.phase = 'result'
     this.publish()
   }

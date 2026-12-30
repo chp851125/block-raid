@@ -73,3 +73,15 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .members small {display: block; color: var(--sub); font-size: 13px; line-height: 1.2}
 .lobby {gap: 4px}
 .lobby .portrait {height: 170px}
+.shop {width: min(980px, 88vw)}
+.shop ul {list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px}
+.shop li {border: 1px solid rgba(163, 130, 78, .5); border-radius: 4px; background: #1b1422; padding: 10px 12px; display: grid; gap: 6px; align-content: space-between; justify-items: start}
+.shop li p {color: var(--sub); font-size: 14px}
+.shop li button {padding: 4px 12px; font-size: 14px}
+.shop li canvas {justify-self: center}
+.shop .hero {height: 120px}
+.look {width: 168px; height: 96px}
+.coins {color: #f5d684; margin-left: 8px}
+.hint {color: var(--sub); font-size: 14px}
+.lobby footer {align-items: center}
+.left {margin-right: auto}
