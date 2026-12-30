@@ -54,6 +54,7 @@ export interface FreeStats {
   lines: number
   quads: number
   tspins: number
+  perfects: number
 }
 
 const HISTORY = 200
@@ -91,7 +92,7 @@ export class FreePractice implements Training {
 
   restart() {
     const e = (this.engine = new Engine(Math.floor(rand(this.rng) * 2 ** 31)))
-    this.stats = {pieces: 0, lines: 0, quads: 0, tspins: 0}
+    this.stats = {pieces: 0, lines: 0, quads: 0, tspins: 0, perfects: 0}
     this.past = []
     this.riseT = 0
     this.locked = false
@@ -112,6 +113,7 @@ export class FreePractice implements Training {
     this.stats.lines += r.lines + r.bombs
     if (r.lines >= 4) this.stats.quads++
     if (r.tspin !== 'none') this.stats.tspins++
+    if (r.perfect) this.stats.perfects++
   }
 
   /** 落塊之後記下新的一塊；堆滿就清空 */

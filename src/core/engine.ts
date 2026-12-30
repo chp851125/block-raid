@@ -14,6 +14,8 @@ export interface LockResult {
   /** 炸掉的行 */
   bombs: number
   tspin: TSpin
+  /** 全消：這次消完盤面一格不剩 */
+  perfect?: boolean
 }
 
 /** 給畫面與音效用的事件，不影響規則 */
@@ -21,7 +23,7 @@ export type Fx =
   | {t: 'move' | 'rotate' | 'hold' | 'land'}
   | {t: 'hard'; cells: (readonly [number, number])[]; from: number}
   | {t: 'lock'; cells: (readonly [number, number])[]; piece: Piece}
-  | {t: 'clear'; rows: {y: number; cells: number[]}[]; result: LockResult}
+  | {t: 'clear'; rows: {y: number; cells: number[]}[]; result: LockResult; /** 這是第幾次連擊，第一次消行是 0 */ combo: number}
   | {t: 'rise'; rows: number}
   | {t: 'sweep'; rows: {y: number; cells: number[]}[]}
 
@@ -35,6 +37,7 @@ export interface Mark {
   active: Active | null
   pending: GarbageRow[]
   bag: ReturnType<Bag['save']>
+  combo?: number
 }
 
 /** 單人盤面。只管自己的盤面，不知道傷害與隊友。 */
@@ -44,6 +47,8 @@ export class Engine {
   hold: Piece | null = null
   holdUsed = false
   over = false
+  /** 連續消行或引爆次數，沒有連擊時為 -1；只給畫面與音效用，傷害以房主算的為準 */
+  combo = -1
   /** 等著從底部升上來的垃圾行 */
   pending: GarbageRow[] = []
   /** 保護期間垃圾行不會升上來 */
@@ -72,7 +77,7 @@ export class Engine {
   }
 
   mark(): Mark {
-    return structuredClone({grid: this.grid, hold: this.hold, active: this.active, pending: this.pending, bag: this.bag.save()})
+    return structuredClone({grid: this.grid, hold: this.hold, active: this.active, pending: this.pending, bag: this.bag.save(), combo: this.combo})
   }
 
   /** 回到某一塊剛出現的時候 */
@@ -86,6 +91,7 @@ export class Engine {
     this.over = this.holdUsed = false
     this.fallT = this.lockT = this.resets = 0
     this.spin = -1
+    this.combo = m.combo ?? -1
   }
 
   get preview(): Piece[] {
@@ -280,11 +286,14 @@ export class Engine {
   protected resolve(cells: (readonly [number, number])[], tspin: TSpin): LockResult {
     const full = fullRows(this.grid)
     const blown = detonated(this.grid, cells)
-    const result = {lines: full.length, bombs: blown.length, tspin}
+    const result: LockResult = {lines: full.length, bombs: blown.length, tspin}
     const rows = [...full, ...blown]
+    this.combo = rows.length ? this.combo + 1 : -1
     if (rows.length) {
-      this.fx.push({t: 'clear', rows: this.snapshot(rows), result})
+      const gone = this.snapshot(rows)
       this.grid = removeRows(this.grid, rows)
+      if (this.grid.every(r => r.every(c => !c))) result.perfect = true
+      this.fx.push({t: 'clear', rows: gone, result, combo: this.combo})
     }
     return result
   }
@@ -312,6 +321,7 @@ export class Engine {
   /** 復活：清掉底部幾行後繼續 */
   revive(rows: number) {
     this.over = false
+    this.combo = -1
     this.pending = []
     this.sweep(rows)
     // 緩衝區可能還有殘塊，清掉才有地方出生

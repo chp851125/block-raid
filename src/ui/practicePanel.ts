@@ -46,7 +46,7 @@ export function freePanel(t: FreePractice, on: PracticeActions): PracticePanel {
     const dd = h('dd')
     return {el: h('div', {}, h('dt', {textContent: label}), dd), set: (v: number) => (dd.textContent = `${v}`)}
   }
-  const cells = {pieces: num('落塊'), lines: num('消行'), quads: num('四行全消'), tspins: num('T 轉')}
+  const cells = {pieces: num('落塊'), lines: num('消行'), quads: num('四行'), tspins: num('T 轉'), perfects: num('全消')}
   const note = h('p', {className: 'hint'})
   const box = h('input', {type: 'checkbox', checked: o.spots})
   box.onchange = () => {

@@ -6,6 +6,8 @@ export const DAMAGE = {
   /** 每炸掉一行，以及連鎖時每多一行的加成 */
   bomb: 130,
   bombChain: 25,
+  /** 全消：這次消完盤面一格不剩 */
+  perfect: 2000,
   /** 每段 Combo 加成與上限 */
   combo: 40,
   comboMax: 20,

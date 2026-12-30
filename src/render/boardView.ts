@@ -68,6 +68,32 @@ export class BoardView {
     if (fx.t === 'hard') this.trail(fx.cells, fx.from)
     else if (fx.t === 'lock') this.flash(fx.cells)
     else if (fx.t === 'clear' || fx.t === 'sweep') for (const r of fx.rows) this.shatter(r.y, r.cells)
+    if (fx.t === 'clear' && fx.result.perfect) this.radiance()
+  }
+
+  /** 全消：盤面從底部湧出金光、光環往外擴，光點上升。閃光關掉時只留光點 */
+  private radiance() {
+    const {scene: s, w, h} = this
+    const glow = Phaser.BlendModes.ADD
+    const k = settings.flash / 2
+    if (k) {
+      this.fade(s.add.rectangle(w / 2, h, w, h, 0xffc860, 0.55 * k).setOrigin(0.5, 1).setBlendMode(glow), {alpha: 0}, 1300)
+      for (let i = 0; i < 7; i++) {
+        const beam = s.add.rectangle((i + 0.5) * (w / 7), h, 16 + (i % 3) * 14, h, 0xffe9a8, 0.5 * k).setOrigin(0.5, 1).setBlendMode(glow).setScale(1, 0.05)
+        this.effects.add(beam)
+        s.tweens.add({targets: beam, scaleY: 1, duration: 320, delay: i * 45, ease: 'Cubic.easeOut'})
+        s.tweens.add({targets: beam, alpha: 0, scaleX: 0.2, duration: 800, delay: 420 + i * 45, onComplete: () => beam.destroy()})
+      }
+      for (let i = 0; i < 3; i++) {
+        const ring = s.add.circle(w / 2, h / 2, 60).setStrokeStyle(10 - i * 3, 0xffe08a, 0.9 * k).setBlendMode(glow)
+        this.fade(ring, {scale: 5 + i * 1.5, alpha: 0}, 900 + i * 250)
+      }
+    }
+    for (let i = 0; i < 46; i++) {
+      const x = Phaser.Math.Between(0, w)
+      const y = Phaser.Math.Between(h * 0.35, h)
+      this.fade(s.add.star(x, y, 4, 3, Phaser.Math.Between(9, 18), i % 3 ? 0xffd870 : 0xffffff).setBlendMode(glow), {y: y - Phaser.Math.Between(180, 460), angle: 180, scale: 0.2, alpha: 0}, Phaser.Math.Between(900, 1700))
+    }
   }
 
   private fade(o: Phaser.GameObjects.GameObject, props: object, duration: number) {

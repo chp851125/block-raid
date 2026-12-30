@@ -57,7 +57,7 @@ export class PracticeScene extends Phaser.Scene {
     const e = t.engine
     for (const fx of e.fx.splice(0)) {
       this.board.play(fx)
-      if (fx.t === 'clear') praise(this, fx.result)
+      if (fx.t === 'clear') praise(this, fx.result, fx.combo)
       sound.fx(fx)
     }
     this.board.draw(e)
