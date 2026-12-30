@@ -1,4 +1,5 @@
 import {cleanPurse, newPurse, type Purse} from '../core/shop'
+import {cleanFeats, newFeats, type Feats} from '../core/feats'
 import {newProgress, type Progress} from '../core/modes'
 import {HANDLING_RANGE} from '../config/feel'
 import {CHARACTERS, isCharacter} from '../data/characters'
@@ -10,8 +11,9 @@ export interface Profile {
   char: string
   purse: Purse
   progress: Progress
+  feats: Feats
 }
-export const newProfile = (): Profile => ({char: CHARACTERS[0].id, purse: newPurse(), progress: newProgress()})
+export const newProfile = (): Profile => ({char: CHARACTERS[0].id, purse: newPurse(), progress: newProgress(), feats: newFeats()})
 
 export const SAVE_KEY = 'block-raid'
 const PREFIX = 'BR1-'
@@ -39,7 +41,8 @@ export function cleanSave(raw: unknown): SaveData | null {
     profile: {
       char: isCharacter(p?.char) ? p.char : CHARACTERS[0].id,
       purse: cleanPurse(p?.purse),
-      progress: {stage: whole(p?.progress?.stage, STAGES.length - 1), done: STAGES.flatMap((_, i) => (Array.isArray(p?.progress?.done) && p.progress.done.includes(i) ? [i] : [])), floor: whole(p?.progress?.floor, 9999)}
+      progress: {stage: whole(p?.progress?.stage, STAGES.length - 1), done: STAGES.flatMap((_, i) => (Array.isArray(p?.progress?.done) && p.progress.done.includes(i) ? [i] : [])), floor: whole(p?.progress?.floor, 9999)},
+      feats: cleanFeats(p?.feats)
     },
     settings: {
       keys,

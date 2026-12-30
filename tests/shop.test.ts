@@ -3,6 +3,7 @@ import {ROWS} from '../src/core/board'
 import {Engine} from '../src/core/engine'
 import {BOMB, GARBAGE} from '../src/core/garbage'
 import {buy, cleanLooks, cleanPurse, consume, equip, newPurse, wear} from '../src/core/shop'
+import {achievementOf} from '../src/data/achievements'
 import {ITEMS} from '../src/data/items'
 import {LOOKS, lookPrice} from '../src/data/looks'
 import {Room} from '../src/game/room'
@@ -130,7 +131,7 @@ describe('房間裡的商店', () => {
     const {purse} = r.state.members[0]
     expect(purse.items).toEqual({broom: 1})
     expect(r.state.earned).toBeGreaterThan(0)
-    expect(purse.coins).toBe(100 + r.state.earned)
+    expect(purse.coins).toBe(100 + r.state.earned + r.state.fresh.reduce((n, id) => n + achievementOf(id)!.coins, 0))
     r.act({a: 'next'})
     for (let i = 0; i < 35; i++) r.update(100)
     r.client.useItem(0)

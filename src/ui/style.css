@@ -182,3 +182,16 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .chapters .done:not(.on) {--tone: #3d5c44, #263a2c, #141f18}
 .quest aside .foes {margin-top: 6px; color: #ffb060}
 .quest aside .twists li {margin-bottom: 4px; padding: 4px 10px; border-left: 3px solid #ffb060; background: rgba(255, 176, 96, .1)}
+/* 成就 */
+.feats .scroll h3 {margin-top: 14px}
+.feats li {align-content: start}
+.feats li.got {border-color: #f5d684; background: linear-gradient(#3a2c1c, #1f1620)}
+.feats li.got b {color: #f5d684}
+.feats .prize {display: flex; justify-content: space-between; align-items: center; width: 100%}
+.feats .prize .coins {margin: 0; font-size: 14px}
+.feats small {color: var(--sub)}
+.feats .got small {color: #7dff9e}
+.feats .share {height: 6px; margin: 0}
+.fresh {text-align: center}
+.fresh .bar {justify-content: center}
+.medal {padding: 2px 14px; border: 1px solid #f5d684; border-radius: 14px; background: #3a2c1c; color: #f5d684}

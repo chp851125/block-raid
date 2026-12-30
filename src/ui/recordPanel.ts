@@ -11,7 +11,7 @@ export function askRecord(done: (on: boolean) => void) {
     done(on)
   }
   const close = modal('要開啟紀錄嗎？', h('div', {className: 'form'},
-    h('p', {textContent: '開啟後，關卡進度、金幣、道具、外觀和設定會存在這個瀏覽器。'}),
+    h('p', {textContent: '開啟後，關卡進度、成就、金幣、道具、外觀和設定會存在這個瀏覽器。'}),
     h('p', {textContent: '不開啟就完全不留資料，關掉網頁後從頭開始。之後隨時能在大廳切換。'}),
     h('div', {className: 'bar'},
       h('button', {className: 'primary', textContent: '開啟紀錄', onclick: () => pick(true)}),
