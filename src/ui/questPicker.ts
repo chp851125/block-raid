@@ -11,7 +11,7 @@ import {bossPortrait} from './portrait'
 const MODES = {stage: '關卡', challenge: 'BOSS 挑戰', tower: '無限爬塔'} as const
 
 /** 大廳的玩法選擇：左邊選項、右邊對手介紹。非房主只能看。 */
-export function questPicker(room: Room) {
+export function questPicker(room: Room, practice: () => void) {
   const {choice: c, progress} = room.state
   const locked = !room.isHost
   const pick = (choice: Choice) => room.act({a: 'select', choice})
@@ -21,7 +21,8 @@ export function questPicker(room: Room) {
     tower: {mode: 'tower'}
   }
   const tabs = h('div', {className: 'bar'}, ...(Object.keys(MODES) as Choice['mode'][]).map(m =>
-    h('button', {className: c.mode === m ? 'on' : '', textContent: MODES[m], disabled: locked, onclick: () => c.mode !== m && pick(first[m])})))
+    h('button', {className: c.mode === m ? 'on' : '', textContent: MODES[m], disabled: locked, onclick: () => c.mode !== m && pick(first[m])})),
+    room.solo && h('button', {className: 'study', textContent: '練習模式', onclick: practice}))
   const options =
     c.mode === 'stage' ? h('div', {className: 'grid'}, ...STAGES.map((st, i) =>
         h('button', {className: [c.stage === i && 'on', progress.done.includes(i) && 'done'].filter(Boolean).join(' '), title: progress.done.includes(i) ? '已完成，可以重玩' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},

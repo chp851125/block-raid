@@ -24,6 +24,15 @@ export class Bag {
     return this.queue.slice(0, n)
   }
 
+  /** 目前狀態的副本，復原用 */
+  save() {
+    return {queue: [...this.queue], rng: this.rng.s}
+  }
+  load(m: {queue: Piece[]; rng: number}) {
+    this.queue = [...m.queue]
+    this.rng = {s: m.rng}
+  }
+
   /** 把接下來 n 塊換成指定方塊 */
   replace(n: number, piece: Piece) {
     this.fill(n)

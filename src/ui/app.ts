@@ -1,6 +1,8 @@
 import {sound} from '../audio/sound'
 import type {Action} from '../core/engine'
 import {placeOf} from '../core/modes'
+import {freeOptions, FreePractice, type Training} from '../core/practice'
+import {newSeed} from '../core/rng'
 import {bindInput} from '../game/input'
 import {Room, type RoomEvents} from '../game/room'
 import {newProfile, SAVE_KEY, SaveFile, type Profile, type SaveData} from '../game/save'
@@ -10,7 +12,9 @@ import {cleanRoomId, createRoomId} from '../net/roomCode'
 import {CLOSE_TEXT} from '../net/session'
 import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
+import type {PracticeModel} from '../render/practiceScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
+import {freePanel, practiceMenu, type PracticePanel} from './practicePanel'
 import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
@@ -29,8 +33,12 @@ function storage() {
 }
 
 /** 把房間、輸入、DOM 畫面與 Phaser 場景接在一起 */
-export class App implements BattleModel {
+export class App implements BattleModel, PracticeModel {
   room: Room | null = null
+  /** 練習中；單人房還在後面，練完回到選關 */
+  training: Training | null = null
+  private panel: PracticePanel | null = null
+  private free = freeOptions()
   place = ''
   private name = ''
   private last = performance.now()
@@ -50,10 +58,10 @@ export class App implements BattleModel {
     const saved = this.file.load()
     if (saved) this.restore(saved, true)
     ui().append(this.shell, this.corner)
-    bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => this.room?.client.engine?.releaseAll()},
-      () => !modalOpen() && this.room?.state.phase === 'battle' && !this.room.paused)
+    bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => (this.training ?? this.room?.client)?.engine?.releaseAll()},
+      () => !modalOpen() && (!!this.training || this.room?.state.phase === 'battle' && !this.room.paused))
     // 開著視窗時 Esc 是關視窗，不是暫停
-    addEventListener('keydown', e => e.code === 'Escape' && !e.repeat && !modalOpen() && this.togglePause())
+    addEventListener('keydown', e => e.code === 'Escape' && !e.repeat && !modalOpen() && (this.training ? practiceMenu(this.practiceOn) : this.togglePause()))
     // 分頁在背景時畫面不會更新，改由 Worker 接手推進
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), true)
     startTicker(50, () => performance.now() - this.last > 100 && this.step())
@@ -78,6 +86,13 @@ export class App implements BattleModel {
     const now = performance.now()
     const dt = Math.min(now - this.last, 2000)
     this.last = now
+    if (this.training) {
+      sound.update('menu')
+      if (modalOpen()) return this.training.engine.releaseAll()
+      this.training.engine.handling = settings.handling
+      this.training.update(Math.min(dt, 100))
+      return this.panel?.refresh()
+    }
     const battling = this.room?.state.phase === 'battle'
     sound.update(!battling ? 'menu' : this.room!.paused ? 'quiet' : this.room!.client.state?.result === 'none' ? 'battle' : 'quiet', this.room?.client.state?.enemy.phase)
     // 單人開著設定時暫停
@@ -146,7 +161,33 @@ export class App implements BattleModel {
     this.room = null
   }
 
+  /* ---------- 練習（只有單人房有） ---------- */
+
+  get look() {
+    return this.room?.state.members.find(m => m.id === this.room!.me)?.purse.look ?? null
+  }
+
+  private practiceOn = {
+    settings: () => void openSettings(this.save),
+    leave: () => {
+      this.training = this.panel = null
+      this.render()
+    }
+  }
+
+  private practiceFree = () => {
+    const t = new FreePractice(newSeed(), this.free)
+    this.train(t, freePanel(t, this.practiceOn))
+  }
+
+  private train(t: Training, panel: PracticePanel) {
+    this.training = t
+    this.panel = panel
+    this.render()
+  }
+
   private press(a: KeyAction) {
+    if (this.training) return void (ENGINE_KEYS.has(a) && this.training.press(a as Action))
     const c = this.room?.client
     if (this.room?.paused) return
     if (c?.canPlay && ENGINE_KEYS.has(a)) c.engine!.press(a as Action)
@@ -155,7 +196,8 @@ export class App implements BattleModel {
     else if (a === 'target') c?.cycleAid()
   }
   private release(a: KeyAction) {
-    if (ENGINE_KEYS.has(a)) this.room?.client.engine?.release(a as Action)
+    if (ENGINE_KEYS.has(a) && this.training) this.training.release(a as Action)
+    else if (ENGINE_KEYS.has(a)) this.room?.client.engine?.release(a as Action)
   }
 
   private events(): RoomEvents {
@@ -220,6 +262,13 @@ export class App implements BattleModel {
 
   private render() {
     const r = this.room
+    if (this.training) {
+      this.shown = ''
+      if (this.panel!.root.isConnected) return
+      this.shell.replaceChildren(this.panel!.root)
+      this.corner.replaceChildren()
+      return
+    }
     if (r?.solo) this.save()
     else if (r?.ready && r.me && this.brought !== r.me) {
       this.brought = r.me
@@ -242,7 +291,7 @@ export class App implements BattleModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practiceFree, record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))

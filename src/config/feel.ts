@@ -10,6 +10,15 @@ export const FEEL = {
   riseMax: 8
 }
 
+/** 落下與固定的節奏；戰鬥一律用預設，只有練習會改 */
+export interface Tempo {
+  /** 自然落下每格間隔，Infinity 為不會自己落下 */
+  gravity: number
+  /** 貼地後多久固定，Infinity 為要自己按到底 */
+  lock: number
+}
+export const DEFAULT_TEMPO: Tempo = {gravity: FEEL.gravityMs, lock: FEEL.lockMs}
+
 export interface Handling {
   /** 按住多久後開始連續移動 */
   das: number
