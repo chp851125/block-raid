@@ -5,7 +5,7 @@ export const bats: BossDef = {
   name: '墓園蝠群',
   kind: 'minion',
   intro: '單隻很可愛，一群就不太可愛了。',
-  hp: 4800,
+  hp: 4200,
   cd: 4600,
   coins: 45,
   moves: {

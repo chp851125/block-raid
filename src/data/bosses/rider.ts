@@ -5,7 +5,7 @@ export const rider: BossDef = {
   name: '斷頭騎兵',
   kind: 'minion',
   intro: '一直在找自己的頭，順便看看你的合不合用。',
-  hp: 6200,
+  hp: 5400,
   cd: 9500,
   coins: 55,
   aggro: {decay: 0.02},

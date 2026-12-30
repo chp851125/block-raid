@@ -5,7 +5,7 @@ export const king: BossDef = {
   name: '枯王 維爾敦',
   kind: 'boss',
   intro: '王國早就沒了，但他還是每天準時上朝。',
-  hp: 21000,
+  hp: 18300,
   cd: 7200,
   coins: 260,
   aggro: {decay: 0.02},

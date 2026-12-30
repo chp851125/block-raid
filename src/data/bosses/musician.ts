@@ -5,7 +5,7 @@ export const musician: BossDef = {
   name: '無面樂師',
   kind: 'boss',
   intro: '全場只有他一個人在演奏，也只有他一個人覺得好聽。',
-  hp: 13500,
+  hp: 11700,
   cd: 4400,
   coins: 130,
   moves: {

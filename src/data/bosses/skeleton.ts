@@ -5,7 +5,7 @@ export const skeleton: BossDef = {
   name: '骸骨衛兵',
   kind: 'minion',
   intro: '守夜兩百年，至今沒領過加班費。',
-  hp: 3000,
+  hp: 2600,
   cd: 8000,
   coins: 30,
   moves: {

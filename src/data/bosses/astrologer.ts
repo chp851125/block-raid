@@ -5,7 +5,7 @@ export const astrologer: BossDef = {
   name: '蝕星占者',
   kind: 'boss',
   intro: '算得到每一顆星，就是沒算到你會來。',
-  hp: 15300,
+  hp: 13300,
   cd: 7800,
   coins: 145,
   aggro: {decay: 0.02},

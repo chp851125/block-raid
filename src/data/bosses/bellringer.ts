@@ -5,7 +5,7 @@ export const bellringer: BossDef = {
   name: '瘟疫鐘匠',
   kind: 'boss',
   intro: '準時是美德，可惜他只為喪禮準時。',
-  hp: 12000,
+  hp: 10400,
   cd: 6400,
   coins: 120,
   moves: {

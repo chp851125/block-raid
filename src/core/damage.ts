@@ -27,7 +27,7 @@ export function strike(chain: Chain, r: LockResult): number {
     chain.streak++
     if (chain.streak > 1) base *= Math.min(D.streakMax, D.streakBase + (chain.streak - 2) * D.streakStep)
   } else if (r.lines) chain.streak = 0
-  return Math.round(base + Math.min(chain.combo, D.comboMax) * D.combo + (r.perfect ? D.perfect : 0))
+  return Math.round(base + Math.min(chain.combo, D.comboMax) * D.combo)
 }
 
 /** 收到的事件不可信，先把數值限制在合理範圍 */

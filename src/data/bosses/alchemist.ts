@@ -5,7 +5,7 @@ export const alchemist: BossDef = {
   name: '深窖煉金師',
   kind: 'boss',
   intro: '實驗報告只有一頁：「又炸了」。',
-  hp: 15500,
+  hp: 13500,
   cd: 7400,
   coins: 140,
   power: {single: 0.8},

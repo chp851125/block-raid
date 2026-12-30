@@ -5,7 +5,7 @@ export const gravedigger: BossDef = {
   name: '掘墓人',
   kind: 'boss',
   intro: '他替每個人都量好了尺寸，服務周到得令人不安。',
-  hp: 15000,
+  hp: 13000,
   cd: 7600,
   coins: 150,
   aggro: {decay: 0.02},

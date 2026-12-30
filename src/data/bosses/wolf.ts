@@ -5,7 +5,7 @@ export const wolf: BossDef = {
   name: '吞月魔狼',
   kind: 'boss',
   intro: '月亮已經咬掉一口，嫌不夠鹹。',
-  hp: 12000,
+  hp: 10400,
   cd: 5600,
   coins: 122,
   aggro: {decay: 0.02},

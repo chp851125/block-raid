@@ -5,7 +5,7 @@ export const puppeteer: BossDef = {
   name: '懸絲偶師',
   kind: 'boss',
   intro: '他說大家都是自願上台的，線只是裝飾。',
-  hp: 13200,
+  hp: 11500,
   cd: 7000,
   coins: 132,
   moves: {

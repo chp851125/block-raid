@@ -5,7 +5,7 @@ export const queen: BossDef = {
   name: '荊棘王后 伊瑟拉',
   kind: 'boss',
   intro: '守寡三百年，花越開越好，不方便說是用什麼施肥。',
-  hp: 23000,
+  hp: 20000,
   cd: 7300,
   coins: 300,
   aggro: {decay: 0.02},

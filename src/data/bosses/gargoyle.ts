@@ -5,7 +5,7 @@ export const gargoyle: BossDef = {
   name: '石像鬼',
   kind: 'minion',
   intro: '屋簷上的資深員工，專門盯著表現最好的人。',
-  hp: 4500,
+  hp: 3900,
   cd: 7500,
   coins: 40,
   aggro: {decay: 0.03},
