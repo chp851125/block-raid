@@ -12,7 +12,7 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
 import {resultScreen} from './resultScreen'
-import {leaveNotes, lobbyScreen, titleScreen, waitScreen} from './screens'
+import {leaveNotes, lobbyScreen, pauseScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {openShop, refreshShop} from './shopPanel'
@@ -50,7 +50,9 @@ export class App implements BattleModel {
     if (saved) this.restore(saved, true)
     ui().append(this.shell, this.corner)
     bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => this.room?.client.engine?.releaseAll()},
-      () => !modalOpen() && this.room?.state.phase === 'battle')
+      () => !modalOpen() && this.room?.state.phase === 'battle' && !this.room.paused)
+    // 開著視窗時 Esc 是關視窗，不是暫停
+    addEventListener('keydown', e => e.code === 'Escape' && !e.repeat && !modalOpen() && this.togglePause())
     // 分頁在背景時畫面不會更新，改由 Worker 接手推進
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), true)
     startTicker(50, () => performance.now() - this.last > 100 && this.step())
@@ -76,7 +78,7 @@ export class App implements BattleModel {
     const dt = Math.min(now - this.last, 2000)
     this.last = now
     const battling = this.room?.state.phase === 'battle'
-    sound.update(!battling ? 'menu' : this.room!.client.state?.result === 'none' ? 'battle' : 'quiet', this.room?.client.state?.enemy.phase)
+    sound.update(!battling ? 'menu' : this.room!.paused ? 'quiet' : this.room!.client.state?.result === 'none' ? 'battle' : 'quiet', this.room?.client.state?.enemy.phase)
     // 單人開著設定時暫停
     if (this.room?.solo && modalOpen()) return
     this.room?.update(dt)
@@ -139,6 +141,7 @@ export class App implements BattleModel {
 
   private press(a: KeyAction) {
     const c = this.room?.client
+    if (this.room?.paused) return
     if (c?.canPlay && ENGINE_KEYS.has(a)) c.engine!.press(a as Action)
     else if (a === 'skill') c?.useSkill()
     else if (a === 'item1' || a === 'item2') c?.useItem(a === 'item1' ? 0 : 1)
@@ -178,6 +181,14 @@ export class App implements BattleModel {
     this.render()
   }
 
+  /** 單人自己決定，多人只有房主能暫停 */
+  private togglePause = () => {
+    const r = this.room
+    if (r?.state.phase !== 'battle') return
+    if (r.isHost) r.act({a: 'pause', on: !r.paused})
+    else this.toast('只有房主可以暫停')
+  }
+
   private closeAsk = () => {}
   private askLeave = () => {
     const r = this.room
@@ -213,9 +224,10 @@ export class App implements BattleModel {
         : !r.ready ? [waitScreen(this.leave)]
         : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
+        : r.paused ? [pauseScreen(r, {resume: this.togglePause, settings: () => openSettings(this.save), leave: this.askLeave})]
         : [])))
     this.corner.replaceChildren(...(phase === 'battle'
-      ? [h('button', {textContent: '離開', onclick: this.askLeave}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})]
+      ? [r!.isHost && h('button', {textContent: r!.paused ? '繼續' : '暫停', title: 'Esc', onclick: this.togglePause}), h('button', {textContent: '離開', onclick: this.askLeave}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})].filter(b => !!b)
       : []))
   }
 }

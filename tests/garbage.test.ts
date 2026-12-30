@@ -62,16 +62,24 @@ it('沒壓到炸彈不會爆，整行填滿也不算一般消行', () => {
   expect(locks[0].bombs).toBe(0)
   expect(e.grid[ROWS - 1]).toContain(BOMB)
 })
-it('中間隔著普通行就不會連鎖；緊鄰的行被消除會引爆', () => {
+it('中間隔著普通行就不會連鎖', () => {
   const {e, locks} = make()
   bombs(e, [0, 0, 0])
   e.grid[ROWS - 2] = [0, 1, 1, 1, 1, 1, 1, 1, 1, 0]
   e.grid[ROWS - 3] = makeRow({at: 0})
   e.press('hard')
   expect(locks[0].bombs).toBe(1)
-
+})
+it('緊鄰的行被消除但方塊沒碰到炸彈，就不會爆', () => {
+  const {e, locks} = make()
+  bombs(e, [8])
+  e.grid[ROWS - 2] = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
+  e.press('hard')
+  expect(locks[0]).toEqual({lines: 1, bombs: 0, tspin: 'none'})
+  expect(e.grid[ROWS - 1]).toEqual(makeRow({at: 8}))
+  // 消行的方塊同時碰到炸彈時，兩邊都算
   const b = make()
-  bombs(b.e, [8])
+  bombs(b.e, [1])
   b.e.grid[ROWS - 2] = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1]
   b.e.press('hard')
   expect(b.locks[0]).toEqual({lines: 1, bombs: 1, tspin: 'none'})

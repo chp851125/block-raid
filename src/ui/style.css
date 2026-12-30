@@ -131,3 +131,11 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .title nav button::before, .title nav button::after, .lobby footer .primary::before, .lobby footer .primary::after {content: ""; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: #f5d684; transform: rotate(45deg); box-shadow: 0 0 6px rgba(245, 214, 132, .6)}
 .title nav button::before, .lobby footer .primary::before {left: 13px}
 .title nav button::after, .lobby footer .primary::after {right: 13px}
+/* 完成的關卡：綠邊與蠟印 */
+.grid .done:not(.on) {--tone: #3d5c44, #263a2c, #141f18}
+.seal {position: absolute; top: -6px; right: -4px; font-style: normal; font-size: 12px; line-height: 20px; padding: 0 7px; border-radius: 10px; color: #fff3d4; background: radial-gradient(circle at 60% 30%, #6fc985, #2e7a47 70%); box-shadow: 0 1px 4px #000; border: 1px solid #f5d684}
+.options .grid {padding-top: 6px}
+.tally {grid-column: 1 / -1}
+.pause {text-align: center; display: grid; gap: 14px; width: 340px}
+.pause nav {display: grid; gap: 10px}
+#screen:has(.pause) {background: rgba(5, 3, 10, .6)}

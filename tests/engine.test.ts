@@ -93,8 +93,12 @@ describe('操作', () => {
   it('按住往下是一格一格落，不會瞬間到底；貼地後還來得及轉', () => {
     const {e, locks} = make(T)
     e.active!.y = HIDDEN
+    // 還沒等到下一格畫面就放開也算一格
     e.press('soft')
-    e.update(1)
+    e.release('soft')
+    expect(e.active!.y).toBe(HIDDEN + 1)
+    e.active!.y = HIDDEN
+    e.press('soft')
     expect(e.active!.y).toBe(HIDDEN + 1)
     e.update(FEEL.softMs * 3)
     expect(e.active!.y).toBe(HIDDEN + 4)

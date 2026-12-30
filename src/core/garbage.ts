@@ -44,12 +44,9 @@ export function chain(grid: Grid, seeds: number[]): number[] {
   return [...hit].sort((a, b) => a - b)
 }
 
-/** 引爆條件：剛落下的方塊壓在炸彈上，或緊鄰的行被消除 */
-export const detonated = (grid: Grid, cells: readonly (readonly [number, number])[], cleared: number[]) =>
-  chain(grid, [
-    ...cells.flatMap(([x, y]) => (y + 1 < ROWS && y >= 0 && grid[y + 1][x] === BOMB ? [y + 1] : [])),
-    ...cleared.flatMap(y => [y - 1, y + 1])
-  ])
+/** 引爆條件：剛落下的方塊直接碰到炸彈格。旁邊的行被消除不算。 */
+export const detonated = (grid: Grid, cells: readonly (readonly [number, number])[]) =>
+  chain(grid, cells.flatMap(([x, y]) => (y + 1 < ROWS && y >= 0 && grid[y + 1][x] === BOMB ? [y + 1] : [])))
 
 /** 把最底下 n 行有方塊的普通行改成炸彈行；炸彈放在堆得最低的那一欄，才壓得到 */
 export function plantMines(grid: Grid, n: number): Grid {
