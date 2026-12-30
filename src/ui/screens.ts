@@ -1,12 +1,11 @@
 import {MAX_PLAYERS} from '../config/app'
-import {placeOf} from '../core/modes'
-import {characterOf} from '../data/characters'
+import {CHARACTERS, characterOf} from '../data/characters'
 import {itemOf} from '../data/items'
-import {STAGES} from '../data/stages'
 import type {Room} from '../game/room'
 import {NAME_MAX} from '../net/nickname'
 import {cleanRoomId, PASSWORD_MAX, PASSWORD_MIN, ROOM_LENGTH} from '../net/roomCode'
 import {h, modal} from './dom'
+import {openHelp} from './helpPanel'
 import {heroPicker} from './heroPicker'
 import {heroPortrait} from './portrait'
 import {questPicker} from './questPicker'
@@ -55,7 +54,9 @@ export function titleScreen(menu: Menu, name: string, invite: string) {
       h('button', {className: 'primary', textContent: '單人遠征', onclick: () => menu.solo()}),
       h('button', {textContent: '建立房間', onclick: () => open(false)}),
       h('button', {textContent: '加入房間', onclick: () => open(true)}),
-      h('button', {textContent: '設定', onclick: () => menu.settings()})))
+      h('button', {textContent: '玩法說明', onclick: openHelp}),
+      h('button', {textContent: '設定', onclick: () => menu.settings()})),
+    h('div', {className: 'lineup'}, ...CHARACTERS.map(c => heroPortrait(c.id, 0, 150))))
 }
 
 export function waitScreen(cancel: () => void) {
@@ -94,31 +95,11 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
 }
 
 /** 商店按鈕，順便顯示金幣與這場要帶的道具 */
-function shopButton(room: Room, open: () => void) {
+export function shopButton(room: Room, open: () => void) {
   const p = room.state.members.find(m => m.id === room.me)?.purse
   if (!p) return null
   return h('div', {className: 'bar left'},
     h('button', {textContent: '商店與外觀', onclick: open}),
     h('strong', {className: 'coins', textContent: `金幣 ${p.coins.toLocaleString()}`}),
     h('span', {className: 'hint', textContent: `攜帶道具：${p.loadout.map(i => itemOf(i)?.name).join('、') || '無'}`}))
-}
-
-export function resultScreen(room: Room, shop: () => void) {
-  const b = room.client.state!
-  return h('main', {className: 'panel lobby'},
-    h('h2', {textContent: `${placeOf(room.state.choice, room.state.run.floor)}　${b.result === 'won' ? '討伐成功' : '遠征失敗'}`}),
-    h('ul', {className: 'members'}, ...b.fighters.map(f => h('li', {}, h('b', {textContent: f.name}), `傷害 ${f.stats.damage.toLocaleString()}`))),
-    h('p', {textContent: `每人獲得 ${room.state.earned} 金幣`}),
-    h('footer', {}, shopButton(room, shop), room.isHost
-      ? h('div', {className: 'bar'},
-          h('button', {textContent: '回到大廳', onclick: () => room.act({a: 'lobby'})}),
-          h('button', {className: 'primary', textContent: nextLabel(room), onclick: () => room.act({a: 'next'})}))
-      : h('p', {textContent: '等待房主…'})))
-}
-
-function nextLabel(room: Room) {
-  const {choice: c, run} = room.state
-  const won = room.client.state!.result === 'won'
-  if (c.mode === 'tower') return won ? `前往第 ${run.floor + 1} 層` : '從第 1 層再來'
-  return won && c.mode === 'stage' && c.stage < STAGES.length - 1 ? '下一關' : '再打一次'
 }

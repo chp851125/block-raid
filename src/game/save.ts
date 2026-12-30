@@ -13,7 +13,7 @@ export interface Profile {
 }
 export const newProfile = (): Profile => ({char: CHARACTERS[0].id, purse: newPurse(), progress: newProgress()})
 
-const KEY = 'block-raid'
+export const SAVE_KEY = 'block-raid'
 const PREFIX = 'BR1-'
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -60,7 +60,7 @@ export class SaveFile {
 
   load(): SaveData | null {
     try {
-      return cleanSave(JSON.parse(this.store?.getItem(KEY) ?? 'null'))
+      return cleanSave(JSON.parse(this.store?.getItem(SAVE_KEY) ?? 'null'))
     } catch {
       return null
     }
@@ -69,7 +69,7 @@ export class SaveFile {
   write(d: SaveData): boolean {
     try {
       if (!this.store) return false
-      this.store.setItem(KEY, JSON.stringify(d))
+      this.store.setItem(SAVE_KEY, JSON.stringify(d))
       return true
     } catch {
       return false
@@ -77,7 +77,7 @@ export class SaveFile {
   }
   erase() {
     try {
-      this.store?.removeItem(KEY)
+      this.store?.removeItem(SAVE_KEY)
     } catch { /* 沒有儲存空間就沒有東西要刪 */ }
   }
 }

@@ -1,8 +1,9 @@
+import {sound} from '../audio/sound'
 import type {Action} from '../core/engine'
 import {placeOf} from '../core/modes'
 import {bindInput} from '../game/input'
 import {Room, type RoomEvents} from '../game/room'
-import {newProfile, SaveFile, type Profile, type SaveData} from '../game/save'
+import {newProfile, SAVE_KEY, SaveFile, type Profile, type SaveData} from '../game/save'
 import {settings, type KeyAction} from '../game/settings'
 import {startTicker} from '../game/ticker'
 import {cleanRoomId, createRoomId} from '../net/roomCode'
@@ -10,7 +11,8 @@ import {CLOSE_TEXT} from '../net/session'
 import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import {h, modalOpen, ui} from './dom'
-import {lobbyScreen, resultScreen, titleScreen, waitScreen} from './screens'
+import {resultScreen} from './resultScreen'
+import {lobbyScreen, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {openShop, refreshShop} from './shopPanel'
@@ -50,8 +52,18 @@ export class App implements BattleModel {
     bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => this.room?.client.engine?.releaseAll()},
       () => !modalOpen() && this.room?.state.phase === 'battle')
     // 分頁在背景時畫面不會更新，改由 Worker 接手推進
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), true)
     startTicker(50, () => performance.now() - this.last > 100 && this.step())
     addEventListener('pagehide', () => this.leaveRoom())
+    // 別的分頁改了存檔：關閉紀錄要一起關，新進度也不能被這裡的舊資料蓋掉
+    addEventListener('storage', e => {
+      if (e.key !== null && e.key !== SAVE_KEY) return
+      const d = this.file.load()
+      if (!d) this.recording = false
+      else if (!this.room) this.restore(d, true)
+      this.shown = ''
+      this.render()
+    })
     addEventListener('pageshow', e => e.persisted && this.render())
     this.render()
   }
@@ -61,6 +73,8 @@ export class App implements BattleModel {
     const now = performance.now()
     const dt = Math.min(now - this.last, 2000)
     this.last = now
+    const battling = this.room?.state.phase === 'battle'
+    sound.update(!battling ? 'menu' : this.room!.client.state?.result === 'none' ? 'battle' : 'quiet', this.room?.client.state?.enemy.phase)
     // 單人開著設定時暫停
     if (this.room?.solo && modalOpen()) return
     this.room?.update(dt)
@@ -115,7 +129,8 @@ export class App implements BattleModel {
   })
 
   private leaveRoom() {
-    this.room?.leave()
+    if (!this.room) return
+    this.room.leave()
     this.save()
     this.room = null
   }
