@@ -113,7 +113,7 @@ class Sound {
     this.tone(f, 0.22, {vol, at: 0.05})
     this.tone(f * 1.5, 0.28, {vol, at: 0.13})
     if (n >= 3) this.tone(f * 2, 0.32, {vol: vol * 0.8, at: 0.21})
-    if (n >= 6) this.tone(f, 0.4, {type: 'sawtooth', vol: 0.07, at: 0.05}), this.tone(f / 2, 0.4, {vol: 0.22, at: 0.05})
+    if (n >= 6) this.tone(f, 0.4, {type: 'sawtooth', vol: 0.07, at: 0.05})
     if (n >= 9) this.bell(f, 1, 0.16, 0.21)
     if (n >= CLIMB_MAX) this.noise(0.5, 900, 7000, 0.14, 0.05)
   }
