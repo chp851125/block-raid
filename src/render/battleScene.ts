@@ -1,16 +1,22 @@
 import Phaser from 'phaser'
-import {FEEL} from '../config/feel'
 import {VIEW} from '../config/app'
-import type {Engine} from '../core/engine'
+import {FEEL} from '../config/feel'
+import {Battle, type Notice} from '../core/battle'
+import type {BattleClient} from '../game/battleClient'
+import {settings} from '../game/settings'
 import {drawBackdrop} from './backdrop'
 import {BoardView} from './boardView'
+import {BossView} from './bossView'
 import {frame, label, PieceIcon} from './hud'
 import {paintCells, paintTexture} from './textures'
 import {COLOR} from './theme'
+import {TopBar} from './topBar'
 
 /** 畫面要顯示的東西；場景只讀不改。 */
 export interface BattleModel {
-  engine: Engine | null
+  client: BattleClient | null
+  /** 關卡或樓層名稱 */
+  place: string
   update(dt: number): void
 }
 
@@ -18,6 +24,15 @@ export class BattleScene extends Phaser.Scene {
   private board!: BoardView
   private hold!: PieceIcon
   private next: PieceIcon[] = []
+  private top!: TopBar
+  private boss: BossView | null = null
+  private battleId = ''
+  private garbage!: Phaser.GameObjects.Text
+  private combo!: Phaser.GameObjects.Text
+  private banner!: Phaser.GameObjects.Text
+  private curtain!: Phaser.GameObjects.Container
+  private lockMark!: Phaser.GameObjects.Text
+  private meter!: Phaser.GameObjects.Graphics
 
   constructor(private model: BattleModel) {
     super('battle')
@@ -27,24 +42,98 @@ export class BattleScene extends Phaser.Scene {
     paintCells(this)
     paintTexture(this, 'backdrop', VIEW.w, VIEW.h, drawBackdrop)
     this.add.image(0, 0, 'backdrop').setOrigin(0)
+    this.top = new TopBar(this)
     this.board = new BoardView(this, 560, 104)
+    this.meter = this.add.graphics()
     const g = this.add.graphics()
-    frame(g, 420, 104, 118, 120)
-    label(this, 479, 126, '暫存', 17, COLOR.sub, 0.5)
+    const side = (y: number, h: number, title: string) => {
+      frame(g, 420, y, 118, h)
+      label(this, 479, y + 22, title, 17, COLOR.sub, 0.5)
+    }
+    side(104, 120, '暫存')
     this.hold = new PieceIcon(this, 479, 176)
+    this.lockMark = label(this, 479, 176, '鎖住', 24, '#ff8a6a', 0.5).setStroke('#000000', 6).setVisible(false)
+    side(382, 92, '連擊')
+    this.combo = label(this, 479, 440, '', 32, '#ffb060', 0.5)
+    side(490, 92, '待收垃圾')
+    this.garbage = label(this, 479, 548, '', 28, COLOR.text, 0.5)
     frame(g, 952, 104, 112, 400)
     label(this, 1008, 126, '接下來', 17, COLOR.sub, 0.5)
     this.next = Array.from({length: FEEL.preview}, (_, i) => new PieceIcon(this, 1008, 176 + i * 72))
+    this.curtain = this.add.container(0, 0, [
+      this.add.rectangle(958, 146, 100, 350, 0x000000, 0.96).setOrigin(0),
+      label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
+    ])
+    this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
 
   update(_time: number, dt: number) {
-    this.model.update(Math.min(dt, 100))
-    const e = this.model.engine
+    this.model.update(Math.min(dt, 250))
+    const {client} = this.model
+    const s = client?.state
+    if (!client || !s) return
+    if (s.id !== this.battleId) {
+      this.battleId = s.id
+      this.boss?.destroy()
+      this.boss = new BossView(this, 1330, 500, s.enemy.boss)
+      this.top.reset()
+      if (s.enemy.phase) this.boss.enrage(s.enemy.phase)
+    }
+    const b = new Battle(s)
+    this.top.draw(b, client.now, this.model.place)
+    for (const n of client.notices.splice(0)) this.show(n)
+    this.drawSelf(client)
+    this.drawBanner(client)
+    if (s.result === 'won') this.boss?.die()
+  }
+
+  private drawSelf(client: BattleClient) {
+    const e = client.engine
     if (!e) return
-    for (const fx of e.fx.splice(0)) this.board.play(fx)
+    for (const fx of e.fx.splice(0)) {
+      this.board.play(fx)
+      if (fx.t === 'rise' && settings.shake) this.cameras.main.shake(140, 0.0018 * fx.rows * settings.shake)
+    }
     this.board.draw(e)
-    this.hold.show(e.hold, e.holdUsed)
+    this.hold.show(e.hold, e.holdUsed || e.holdLocked)
+    this.lockMark.setVisible(e.holdLocked)
     const queue = e.preview
     this.next.forEach((n, i) => n.show(queue[i]))
+    this.curtain.setVisible(client.blind)
+    const combo = client.self?.chain.combo ?? -1
+    this.combo.setText(combo > 0 ? `× ${combo}` : '—')
+    const n = e.pending.length
+    this.garbage.setText(n ? `${n} 行` : '—').setColor(n > 4 ? '#ff6a50' : COLOR.text)
+    // 盤面左緣的紅條：即將升上來幾行
+    this.meter.clear().fillStyle(0xff5130).fillRect(552, 104 + this.board.h - Math.min(20, n) * 37, 6, Math.min(20, n) * 37)
+  }
+
+  private drawBanner(client: BattleClient) {
+    const s = client.state!
+    const wait = Math.ceil(-client.now / 1000)
+    this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
+  }
+
+  private show(n: Notice) {
+    if (n.n === 'damage') this.boss?.hurt(n.amount)
+    else if (n.n === 'attack') {
+      this.boss?.attack()
+      if (n.targets.includes(this.model.client!.me)) this.orb(this.board.x + this.board.w / 2, this.board.y + this.board.h - 40)
+    } else if (n.n === 'phase') {
+      this.boss?.enrage(this.model.client!.state!.enemy.phase)
+      this.shout(n.name, '#ff6a50')
+    }
+  }
+
+  /** BOSS 丟出的攻擊彈 */
+  private orb(x: number, y: number) {
+    const o = this.add.circle(1250, 440, 16, 0xff6a3c).setStrokeStyle(6, 0xffc070, 0.6)
+    this.tweens.add({targets: o, x, y, duration: 260, ease: 'Quad.easeIn', onComplete: () => o.destroy()})
+  }
+
+  private shout(text: string, color: string) {
+    const t = label(this, 1330, 180, text, 46, color, 0.5).setStroke('#1a0a12', 10).setScale(0.6)
+    this.tweens.add({targets: t, scale: 1, duration: 220, ease: 'Back.easeOut'})
+    this.tweens.add({targets: t, alpha: 0, delay: 1500, duration: 400, onComplete: () => t.destroy()})
   }
 }

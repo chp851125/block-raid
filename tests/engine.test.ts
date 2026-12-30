@@ -135,7 +135,7 @@ describe('消行與 T-Spin', () => {
     e.press('cw')
     for (let i = 0; i < 9; i++) e.press('left'), e.release('left')
     e.press('hard')
-    expect(locks).toEqual([{lines: 4, tspin: 'none'}])
+    expect(locks).toEqual([{lines: 4, bombs: 0, tspin: 'none'}])
     expect(e.grid.flat().every(c => c === 0)).toBe(true)
   })
   it('T-Spin 雙消', () => {
@@ -144,13 +144,13 @@ describe('消行與 T-Spin', () => {
     e.active = {piece: T, rot: 1, x: 1, y: ROWS - 3}
     e.press('cw')
     e.press('hard')
-    expect(locks[0]).toEqual({lines: 2, tspin: 'full'})
+    expect(locks[0]).toEqual({lines: 2, bombs: 0, tspin: 'full'})
   })
   it('沒有旋轉進去就不算 T-Spin', () => {
     const {e, locks} = make(T)
     fill(e, ['#...######', '##.#######'])
     e.active = {piece: T, rot: 2, x: 1, y: HIDDEN}
     e.press('hard')
-    expect(locks[0]).toEqual({lines: 2, tspin: 'none'})
+    expect(locks[0]).toEqual({lines: 2, bombs: 0, tspin: 'none'})
   })
 })

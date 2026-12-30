@@ -1,6 +1,7 @@
 import {DEFAULT_HANDLING, FEEL, type Handling} from '../config/feel'
 import {Bag} from './bag'
-import {cellsOf, COLS, dropped, emptyGrid, fits, HIDDEN, removeRows, ROWS, type Active, type Grid} from './board'
+import {cellsOf, clearBottom, COLS, dropped, emptyGrid, fits, HIDDEN, removeRows, ROWS, type Active, type Grid} from './board'
+import {BOMB, chain, detonated, fullRows, plantMines, pushGarbage, type GarbageRow} from './garbage'
 import {I, kicks, O, T, type Piece} from './pieces'
 
 export type Action = 'left' | 'right' | 'soft' | 'hard' | 'cw' | 'ccw' | 'flip' | 'hold'
@@ -8,7 +9,10 @@ export type TSpin = 'none' | 'mini' | 'full'
 
 /** 落塊結果；傷害由房主依這份事件計算。 */
 export interface LockResult {
+  /** 一般消行 */
   lines: number
+  /** 炸掉的行 */
+  bombs: number
   tspin: TSpin
 }
 
@@ -18,6 +22,8 @@ export type Fx =
   | {t: 'hard'; cells: (readonly [number, number])[]; from: number}
   | {t: 'lock'; cells: (readonly [number, number])[]; piece: Piece}
   | {t: 'clear'; rows: {y: number; cells: number[]}[]; result: LockResult}
+  | {t: 'rise'; rows: number}
+  | {t: 'sweep'; rows: {y: number; cells: number[]}[]}
 
 /** 單人盤面。只管自己的盤面，不知道傷害與隊友。 */
 export class Engine {
@@ -26,6 +32,12 @@ export class Engine {
   hold: Piece | null = null
   holdUsed = false
   over = false
+  /** 等著從底部升上來的垃圾行 */
+  pending: GarbageRow[] = []
+  /** 保護期間垃圾行不會升上來 */
+  guarded = false
+  /** 暫存被鎖住 */
+  holdLocked = false
   fx: Fx[] = []
   onLock: (r: LockResult) => void = () => {}
   onTopOut: () => void = () => {}
@@ -174,7 +186,7 @@ export class Engine {
   }
 
   protected canHold() {
-    return !this.holdUsed
+    return !this.holdUsed && !this.holdLocked
   }
 
   private swapHold() {
@@ -219,20 +231,88 @@ export class Engine {
     const cells = cellsOf(a)
     for (const [x, y] of cells) if (y >= 0) this.grid[y][x] = a.piece
     this.fx.push({t: 'lock', cells, piece: a.piece})
-    const lines = this.resolve(cells, tspin)
-    this.onLock({lines, tspin})
+    const result = this.resolve(cells, tspin)
+    this.onLock(result)
     if (this.over) return
+    const gone = result.lines + result.bombs
     // 整塊都停在看不見的地方就是堆滿了
-    if (!lines && cells.every(([, y]) => y < HIDDEN)) return this.topOut()
+    if (!gone && cells.every(([, y]) => y < HIDDEN)) return this.topOut()
+    // 消行抵銷待收的垃圾行；沒消行才會升上來
+    if (gone) this.pending.splice(0, gone)
+    else if (!this.rise()) return this.topOut()
     this.spawn()
   }
 
-  /** 消行，回傳實際消掉幾行 */
-  protected resolve(_cells: (readonly [number, number])[], tspin: TSpin): number {
-    const full = this.grid.flatMap((r, y) => (r.every(c => c !== 0) ? [y] : []))
-    if (!full.length) return 0
-    this.fx.push({t: 'clear', rows: full.map(y => ({y, cells: this.grid[y]})), result: {lines: full.length, tspin}})
-    this.grid = removeRows(this.grid, full)
-    return full.length
+  private rise(): boolean {
+    if (!this.pending.length || this.guarded) return true
+    const rows = this.pending.splice(0, FEEL.riseMax)
+    const {grid, overflow} = pushGarbage(this.grid, rows)
+    this.grid = grid
+    this.fx.push({t: 'rise', rows: rows.length})
+    return !overflow
+  }
+
+  /** 消行與引爆，回傳實際清掉幾行 */
+  protected resolve(cells: (readonly [number, number])[], tspin: TSpin): LockResult {
+    const full = fullRows(this.grid)
+    const blown = detonated(this.grid, cells, full)
+    const result = {lines: full.length, bombs: blown.length, tspin}
+    const rows = [...full, ...blown]
+    if (rows.length) {
+      this.fx.push({t: 'clear', rows: this.snapshot(rows), result})
+      this.grid = removeRows(this.grid, rows)
+    }
+    return result
+  }
+
+  private snapshot(rows: number[]) {
+    return rows.map(y => ({y, cells: this.grid[y]}))
+  }
+
+  /** 盤面變動後，正在落下的方塊若被卡住就往上推 */
+  private settle() {
+    const a = this.active
+    if (!a) return
+    while (a.y > -3 && !fits(this.grid, a)) a.y--
+  }
+
+  /** 技能或道具清掉底部幾行，不算消行 */
+  sweep(n: number) {
+    if (this.over) return
+    const rows = Array.from({length: n}, (_, i) => ROWS - 1 - i)
+    this.fx.push({t: 'sweep', rows: this.snapshot(rows)})
+    this.grid = clearBottom(this.grid, n)
+    this.settle()
+  }
+
+  /** 復活：清掉底部幾行後繼續 */
+  revive(rows: number) {
+    this.over = false
+    this.pending = []
+    this.sweep(rows)
+    // 緩衝區可能還有殘塊，清掉才有地方出生
+    for (let y = 0; y < HIDDEN; y++) this.grid[y] = Array(COLS).fill(0)
+    this.spawn()
+  }
+
+  /** 接下來 n 塊換成指定方塊 */
+  forceNext(n: number, piece: Piece) {
+    this.bag.replace(n, piece)
+  }
+
+  mine(n: number) {
+    this.grid = plantMines(this.grid, n)
+    this.settle()
+  }
+
+  /** 引爆盤面上最高的一個炸彈（會連鎖），不算消行 */
+  fuse(): boolean {
+    const y = this.grid.findIndex(r => r.includes(BOMB))
+    if (y < 0 || this.over) return false
+    const rows = chain(this.grid, [y])
+    this.fx.push({t: 'sweep', rows: this.snapshot(rows)})
+    this.grid = removeRows(this.grid, rows)
+    this.settle()
+    return true
   }
 }

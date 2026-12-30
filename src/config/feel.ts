@@ -5,7 +5,9 @@ export const FEEL = {
   /** 貼地後最多可重置鎖定延遲幾次 */
   lockResets: 15,
   softFactor: 20,
-  preview: 5
+  preview: 5,
+  /** 一次落塊最多升上幾行垃圾 */
+  riseMax: 8
 }
 
 export interface Handling {
