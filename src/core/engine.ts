@@ -128,7 +128,7 @@ export class Engine {
   }
 
   private fall(dt: number) {
-    const step = this.held.soft ? FEEL.softMs : FEEL.gravityMs
+    const step = this.held.soft ? this.handling.soft : FEEL.gravityMs
     this.fallT = Math.min(this.fallT + dt, step * ROWS)
     while (this.active && this.fallT >= step && this.canMove(0, 1)) {
       this.fallT -= step

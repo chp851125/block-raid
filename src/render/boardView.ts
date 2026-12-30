@@ -52,8 +52,12 @@ export class BoardView {
     this.cells[row * COLS + x].setTexture(cellKey(value)).setVisible(true).setAlpha(alpha)
   }
 
-  draw(e: Engine) {
+  clear() {
     for (const im of this.cells) im.setVisible(false)
+  }
+
+  draw(e: Engine) {
+    this.clear()
     e.grid.forEach((r, y) => r.forEach((v, x) => v && this.put(x, y, v, e.over ? 0.45 : 1)))
     if (!e.active) return
     for (const [x, y] of cellsOf(e.ghost!)) this.put(x, y, e.active.piece, 0.28)

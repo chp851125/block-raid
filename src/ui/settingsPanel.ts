@@ -47,12 +47,14 @@ export function openSettings(onChange: () => void = () => {}) {
   const render = () => {
     const [dasMin, dasMax] = HANDLING_RANGE.das
     const [arrMin, arrMax] = HANDLING_RANGE.arr
+    const [softMin, softMax] = HANDLING_RANGE.soft
     const percent = (v: number) => `${Math.round(v * 100)}%`
     body.replaceChildren(
       h('section', {},
         h('h3', {textContent: '手感'}),
         slider('DAS（開始連續移動）', dasMin, dasMax, 5, settings.handling.das, v => `${v} 毫秒`, v => (settings.handling.das = v)),
         slider('ARR（連續移動間隔）', arrMin, arrMax, 1, settings.handling.arr, v => (v ? `${v} 毫秒` : '瞬間'), v => (settings.handling.arr = v)),
+        slider('加速往下（每格間隔，越小越快）', softMin, softMax, 5, settings.handling.soft, v => `${v} 毫秒`, v => (settings.handling.soft = v)),
         h('h3', {textContent: '畫面與聲音'}),
         level('畫面震動', 'shake'),
         level('閃光特效', 'flash'),

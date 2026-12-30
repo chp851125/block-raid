@@ -179,6 +179,7 @@ export class Room {
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
     else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
     else if (a.a === 'pause' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') s.paused = !!a.on
+    else if (a.a === 'quit' && s.phase === 'battle' && this.battle) this.quit(who)
     else if (a.a === 'lobby' && byHost) {
       this.settle()
       s.paused = false
@@ -206,6 +207,17 @@ export class Room {
       const m = this.state.members.find(x => x.id === f.id)
       if (m) consume(m.purse, f.used.splice(0), this.solo)
     }
+  }
+
+  /** 中途退出：移出戰鬥但留在房間；用掉的道具與技能照算 */
+  private quit(who: number) {
+    const b = this.battle!
+    this.settle()
+    if (b.fighter(who)?.skill === false) this.state.run.used.push(who)
+    b.leave(who)
+    this.client.sync(b.s)
+    // 暫停中不會定期廣播，直接送一次
+    this.session?.send({t: 'battle', s: b.s})
   }
 
   /** 開始新的一趟：技能次數重算，爬塔從第 1 層開始 */
@@ -267,7 +279,7 @@ export class Room {
 
   private finish() {
     const s = this.state
-    s.run.used = this.battle!.s.fighters.filter(f => !f.skill).map(f => f.id)
+    s.run.used = [...new Set([...s.run.used, ...this.battle!.s.fighters.filter(f => !f.skill).map(f => f.id)])]
     const {enemy, result, fighters} = this.battle!.s
     const won = result === 'won'
     this.settle()
