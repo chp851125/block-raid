@@ -2,10 +2,10 @@ import {DEFAULT_HANDLING, DEFAULT_TEMPO, FEEL, type Handling, type Tempo} from '
 import {Bag} from './bag'
 import {cellsOf, clearBottom, COLS, dropped, emptyGrid, fits, HIDDEN, removeRows, ROWS, type Active, type Grid} from './board'
 import {BOMB, chain, detonated, fullRows, plantMines, pushGarbage, type GarbageRow} from './garbage'
-import {I, kicks, O, T, type Piece} from './pieces'
+import {I, O, type Piece} from './pieces'
+import {tspinOf, turned, type TSpin} from './tspin'
 
 export type Action = 'left' | 'right' | 'soft' | 'hard' | 'cw' | 'ccw' | 'flip' | 'hold'
-export type TSpin = 'none' | 'mini' | 'full'
 
 /** 落塊結果；傷害由房主依這份事件計算。 */
 export interface LockResult {
@@ -24,6 +24,9 @@ export type Fx =
   | {t: 'clear'; rows: {y: number; cells: number[]}[]; result: LockResult}
   | {t: 'rise'; rows: number}
   | {t: 'sweep'; rows: {y: number; cells: number[]}[]}
+
+/** 方塊的出生位置 */
+export const entry = (piece: Piece): Active => ({piece, rot: 0, x: piece === O ? 4 : 3, y: HIDDEN - 2 - (piece === I ? 1 : 0)})
 
 /** 某一塊剛出現時的盤面，復原用 */
 export interface Mark {
@@ -198,12 +201,10 @@ export class Engine {
   private rotate(turn: number) {
     const a = this.active
     if (this.over || !a) return
-    const rot = (a.rot + turn) % 4
-    const at = kicks(a.piece, a.rot, rot).findIndex(([dx, dy]) => fits(this.grid, {...a, rot, x: a.x + dx, y: a.y - dy}))
-    if (at < 0) return
-    const [dx, dy] = kicks(a.piece, a.rot, rot)[at]
-    this.active = {...a, rot, x: a.x + dx, y: a.y - dy}
-    this.spin = at
+    const to = turned(this.grid, a, turn)
+    if (!to) return
+    this.active = to.at
+    this.spin = to.kick
     this.touched()
     this.fx.push({t: 'rotate'})
   }
@@ -235,8 +236,7 @@ export class Engine {
     this.holdUsed = false
     this.fallT = this.lockT = this.resets = 0
     this.spin = -1
-    const x = piece === O ? 4 : 3
-    this.active = {piece, rot: 0, x, y: HIDDEN - 2 - (piece === I ? 1 : 0)}
+    this.active = entry(piece)
     if (!fits(this.grid, this.active)) this.topOut()
     else if (this.canMove(0, 1)) this.active.y++
   }
@@ -249,18 +249,9 @@ export class Engine {
     this.onTopOut()
   }
 
-  private tspin(a: Active): TSpin {
-    if (a.piece !== T || this.spin < 0) return 'none'
-    const solid = (x: number, y: number) => x < 0 || x >= COLS || y >= ROWS || (y >= 0 && this.grid[y][x] !== 0)
-    // 由左上起順時針的四個角；尖端朝向的兩角是正面
-    const c = [solid(a.x, a.y), solid(a.x + 2, a.y), solid(a.x + 2, a.y + 2), solid(a.x, a.y + 2)]
-    if (c.filter(Boolean).length < 3) return 'none'
-    return (c[a.rot] && c[(a.rot + 1) % 4]) || this.spin === 4 ? 'full' : 'mini'
-  }
-
   protected lock() {
     const a = this.active!
-    const tspin = this.tspin(a)
+    const tspin = tspinOf(this.grid, a, this.spin)
     const cells = cellsOf(a)
     for (const [x, y] of cells) if (y >= 0) this.grid[y][x] = a.piece
     this.fx.push({t: 'lock', cells, piece: a.piece})

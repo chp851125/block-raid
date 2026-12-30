@@ -2,10 +2,9 @@ import {DEFAULT_TEMPO, type Tempo} from '../config/feel'
 import {ROWS} from './board'
 import {Engine, type Action, type LockResult, type Mark} from './engine'
 import {rollGarbage} from './garbage'
+import {findSpin, type Cells} from './path'
 import type {Piece} from './pieces'
 import {rand, type RngState} from './rng'
-
-export type Cells = readonly (readonly [number, number])[]
 
 /** 練習場：畫面只需要知道這些，不分自由練習或教學 */
 export interface Training {
@@ -45,8 +44,10 @@ export interface FreeOptions {
   speed: keyof typeof SPEEDS
   lock: keyof typeof LOCKS
   rise: keyof typeof RISES
+  /** 標出盤面上能 T 轉的位置 */
+  spots: boolean
 }
-export const freeOptions = (): FreeOptions => ({speed: 'normal', lock: 'normal', rise: 'none'})
+export const freeOptions = (): FreeOptions => ({speed: 'normal', lock: 'normal', rise: 'none', spots: false})
 
 export interface FreeStats {
   pieces: number
@@ -61,7 +62,8 @@ const HISTORY = 200
 export class FreePractice implements Training {
   engine!: Engine
   stats!: FreeStats
-  readonly target: Cells | null = null
+  /** 目前盤面最好的 T 轉位置 */
+  private spot: Cells | null = null
   readonly canHold = true
   /** 堆滿清空過幾次，畫面用來提示 */
   wipes = 0
@@ -80,6 +82,9 @@ export class FreePractice implements Training {
   get next() {
     return this.engine.preview
   }
+  get target() {
+    return this.options.spots ? this.spot : null
+  }
   private get tempo(): Tempo {
     return {gravity: SPEEDS[this.options.speed].gravity, lock: LOCKS[this.options.lock].lock}
   }
@@ -90,8 +95,13 @@ export class FreePractice implements Training {
     this.past = []
     this.riseT = 0
     this.locked = false
-    this.now = e.mark()
+    this.remember(e.mark())
     e.onLock = r => this.count(r)
+  }
+
+  private remember(m: Mark) {
+    this.now = m
+    this.spot = findSpin(m.grid)
   }
 
   private count(r: LockResult) {
@@ -113,7 +123,7 @@ export class FreePractice implements Training {
     }
     if (!this.locked) return
     this.locked = false
-    this.now = this.engine.mark()
+    this.remember(this.engine.mark())
   }
 
   press(a: Action) {
@@ -141,6 +151,6 @@ export class FreePractice implements Training {
     if (!last) return
     this.engine.restore(last.mark)
     this.stats = last.stats
-    this.now = last.mark
+    this.remember(last.mark)
   }
 }
