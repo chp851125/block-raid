@@ -1,4 +1,4 @@
-import type {EnemySpec} from '../core/battle'
+import type {Choice, Progress} from '../core/modes'
 
 export interface Member {
   id: number
@@ -9,10 +9,13 @@ export interface Member {
 export interface RoomState {
   phase: 'lobby' | 'battle' | 'result'
   members: Member[]
-  select: EnemySpec
+  choice: Choice
+  progress: Progress
+  /** 一趟遠征：一般是一場戰鬥，爬塔是整趟 */
+  run: {seed: number; floor: number}
   /** 打過幾場，用來產生戰鬥代號 */
   rounds: number
 }
 
-/** 玩家對房間的要求，一律由房主驗證後執行 */
-export type RoomAction = {a: 'select'; spec: EnemySpec} | {a: 'start'} | {a: 'lobby'}
+/** 玩家對房間的要求，一律由房主驗證後執行。next：贏了往下打，輸了重來。 */
+export type RoomAction = {a: 'select'; choice: Choice} | {a: 'start'} | {a: 'next'} | {a: 'lobby'}
