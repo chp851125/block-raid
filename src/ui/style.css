@@ -174,3 +174,11 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .practice .tools {gap: 6px}
 .practice .tools button {padding: 3px 9px; font-size: 13px}
 @media (max-height: 800px) {.practice {gap: 5px; font-size: 14px; line-height: 1.42; padding: 20px 24px} .practice h2 {font-size: 20px} .keys kbd {border-bottom-width: 2px; padding: 0 8px}}
+/* 章節頁籤與關卡規則 */
+.chapters {margin: 10px 0 6px}
+.chapters button {padding: 3px 12px; font-size: 15px; line-height: 1.35}
+.chapters small {display: block; font-size: 12px; color: var(--sub)}
+.chapters .on small {color: var(--text)}
+.chapters .done:not(.on) {--tone: #3d5c44, #263a2c, #141f18}
+.quest aside .foes {margin-top: 6px; color: #ffb060}
+.quest aside .twists li {margin-bottom: 4px; padding: 4px 10px; border-left: 3px solid #ffb060; background: rgba(255, 176, 96, .1)}
