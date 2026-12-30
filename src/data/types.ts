@@ -6,8 +6,8 @@ export type TargetRule =
   | {type: 'all'}
 
 export type Effect =
-  /** 每行都是炸彈行；messy：每兩行換一個炸彈位置，要分好幾次才清得完 */
-  | {type: 'garbage'; rows: number; messy?: boolean}
+  /** 每行都是炸彈行，炸彈位置逐行隨機 */
+  | {type: 'garbage'; rows: number}
   /** 遮住預覽 */
   | {type: 'blind'; ms: number}
   /** 鎖住暫存 */

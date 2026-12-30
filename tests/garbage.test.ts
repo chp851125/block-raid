@@ -13,12 +13,15 @@ const make = () => {
 }
 const bombs = (e: Engine, ats: number[]) => ats.forEach((at, i) => (e.grid[ROWS - ats.length + i] = makeRow({at})))
 
-it('一次攻擊的炸彈對齊；messy 時每兩行換一欄', () => {
-  expect(new Set(rollGarbage({s: 5}, 6).map(r => r.at)).size).toBe(1)
-  const messy = rollGarbage({s: 5}, 20, true)
-  for (let i = 1; i < 20; i++) expect(messy[i].at === messy[i - 1].at).toBe(i % 2 === 1)
+it('每一行的炸彈位置各自隨機，十欄機會差不多，相鄰同欄純看機率', () => {
+  const rows = rollGarbage({s: 5}, 5000)
+  const count = Array(10).fill(0)
+  for (const {at} of rows) count[at]++
+  for (const n of count) expect(Math.abs(n - 500)).toBeLessThan(100)
+  const same = rows.filter((r, i) => i && r.at === rows[i - 1].at).length
+  expect(Math.abs(same - 500)).toBeLessThan(100)
   // 每一行都填滿，剛好一個炸彈
-  for (const r of messy.map(makeRow)) expect([r.filter(c => c === BOMB).length, r.filter(c => c === GARBAGE).length]).toEqual([1, 9])
+  for (const r of rows.slice(0, 20).map(makeRow)) expect([r.filter(c => c === BOMB).length, r.filter(c => c === GARBAGE).length]).toEqual([1, 9])
 })
 it('垃圾行把方塊頂出去算溢出', () => {
   const g = emptyGrid()

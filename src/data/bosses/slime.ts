@@ -9,7 +9,7 @@ export const slime: BossDef = {
   cd: 7800,
   coins: 50,
   moves: {
-    spit: {name: '黏液噴吐', target: {type: 'random', count: 1, perPlayer: 0.25}, effects: [{type: 'garbage', rows: 3, messy: true}], windup: 2400}
+    spit: {name: '黏液噴吐', target: {type: 'random', count: 1, perPlayer: 0.25}, effects: [{type: 'garbage', rows: 3}], windup: 2400}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['spit']}},
