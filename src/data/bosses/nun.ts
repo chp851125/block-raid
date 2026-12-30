@@ -1,0 +1,19 @@
+import type {BossDef} from '../types'
+
+export const nun: BossDef = {
+  id: 'nun',
+  name: '蝕燭修女',
+  kind: 'boss',
+  intro: '她為每位訪客點一根蠟燭，然後把燈全關掉。',
+  hp: 10000,
+  cd: 7600,
+  coins: 110,
+  moves: {
+    rain: {name: '燭雨', target: {type: 'random', count: 2, perPlayer: 0.4}, effects: [{type: 'garbage', rows: 2, bombs: 1}], windup: 2500},
+    dark: {name: '熄燈', target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'blind', ms: 5000}, {type: 'garbage', rows: 1}], windup: 2500, cd: 0.8}
+  },
+  phases: [
+    {at: 1, pattern: {type: 'sequence', moves: ['rain', 'rain', 'dark']}},
+    {at: 0.45, name: '長夜彌撒', pattern: {type: 'random', weights: {rain: 3, dark: 1}}, cd: 0.8, power: 1.4, enter: 'dark'}
+  ]
+}

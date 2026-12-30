@@ -25,3 +25,15 @@ export const DIFFICULTIES = {
   nightmare: {name: '惡夢', hp: 1.9, cd: 0.7, rows: 1.5, coins: 2.4, markRows: 10, markMs: 26_000}
 } as const
 export type Difficulty = keyof typeof DIFFICULTIES
+
+/** 無限爬塔的成長曲線 */
+export const TOWER = {
+  bossEvery: 5,
+  hpBase: 0.75,
+  hpStep: 0.05,
+  cdStep: 0.012,
+  cdMin: 0.5,
+  rowsStep: 0.03,
+  rowsMax: 2.2,
+  coinStep: 0.03
+}

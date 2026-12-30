@@ -1,4 +1,5 @@
 import type {Action} from '../core/engine'
+import {placeOf} from '../core/modes'
 import {bindInput} from '../game/input'
 import {Room, type RoomEvents} from '../game/room'
 import type {KeyAction} from '../game/settings'
@@ -88,7 +89,7 @@ export class App implements BattleModel {
     const sign = r ? JSON.stringify([phase, r.me, r.isHost, r.state]) : phase
     if (sign === this.shown) return
     this.shown = sign
-    this.place = r?.solo ? '單人遠征' : '隊伍遠征'
+    this.place = r ? placeOf(r.state.choice, r.state.run.floor) : ''
     this.shell.replaceChildren(
       ...(!r
         ? [titleScreen({

@@ -1,8 +1,10 @@
 import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/battle'
 import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
+import {advance, newProgress, specOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
 import {Session, type CloseReason} from '../net/session'
+import {STAGES} from '../data/stages'
 import {BattleClient} from './battleClient'
 import type {RoomAction, RoomState} from './roomState'
 
@@ -35,7 +37,7 @@ export interface Thumbnail {
  * 房主執行 Battle 與房間規則並廣播完整狀態，其他人只保留最後一份，接手時直接用。
  */
 export class Room {
-  state: RoomState = {phase: 'lobby', members: [], select: {boss: 'skeleton'}, rounds: 0}
+  state: RoomState = {phase: 'lobby', members: [], choice: {mode: 'stage', stage: 0}, progress: newProgress(), run: {seed: 0, floor: 1}, rounds: 0}
   battle: Battle | null = null
   client: BattleClient
   session: Session | null = null
@@ -164,8 +166,9 @@ export class Room {
     const s = this.state
     if (!s.members.some(m => m.id === who)) return
     const byHost = who === this.me
-    if (a.a === 'select' && byHost && s.phase === 'lobby') s.select = a.spec
-    else if (a.a === 'start' && byHost && s.phase !== 'battle') this.start()
+    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress)) s.choice = a.choice
+    else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
+    else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
     else if (a.a === 'lobby' && byHost) {
       s.phase = 'lobby'
       this.battle = null
@@ -173,9 +176,27 @@ export class Room {
     this.publish()
   }
 
+  /** 開始新的一趟：技能次數重算，爬塔從第 1 層開始 */
+  private newRun() {
+    this.state.run = {seed: newSeed(), floor: 1}
+    this.start()
+  }
+
+  private next() {
+    const {choice, run} = this.state
+    if (this.battle?.s.result !== 'won') return this.newRun()
+    if (choice.mode === 'tower') {
+      run.floor++
+      return this.start()
+    }
+    if (choice.mode === 'stage') this.state.choice = {mode: 'stage', stage: Math.min(STAGES.length - 1, choice.stage + 1)}
+    this.newRun()
+  }
+
   private start() {
     const s = this.state
-    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), s.select, s.members.map(m => ({id: m.id, name: m.name}))))
+    const spec = specOf(s.choice, s.run.floor, s.run.seed)
+    this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name}))))
     this.grids.clear()
     this.endT = 0
     s.phase = 'battle'
@@ -202,9 +223,15 @@ export class Room {
       this.session?.send({t: 'battle', s: b.s})
     }
     if (b.s.result !== 'none' && (this.endT += dt) >= RESULT_MS) {
-      this.state.phase = 'result'
-      this.publish()
+      this.finish()
     }
+  }
+
+  private finish() {
+    const s = this.state
+    if (this.battle!.s.result === 'won') advance(s.progress, s.choice, s.run.floor)
+    s.phase = 'result'
+    this.publish()
   }
 
   private shareGrid(dt: number) {
