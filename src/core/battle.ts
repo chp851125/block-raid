@@ -1,4 +1,4 @@
-import {COUNTDOWN_MS, DIFFICULTIES, PACE, TWIST, type Difficulty} from '../config/balance'
+import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, PACE, TWIST, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
 import type {TwistId} from '../data/twists'
@@ -435,7 +435,8 @@ export class Battle {
     const st = f.stats
     const gone = r.lines + r.bombs
     const base = strike(f.chain, r)
-    const amount = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone))
+    const hit = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone))
+    const amount = hit + (r.perfect ? Math.round(this.s.enemy.maxHp * DAMAGE.perfect) : 0)
     st.pieces++
     st.lines += r.lines + r.bombs
     st.bombs += r.bombs
