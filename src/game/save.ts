@@ -45,7 +45,8 @@ export function cleanSave(raw: unknown): SaveData | null {
       keys,
       handling: {
         das: clamp(s?.handling?.das, ...HANDLING_RANGE.das, base.handling.das),
-        arr: clamp(s?.handling?.arr, ...HANDLING_RANGE.arr, base.handling.arr)
+        arr: clamp(s?.handling?.arr, ...HANDLING_RANGE.arr, base.handling.arr),
+        soft: clamp(s?.handling?.soft, ...HANDLING_RANGE.soft, base.handling.soft)
       },
       shake: whole(s?.shake ?? 2, 2) as 0 | 1 | 2,
       flash: whole(s?.flash ?? 2, 2) as 0 | 1 | 2,

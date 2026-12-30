@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {FEEL} from '../src/config/feel'
+import {DEFAULT_HANDLING, FEEL} from '../src/config/feel'
 import {Bag} from '../src/core/bag'
 import {COLS, HIDDEN, ROWS} from '../src/core/board'
 import {Engine, type LockResult} from '../src/core/engine'
@@ -47,14 +47,14 @@ describe('操作', () => {
   })
   it('按住超過 DAS 後依 ARR 連續移動；ARR 為 0 直接到底', () => {
     const {e} = make(T)
-    e.handling = {das: 100, arr: 50}
+    e.handling = {das: 100, arr: 50, soft: 35}
     e.press('right')
     expect(e.active!.x).toBe(4)
     e.update(99)
     expect(e.active!.x).toBe(4)
     e.update(51)
     expect(e.active!.x).toBe(5)
-    e.handling = {das: 100, arr: 0}
+    e.handling = {das: 100, arr: 0, soft: 35}
     e.update(1)
     expect(e.active!.x).toBe(7)
   })
@@ -100,9 +100,9 @@ describe('操作', () => {
     e.active!.y = HIDDEN
     e.press('soft')
     expect(e.active!.y).toBe(HIDDEN + 1)
-    e.update(FEEL.softMs * 3)
+    e.update(DEFAULT_HANDLING.soft * 3)
     expect(e.active!.y).toBe(HIDDEN + 4)
-    for (let i = 0; i < 40; i++) e.update(FEEL.softMs / 2)
+    for (let i = 0; i < 40; i++) e.update(DEFAULT_HANDLING.soft / 2)
     expect(e.active!.y).toBe(e.ghost!.y)
     expect(locks).toHaveLength(0)
     e.press('cw')
