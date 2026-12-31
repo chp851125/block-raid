@@ -73,10 +73,7 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['floor5', '爬樓梯運動', '無限爬塔通過第 5 層', 60, 5, v => v.progress.floor],
     ['floor10', '沒有電梯', '無限爬塔通過第 10 層', 120, 10, v => v.progress.floor],
     ['floor20', '空氣稀薄', '無限爬塔通過第 20 層', 250, 20, v => v.progress.floor],
-    ['floor40', '雲上住戶', '無限爬塔通過第 40 層', 500, 40, v => v.progress.floor],
-    ['floor60', '月亮鄰居', '無限爬塔通過第 60 層', 700, 60, v => v.progress.floor],
-    ['floor80', '忘記怎麼下樓', '無限爬塔通過第 80 層', 1000, 80, v => v.progress.floor],
-    ['floor100', '塔頂沒有人', '無限爬塔通過第 100 層', 1500, 100, v => v.progress.floor]
+    ['floor30', '雲上住戶', '無限爬塔通過第 30 層', 500, 30, v => v.progress.floor]
   )},
   {name: '速度挑戰', list: saved(
     ['flee1', '先跑再說', '在簡單難度逃出任何一個場景', 30, 1, fled('easy')],
