@@ -1,6 +1,7 @@
 import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, PACE, TWIST, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
+import type {LayoutId} from '../data/layouts'
 import type {TwistId} from '../data/twists'
 import type {BossDef, MoveDef, PhaseDef} from '../data/types'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
@@ -135,6 +136,8 @@ export interface BattleState {
   queue: string[]
   /** 這場的關卡規則 */
   twists: TwistId[]
+  /** 開場時每個人盤面上已經有的方塊，null 是空盤面 */
+  layout: LayoutId | null
   fighters: Fighter[]
   rescue: RescueState
   aggro: AggroState
@@ -151,6 +154,7 @@ export interface EnemySpec {
   mul?: Partial<Enemy['mul']>
   then?: string[]
   twists?: TwistId[]
+  layout?: LayoutId
   tier?: number
 }
 export interface Entrant {
@@ -177,6 +181,7 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO, hurtAt: 0, tier: spec.tier ?? 0, breaks: 0, ward: 0, wardUntil: LONG_AGO, thornsUntil: LONG_AGO, frenzyUntil: LONG_AGO},
     queue: [...(spec.then ?? [])],
     twists: [...(spec.twists ?? [])],
+    layout: spec.layout ?? null,
     fighters: entrants.map(e => ({
       id: e.id,
       name: e.name,

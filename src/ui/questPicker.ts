@@ -5,10 +5,11 @@ import {specOf, type Choice} from '../core/modes'
 import {movesOf} from '../core/pattern'
 import {bossOf, LORDS} from '../data/bosses'
 import {CHAPTERS, CHAPTER_START, chapterOf, STAGES} from '../data/stages'
+import {layoutOf} from '../data/layouts'
 import {twistOf} from '../data/twists'
 import type {Room} from '../game/room'
 import {h, scroller} from './dom'
-import {bossPortrait} from './portrait'
+import {bossPortrait, layoutPicture} from './portrait'
 
 const MODES = {stage: '關卡', challenge: 'BOSS 挑戰', tower: '無限爬塔'} as const
 
@@ -56,7 +57,7 @@ export function questPicker(room: Room, practice: () => void) {
         const done = progress.done.includes(i)
         const tags = [st.then ? `${st.then.length + 1} 連戰` : bossOf(st.boss).kind === 'boss' && 'BOSS', ...(st.twists ?? []).map(t => twistOf(t).name)].filter(Boolean)
         const b = h('button', {className: [at === i && 'on', done && 'done'].filter(Boolean).join(' '), title: done ? '已完成，可以重玩' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
-          h('b', {textContent: `${i + 1}`}), h('span', {}, st.name, h('small', {textContent: tags.join('・') || '一般'})), done && h('i', {className: 'seal', textContent: '完成'}))
+          h('b', {textContent: `${i + 1}`}), h('span', {}, st.name, h('small', {textContent: tags.join('・') || '一般'}), st.layout && h('small', {className: 'preset', textContent: `初始方塊：${layoutOf(st.layout).name}`})), done && h('i', {className: 'seal', textContent: '完成'}))
         b.setAttribute('aria-pressed', `${at === i}`)
         return b
       })), `stages-${now}`))
@@ -88,6 +89,7 @@ function bossCard(c: Choice, party: number) {
     h('p', {textContent: def.intro}),
     spec.then && h('p', {className: 'foes', textContent: `連戰，HP 是全部加總：${foes.map(id => `${bossOf(id).name} ${b.hpOf(id).toLocaleString()}`).join(' → ')}`}),
     spec.twists && h('ul', {className: 'twists'}, ...spec.twists.map(twistOf).map(t => h('li', {}, h('b', {textContent: t.name}), t.desc))),
+    spec.layout && h('div', {className: 'layout'}, layoutPicture(spec.layout), h('p', {}, h('b', {textContent: `初始方塊：${layoutOf(spec.layout).name}`}), `開場時盤面上已經有方塊。${layoutOf(spec.layout).desc}。`)),
     h('ul', {}, ...movesOf(def, b.s.enemy.tier).map(([, m]) =>
       h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : ''}, h('b', {textContent: `${m.tier ? '★ ' : ''}${m.name}`}), describeMove(b, m))))), `foe-${JSON.stringify(c)}`)
 }

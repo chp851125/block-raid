@@ -228,6 +228,11 @@ input, textarea {-webkit-user-select: text; user-select: text}
 /* 關卡規則 */
 .quest aside .foes {margin-top: 6px; color: #ffb060}
 .quest aside .twists li {margin-bottom: 4px; padding: 4px 10px; border-left: 3px solid #ffb060; background: rgba(255, 176, 96, .1)}
+/* 初始方塊 */
+.layout {display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 8px 10px; border-left: 3px solid #6cc6f0; background: rgba(108, 198, 240, .1); text-align: left}
+.stages .preset {color: #9fdcff}
+.layout b {display: block; color: #9fdcff}
+.layout .map {width: 120px; flex: none; background: #08070e; border: 1px solid rgba(163, 130, 78, .5)}
 /* 成就 */
 .feats .scroll h3 {margin-top: 14px}
 .feats li {align-content: start}

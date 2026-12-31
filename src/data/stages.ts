@@ -1,3 +1,4 @@
+import type {LayoutId} from './layouts'
 import type {TwistId} from './twists'
 
 export interface Stage {
@@ -9,6 +10,8 @@ export interface Stage {
   hp: number
   mul?: {cd?: number; rows?: number}
   twists?: TwistId[]
+  /** 初始方塊；不寫就從空盤面開始 */
+  layout?: LayoutId
 }
 export interface Chapter {
   name: string
@@ -43,13 +46,13 @@ export const CHAPTERS: Chapter[] = [
   {name: '血月重臨', intro: '血月升起，每一關多一條規則。', tier: 1, stages: [
     {name: '染血前庭', boss: 'skeleton', hp: 6000, twists: ['rubble']},
     {name: '鬼火長廊', boss: 'wisp', hp: 6200, twists: ['haste']},
-    {name: '重鑄鐵門', boss: 'warden', hp: 12500, twists: ['armor']},
+    {name: '重鑄鐵門', boss: 'warden', hp: 12500, twists: ['armor'], layout: 'gate'},
     {name: '崩落屋簷', boss: 'gargoyle', hp: 6800, twists: ['heavy']},
     {name: '血月彌撒', boss: 'nun', hp: 13000, twists: ['regen']},
     {name: '蝠影蔽月', boss: 'bats', hp: 7200, twists: ['fury']},
     {name: '回聲迴廊', boss: 'twins', hp: 13500, twists: ['rhythm']},
     {name: '沸騰水道', boss: 'slime', hp: 7500, twists: ['magazine']},
-    {name: '倒塌鐘樓', boss: 'bellringer', hp: 14500, twists: ['rubble']},
+    {name: '倒塌鐘樓', boss: 'bellringer', hp: 14500, twists: ['rubble'], layout: 'stairs'},
     {name: '碎鏡之夜', boss: 'count', hp: 15000, twists: ['heavy']},
     {name: '血月馬場', boss: 'rider', hp: 8000, twists: ['fury']},
     {name: '血月龍巢', boss: 'dragon', hp: 20000, twists: ['magazine']}
@@ -60,13 +63,13 @@ export const CHAPTERS: Chapter[] = [
     {name: '陵門', boss: 'gargoyle', then: ['warden'], hp: 14000},
     {name: '沉棺水窖', boss: 'slime', then: ['rider'], hp: 9500},
     {name: '守夜人的班表', boss: 'wisp', then: ['nun'], hp: 14500},
-    {name: '陪葬坑', boss: 'skeleton', then: ['bats', 'rider'], hp: 11000},
-    {name: '無聲墓室', boss: 'bats', then: ['musician'], hp: 15500},
+    {name: '陪葬坑', boss: 'skeleton', then: ['bats', 'rider'], hp: 11000, layout: 'tomb'},
+    {name: '無聲墓室', boss: 'bats', then: ['musician'], hp: 15500, layout: 'organ'},
     {name: '殉葬禮拜堂', boss: 'nun', then: ['twins'], hp: 16500},
     {name: '毒釀酒窖', boss: 'slime', then: ['alchemist'], hp: 16500},
     {name: '活埋之地', boss: 'skeleton', then: ['wisp', 'gravedigger'], hp: 17500},
     {name: '織骨密室', boss: 'spider', then: ['dragon'], hp: 19000},
-    {name: '先王棺前', boss: 'warden', then: ['executioner'], hp: 22000}
+    {name: '先王棺前', boss: 'warden', then: ['executioner'], hp: 22000, layout: 'crown'}
   ]},
   {name: '永夜圍城', intro: '天不會亮了。規則一次來兩條。', tier: 2, stages: [
     {name: '斷垣崗哨', boss: 'skeleton', hp: 9200, twists: ['rubble', 'haste']},
@@ -77,8 +80,8 @@ export const CHAPTERS: Chapter[] = [
     {name: '哭笑難分', boss: 'twins', hp: 14500, mul: {rows: 0.85}, twists: ['fury', 'magazine']},
     {name: '永夜鐘聲', boss: 'bellringer', hp: 17000, twists: ['rhythm', 'heavy']},
     {name: '血債', boss: 'count', hp: 17500, twists: ['armor', 'magazine']},
-    {name: '蛛網封城', boss: 'spider', hp: 18000, twists: ['heavy', 'rubble']},
-    {name: '安魂曲', boss: 'musician', hp: 17500, mul: {rows: 0.85}, twists: ['rhythm', 'fury']},
+    {name: '蛛網封城', boss: 'spider', hp: 18000, twists: ['heavy', 'rubble'], layout: 'well'},
+    {name: '安魂曲', boss: 'musician', hp: 17500, mul: {rows: 0.85}, twists: ['rhythm', 'fury'], layout: 'organ'},
     {name: '火藥煉金', boss: 'alchemist', hp: 18000, mul: {rows: 0.85}, twists: ['magazine', 'regen']},
     {name: '永夜龍吟', boss: 'dragon', hp: 22500, twists: ['armor', 'fury']}
   ]},
@@ -90,23 +93,23 @@ export const CHAPTERS: Chapter[] = [
     {name: '鏡中龍影', boss: 'count', then: ['dragon'], hp: 20000, twists: ['heavy']},
     {name: '絲與弦', boss: 'spider', then: ['musician'], hp: 20000, mul: {rows: 0.85}, twists: ['magazine']},
     {name: '王室藥庫', boss: 'alchemist', then: ['slime'], hp: 20000, twists: ['magazine', 'rubble']},
-    {name: '萬人塚', boss: 'gravedigger', hp: 19500, twists: ['rubble', 'regen']},
+    {name: '萬人塚', boss: 'gravedigger', hp: 19500, twists: ['rubble', 'regen'], layout: 'skull'},
     {name: '斷頭台', boss: 'rider', then: ['executioner'], hp: 21000, twists: ['fury']},
     {name: '亂葬崗', boss: 'gravedigger', then: ['executioner'], hp: 20500, twists: ['armor']},
-    {name: '御前會議', boss: 'nun', then: ['count', 'musician'], hp: 24000, twists: ['rhythm']},
+    {name: '御前會議', boss: 'nun', then: ['count', 'musician'], hp: 24000, twists: ['rhythm'], layout: 'crown'},
     {name: '王朝終焉', boss: 'executioner', then: ['king'], hp: 28000, twists: ['fury']}
   ]},
   {name: '荊棘之庭', intro: '枯王倒了，王后的花園開始往外長。', tier: 3, stages: [
-    {name: '倒刺花徑', boss: 'skeleton', hp: 12000, twists: ['seal']},
+    {name: '倒刺花徑', boss: 'skeleton', hp: 12000, twists: ['seal'], layout: 'thorns'},
     {name: '月下狼嚎', boss: 'wolf', hp: 18500},
     {name: '濃霧溫室', boss: 'wisp', hp: 12400, twists: ['fog']},
     {name: '王后的劇場', boss: 'puppeteer', hp: 19500},
     {name: '毒藤沼澤', boss: 'slime', hp: 12800, mul: {rows: 0.85}, twists: ['glass']},
     {name: '觀星露台', boss: 'astrologer', hp: 20500},
-    {name: '藤蔓城門', boss: 'warden', hp: 18500, mul: {rows: 0.75}, twists: ['seal']},
+    {name: '藤蔓城門', boss: 'warden', hp: 18500, mul: {rows: 0.75}, twists: ['seal'], layout: 'gate'},
     {name: '蝠巢花棚', boss: 'bats', then: ['wolf'], hp: 21000},
     {name: '花粉彌撒', boss: 'nun', hp: 21000, twists: ['fog']},
-    {name: '石像花壇', boss: 'gargoyle', then: ['twins'], hp: 21500},
+    {name: '石像花壇', boss: 'gargoyle', then: ['twins'], hp: 21500, layout: 'rose'},
     {name: '琉璃花房', boss: 'count', hp: 22500, twists: ['glass']},
     {name: '初見王后', boss: 'queen', hp: 30000}
   ]},
@@ -116,16 +119,16 @@ export const CHAPTERS: Chapter[] = [
     {name: '提線走廊', boss: 'puppeteer', hp: 22000, twists: ['heavy']},
     {name: '碎星平原', boss: 'gargoyle', then: ['rider'], hp: 14500, mul: {rows: 0.9}, twists: ['glass']},
     {name: '啞鐘', boss: 'bellringer', hp: 22000, mul: {rows: 0.72, cd: 1.2}, twists: ['seal', 'rhythm']},
-    {name: '墜星坑', boss: 'astrologer', hp: 23000, mul: {rows: 0.85}, twists: ['magazine', 'rubble']},
+    {name: '墜星坑', boss: 'astrologer', hp: 23000, mul: {rows: 0.85}, twists: ['magazine', 'rubble'], layout: 'well'},
     {name: '無光蛛網', boss: 'spider', hp: 21000, twists: ['fog', 'armor']},
     {name: '空王座之舞', boss: 'puppeteer', then: ['musician'], hp: 25000, mul: {rows: 0.85}, twists: ['rhythm']},
     {name: '月蝕獵場', boss: 'wolf', then: ['count'], hp: 25500, twists: ['haste']},
     {name: '骨與星塵', boss: 'dragon', then: ['astrologer'], hp: 26500, mul: {rows: 0.75}, twists: ['glass']},
-    {name: '點名冊', boss: 'gravedigger', hp: 26000, twists: ['fog', 'regen']},
+    {name: '點名冊', boss: 'gravedigger', hp: 26000, twists: ['fog', 'regen'], layout: 'tomb'},
     {name: '群星墜落', boss: 'astrologer', hp: 31000, mul: {rows: 0.6, cd: 1.6}, twists: ['fury', 'seal']}
   ]},
   {name: '永不凋零', intro: '最後十關。花園的盡頭，兩張王座都坐滿了。', tier: 3, stages: [
-    {name: '枯骨花圃', boss: 'skeleton', then: ['gargoyle', 'rider'], hp: 17000, mul: {rows: 0.8, cd: 1.12}, twists: ['seal', 'rubble']},
+    {name: '枯骨花圃', boss: 'skeleton', then: ['gargoyle', 'rider'], hp: 17000, mul: {rows: 0.8, cd: 1.12}, twists: ['seal', 'rubble'], layout: 'skull'},
     {name: '狼與鐵門', boss: 'warden', then: ['wolf'], hp: 25500, twists: ['heavy']},
     {name: '殘燭獨幕劇', boss: 'nun', then: ['puppeteer'], hp: 25000, mul: {rows: 0.8}, twists: ['fog']},
     {name: '煉金花肥', boss: 'alchemist', hp: 26000, mul: {rows: 0.62}, twists: ['glass', 'magazine']},
@@ -133,7 +136,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '最後的演出', boss: 'musician', then: ['puppeteer'], hp: 26500, mul: {rows: 0.65, cd: 1.42}, twists: ['seal']},
     {name: '織命者', boss: 'spider', then: ['astrologer'], hp: 24500, mul: {rows: 0.9}, twists: ['armor']},
     {name: '枯王歸來', boss: 'king', hp: 32000, mul: {rows: 0.65}, twists: ['glass', 'rubble']},
-    {name: '刑場玫瑰', boss: 'executioner', then: ['gravedigger'], hp: 33000, twists: ['fog']},
+    {name: '刑場玫瑰', boss: 'executioner', then: ['gravedigger'], hp: 33000, twists: ['fog'], layout: 'rose'},
     {name: '永不凋零', boss: 'king', then: ['queen'], hp: 40000, mul: {rows: 0.72, cd: 1.4}, twists: ['fury']}
   ]}
 ]

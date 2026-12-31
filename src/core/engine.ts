@@ -71,7 +71,9 @@ export class Engine {
   /** 最後一個成功的動作是不是旋轉，以及用了第幾個踢牆位置 */
   private spin = -1
 
-  constructor(seed: number, public handling: Handling = DEFAULT_HANDLING) {
+  /** start 是開場時盤面上已經有的方塊 */
+  constructor(seed: number, public handling: Handling = DEFAULT_HANDLING, start?: Grid) {
+    if (start) this.grid = start
     this.bag = new Bag(seed)
     this.spawn()
   }
