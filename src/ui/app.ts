@@ -242,9 +242,10 @@ export class App implements BattleModel, PracticeModel {
     const t = new SpeedRun(newSeed(), plan)
     t.onEnd = () => {
       const fresh = recordRun(this.profile.speed, t)
+      const feats = this.room?.raced(this.profile.speed) ?? []
       sound.end(t.result === 'won')
       this.save()
-      this.finish(t, () => speedEnd(t, fresh, {...this.practiceOn, race: (id, difficulty) => {
+      this.finish(t, () => speedEnd(t, fresh, feats, {...this.practiceOn, race: (id, difficulty) => {
         this.pick.difficulty = difficulty
         this.race((this.pick.speed = {kind: 'escape', id, difficulty}))
       }}))
@@ -375,7 +376,7 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.profile.speed, this.recording), record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, restart: this.askRestart, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))

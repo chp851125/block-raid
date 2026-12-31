@@ -2,8 +2,10 @@ import {describe, expect, it, vi} from 'vitest'
 import {award, cleanFeats, newFeats} from '../src/core/feats'
 import {newProgress, type Choice} from '../src/core/modes'
 import {newPurse} from '../src/core/shop'
+import {escapeKey, newSpeedRecord} from '../src/core/speed'
 import {ACHIEVEMENTS, achievementOf} from '../src/data/achievements'
 import {LORDS} from '../src/data/bosses'
+import {ESCAPES} from '../src/data/speed'
 import {STAGES} from '../src/data/stages'
 import {Room} from '../src/game/room'
 import {cleanSave, newProfile} from '../src/game/save'
@@ -30,14 +32,15 @@ describe('成就資料', () => {
     expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length)
     expect(new Set(ACHIEVEMENTS.map(a => a.name)).size).toBe(ACHIEVEMENTS.length)
     for (const a of ACHIEVEMENTS) expect(Math.min(a.coins, a.goal), a.id).toBeGreaterThan(0)
-    expect(award({feats: newFeats(), progress: newProgress(), purse: newPurse(), last: null})).toEqual([])
+    expect(award({feats: newFeats(), progress: newProgress(), purse: newPurse(), speed: newSpeedRecord(), last: null})).toEqual([])
   })
   it('非單場的成就全部做得到', () => {
     const feats = newFeats()
     for (const k of Object.keys(feats.totals) as (keyof typeof feats.totals)[]) feats.totals[k] = 1e7
     feats.slain = LORDS.flatMap(b => ['easy', 'normal', 'hard', 'nightmare'].map(d => `${b.id}:${d}`))
-    const progress = {stage: 0, done: [...STAGES.keys()], floor: 40}
-    const got = award({feats, progress, purse: {...newPurse(), owned: Array(10).fill('x')}, last: null})
+    const progress = {stage: 0, done: [...STAGES.keys()], floor: 100}
+    const speed = {level: 20, lines: 200, ms: 1, escapes: Object.fromEntries(ESCAPES.flatMap(e => (['easy', 'normal', 'hard', 'nightmare'] as const).map(d => [escapeKey(e.id, d), 1])))}
+    const got = award({feats, progress, purse: {...newPurse(), owned: Array(10).fill('x')}, speed, last: null})
     expect(got).toEqual(ACHIEVEMENTS.filter(a => !a.once).map(a => a.id))
   })
 })
@@ -101,6 +104,16 @@ describe('達成與發獎', () => {
     // 帶著存好的資料再進來不會重複領
     const again = solo({...p, feats: r.state.feats!, purse: r.state.members[0].purse})
     expect(again.onFeats).not.toHaveBeenCalled()
+  })
+  it('速度挑戰：破紀錄當場達成、只發一次；以前的最佳成績會補發', () => {
+    const {r, onFeats} = solo()
+    const best = {...newSpeedRecord(), level: 10, lines: 100, escapes: {[escapeKey('flood', 'hard')]: 50_000}}
+    const got = ['fleeHard1', 'rush10', 'rushLines100']
+    expect(r.raced(best)).toEqual(got)
+    expect(r.state.members[0].purse.coins).toBe(newPurse().coins + coins(got))
+    expect(r.raced(best)).toEqual([])
+    expect(onFeats).not.toHaveBeenCalled()
+    expect(solo({...newProfile(), speed: best}).onFeats).toHaveBeenCalledExactlyOnceWith(got)
   })
   it('多人房沒有成就', async () => {
     vi.useFakeTimers()

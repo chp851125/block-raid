@@ -9,6 +9,8 @@ export interface EndBox {
   stats?: [label: string, value: string][]
   /** 破紀錄之類的好消息 */
   best?: string
+  /** 額外的區塊，例如剛達成的成就 */
+  extra?: HTMLElement | false
   /** 第一個是主要按鈕 */
   actions: [label: string, run: () => void][]
 }
@@ -21,6 +23,7 @@ export function endBox(o: EndBox) {
     ...o.lines.map(textContent => h('p', {textContent})),
     o.stats && h('dl', {className: 'stats'}, ...o.stats.map(([k, v]) => h('div', {}, h('dt', {textContent: k}), h('dd', {textContent: v})))),
     !!o.best && h('p', {className: 'best', textContent: o.best}),
+    o.extra,
     h('nav', {}, ...o.actions.map(([textContent, run], i) => h('button', {className: i ? '' : 'primary', textContent, onclick: () => {
       close()
       run()

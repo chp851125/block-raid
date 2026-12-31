@@ -1,13 +1,14 @@
 import {ACHIEVEMENTS, achievementOf, FEAT_GROUPS, type FeatView} from '../data/achievements'
+import type {SpeedRecord} from '../core/speed'
 import type {Room} from '../game/room'
 import {h, modal} from './dom'
 
 const sum = (ids: string[]) => ids.reduce((n, id) => n + (achievementOf(id)?.coins ?? 0), 0)
 
-export function openFeats(room: Room, recording: boolean) {
+export function openFeats(room: Room, speed: SpeedRecord, recording: boolean) {
   const {feats, progress, members} = room.state
   if (!feats) return
-  const view: FeatView = {feats, progress, purse: members[0].purse, last: null}
+  const view: FeatView = {feats, progress, purse: members[0].purse, speed, last: null}
   modal('成就', h('div', {className: 'shop feats'},
     h('p', {}, h('strong', {className: 'coins', textContent: `已達成 ${feats.done.length} / ${ACHIEVEMENTS.length}，共領到 ${sum(feats.done).toLocaleString()} 金幣`})),
     h('p', {className: 'hint', textContent: `達成當下自動發金幣，可以到商店換道具和外觀。${recording ? '' : '紀錄關閉中，關掉網頁後成就會消失。'}`}),
