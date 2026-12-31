@@ -58,6 +58,11 @@ export const FEAT = {
   wardPower: 0.25,
   wardMs: 25_000,
   frenzyCd: 0.7,
+  /** 架式：打中弱點與沒打中的傷害倍率 */
+  stanceHit: 1.5,
+  stanceMiss: 0.5,
+  /** 重壓：方塊自然落下快幾倍 */
+  weight: 3,
   /** 每多一人，結界與打斷需要的行數多幾成 */
   perAlly: 0.7
 }

@@ -19,6 +19,7 @@ export const king: BossDef = {
     // 進階招式
     bulwark: {name: '王權壁壘', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6},
     ruin: {name: '王城崩落', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 6}], windup: 10_000, cd: 1.4, breakable: 4},
+    law: {name: '朕即王法', tier: 2, target: {type: 'self'}, effects: [{type: 'stance', want: 'big', ms: 12000}], windup: 2000, cd: 0.6},
     crusade: {name: '亡者親征', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 15_000}], windup: 1800, cd: 0.6}
   },
   phases: [

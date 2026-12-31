@@ -1,5 +1,6 @@
 import type {Battle} from './battle'
 import type {MoveDef} from '../data/types'
+import {WEAKNESS} from './stance'
 
 const seconds = (ms: number) => `${Math.round(ms / 1000)} 秒`
 
@@ -11,6 +12,12 @@ export function describeMove(b: Battle, m: MoveDef): string {
     if (e.type === 'garbage') return `${b.rowsOf(e.rows, m)} 行`
     if (e.type === 'blind') return `遮預覽 ${seconds(e.ms)}`
     if (e.type === 'lock') return `鎖暫存 ${seconds(e.ms)}`
+    if (e.type === 'haze') return `看不到落點 ${seconds(e.ms)}`
+    if (e.type === 'weight') return `方塊變重 ${seconds(e.ms)}`
+    if (e.type === 'jam') return `接下來 ${e.pieces} 塊變成 S 或 Z`
+    if (e.type === 'rocks') return `落石 ${e.count} 塊`
+    if (e.type === 'curse') return `詛咒（${seconds(e.ms)}內消 ${e.lines} 行，否則收 ${b.rowsOf(e.rows, m)} 行）`
+    if (e.type === 'stance') return `架式 ${seconds(e.ms)}（只怕${WEAKNESS[e.want]}，其他傷害減半）`
     if (e.type === 'drain') return '命中回血'
     if (e.type === 'aggroReset') return '仇恨重置'
     if (e.type === 'ward') return `結界（消 ${b.linesFor(e.lines)} 行打破）`

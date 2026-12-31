@@ -1,7 +1,7 @@
 import {DEFAULT_HANDLING, DEFAULT_TEMPO, FEEL, type Handling, type Tempo} from '../config/feel'
 import {Bag} from './bag'
 import {cellsOf, clearBottom, COLS, dropped, emptyGrid, fits, HIDDEN, removeRows, ROWS, type Active, type Grid} from './board'
-import {BOMB, chain, detonated, fullRows, plantMines, pushGarbage, type GarbageRow} from './garbage'
+import {BOMB, chain, detonated, fullRows, GARBAGE, plantMines, pushGarbage, type GarbageRow} from './garbage'
 import {I, O, type Piece} from './pieces'
 import {tspinOf, turned, type TSpin} from './tspin'
 
@@ -25,6 +25,7 @@ export type Fx =
   | {t: 'lock'; cells: (readonly [number, number])[]; piece: Piece}
   | {t: 'clear'; rows: {y: number; cells: number[]}[]; result: LockResult; /** 這是第幾次連擊，第一次消行是 0 */ combo: number}
   | {t: 'rise'; rows: number}
+  | {t: 'rocks'; cells: (readonly [number, number])[]}
   | {t: 'sweep'; rows: {y: number; cells: number[]}[]}
 
 /** 方塊的出生位置 */
@@ -334,6 +335,19 @@ export class Engine {
   /** 接下來 n 塊換成指定方塊 */
   forceNext(n: number, piece: Piece) {
     this.bag.replace(n, piece)
+  }
+
+  /** 落石：指定的欄位頂端各多一格石塊；快滿的欄位與炸彈正上方不落，不會直接把人砸死或把炸彈封住 */
+  rocks(cols: number[]) {
+    if (this.over) return
+    const cells = cols.flatMap(x => {
+      const top = this.grid.findIndex(r => r[x] !== 0)
+      const y = (top < 0 ? ROWS : top) - 1
+      return y < HIDDEN + 2 || this.grid[y + 1]?.[x] === BOMB ? [] : [[x, y] as const]
+    })
+    this.grid = this.grid.map((r, y) => r.map((c, x) => (cells.some(([a, b]) => a === x && b === y) ? GARBAGE : c)))
+    this.fx.push({t: 'rocks', cells})
+    this.settle()
   }
 
   mine(n: number) {

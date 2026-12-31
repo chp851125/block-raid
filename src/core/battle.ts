@@ -1,26 +1,29 @@
 import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, PACE, STAGE, TWIST, type Difficulty} from '../config/balance'
-import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
 import {layoutOf, type LayoutId} from '../data/layouts'
+import type {OmenId} from '../data/omens'
 import type {TwistId} from '../data/twists'
-import type {BossDef, MoveDef, PhaseDef} from '../data/types'
+import type {BossDef, MoveDef, PhaseDef, Weakness} from '../data/types'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
 import {cleanLock, newChain, strike, type Chain} from './damage'
 import type {LockResult} from './engine'
+import {foeOf} from './foe'
 import {rollGarbage, type GarbageRow} from './garbage'
-import type {Piece} from './pieces'
-import {rand, type RngState} from './rng'
+import {COLS} from './board'
+import {S, Z, type Piece} from './pieces'
+import {rand, randInt, shuffle, type RngState} from './rng'
 import {contribute, dequeue, enqueue, newRescue, RESCUE, rescueNeed, type RescueState} from './rescue'
 import {hpMultiplier, rescale} from './scaling'
 import {boosted, phoenix, useItem} from './items'
 import {absorb, power, useSkill} from './skills'
 import {movesOf, patternOf} from './pattern'
+import {stancePower} from './stance'
 import {pickTargets} from './targeting'
 import {twistCd, twistDamage, twistRows} from './twists'
 
 /** 房主要玩家盤面執行的事；有流水號，換房主也不會漏做或重做。 */
 export type Command = {id: number} & CommandBody
-export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive' | 'sweep' | 'mine'; rows: number} | {k: 'fuse'} | {k: 'force'; count: number; piece: Piece}
+export type CommandBody = {k: 'garbage'; rows: GarbageRow[]} | {k: 'revive' | 'sweep' | 'mine'; rows: number} | {k: 'fuse'} | {k: 'rocks'; cols: number[]} | {k: 'force'; count: number; piece: Piece}
 
 /** 玩家回報給房主的事件；seq 連號，房主依此去除重複。 */
 export type PlayerEvent = {seq: number; ack: number} & EventBody
@@ -39,6 +42,9 @@ export type NoticeBody =
   | {n: 'revive'; who: number}
   | {n: 'mark'; who: number; rows: number}
   | {n: 'unmark'; who: number}
+  /** 詛咒：解開、應驗 */
+  | {n: 'lifted'; who: number}
+  | {n: 'cursed'; who: number; rows: number}
   | {n: 'dead'; who: number}
   | {n: 'skill'; who: number; target: number}
   | {n: 'block'; move: string}
@@ -88,6 +94,10 @@ export interface Fighter {
   outbox: Command[]
   blindUntil: number
   lockUntil: number
+  hazeUntil: number
+  weightUntil: number
+  /** 詛咒：時限前要消掉 left 行，否則收 rows 行垃圾 */
+  curse: {left: number; until: number; rows: number} | null
   /** 復活保護：不會被攻擊，垃圾行也不會升上來 */
   guardUntil: number
   /** 永久陣亡點名：時限前要消掉 left 行 */
@@ -123,6 +133,7 @@ export interface Enemy {
   wardUntil: number
   thornsUntil: number
   frenzyUntil: number
+  stance: {want: Weakness; until: number} | null
 }
 
 /** 整場戰鬥的純資料；房主持續廣播，任何人都能接手。 */
@@ -138,6 +149,8 @@ export interface BattleState {
   twists: TwistId[]
   /** 開場時每個人盤面上已經有的方塊，null 是空盤面 */
   layout: LayoutId | null
+  /** 這一章的異象 */
+  omen: OmenId | null
   fighters: Fighter[]
   rescue: RescueState
   aggro: AggroState
@@ -155,6 +168,7 @@ export interface EnemySpec {
   then?: string[]
   twists?: TwistId[]
   layout?: LayoutId
+  omen?: OmenId
   tier?: number
 }
 export interface Entrant {
@@ -178,10 +192,11 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     seed,
     time: -COUNTDOWN_MS,
     result: 'none',
-    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO, hurtAt: 0, tier: spec.tier ?? 0, breaks: 0, ward: 0, wardUntil: LONG_AGO, thornsUntil: LONG_AGO, frenzyUntil: LONG_AGO},
+    enemy: {boss: spec.boss, difficulty, mul, hp: 0, maxHp: 0, phase: 0, turn: 0, move: '', timer: 0, total: 0, targets: null, frozenUntil: LONG_AGO, hurtAt: 0, tier: spec.tier ?? 0, breaks: 0, ward: 0, wardUntil: LONG_AGO, thornsUntil: LONG_AGO, frenzyUntil: LONG_AGO, stance: null},
     queue: [...(spec.then ?? [])],
     twists: [...(spec.twists ?? [])],
     layout: spec.layout ?? null,
+    omen: spec.omen ?? null,
     fighters: entrants.map(e => ({
       id: e.id,
       name: e.name,
@@ -200,6 +215,9 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
       outbox: [],
       blindUntil: LONG_AGO,
       lockUntil: LONG_AGO,
+      hazeUntil: LONG_AGO,
+      weightUntil: LONG_AGO,
+      curse: null,
       guardUntil: LONG_AGO,
       mark: null,
       stats: newStats()
@@ -224,7 +242,11 @@ export class Battle {
 
   /** 連戰會換敵人，所以每次都看目前是誰 */
   get def(): BossDef {
-    return bossOf(this.s.enemy.boss)
+    return this.foe(this.s.enemy.boss)
+  }
+
+  foe(id: string) {
+    return foeOf(id, this.s.omen)
   }
 
   /** 敵人登場：滿血、從第一階段開始 */
@@ -236,6 +258,7 @@ export class Battle {
     e.hp = e.maxHp = this.hpOf(boss)
     e.ward = 0
     e.wardUntil = e.thornsUntil = e.frenzyUntil = LONG_AGO
+    e.stance = null
     e.hurtAt = Math.max(0, s.time)
     e.frozenUntil = LONG_AGO
     this.nextMove()
@@ -244,7 +267,7 @@ export class Battle {
   /** 某隻敵人在這場的滿血 */
   hpOf(boss: string) {
     const {fighters, enemy} = this.s
-    const def = bossOf(boss)
+    const def = this.foe(boss)
     return Math.round(def.hp * PACE.hp * hpMultiplier(fighters.length, def.hpMult) * DIFFICULTIES[enemy.difficulty].hp * enemy.mul.hp)
   }
 
@@ -254,6 +277,12 @@ export class Battle {
   }
   get warded() {
     return this.s.enemy.ward > 0 && this.s.enemy.wardUntil > this.s.time
+  }
+
+  /** 目前架式的弱點，沒有架式是 null */
+  get stance() {
+    const {stance} = this.s.enemy
+    return stance && stance.until > this.s.time ? stance.want : null
   }
 
   /** 送垃圾行給一個人 */
@@ -294,6 +323,7 @@ export class Battle {
     s.time += dt
     if (s.time <= 0) return
     this.expireMarks()
+    this.expireCurses()
     this.advance(before < 0 ? s.time : dt)
     this.judge()
   }
@@ -378,6 +408,7 @@ export class Battle {
       if (fx.type === 'ward') (e.ward = this.linesFor(fx.lines)), (e.wardUntil = time + FEAT.wardMs)
       else if (fx.type === 'thorns') e.thornsUntil = time + fx.ms
       else if (fx.type === 'frenzy') e.frenzyUntil = time + fx.ms
+      else if (fx.type === 'stance') e.stance = {want: fx.want, until: time + fx.ms}
       else if (fx.type === 'mend') this.heal(fx.ratio)
     }
   }
@@ -397,9 +428,14 @@ export class Battle {
     const {s} = this
     for (const fx of move.effects) {
       if (fx.type === 'garbage') this.litter(f, this.rowsOf(fx.rows, move))
-      else if ((fx.type === 'blind' || fx.type === 'lock') && f.calmUntil > s.time) continue
+      else if ((fx.type === 'blind' || fx.type === 'lock' || fx.type === 'haze' || fx.type === 'weight' || fx.type === 'jam') && f.calmUntil > s.time) continue
       else if (fx.type === 'blind') f.blindUntil = s.time + fx.ms
       else if (fx.type === 'lock') f.lockUntil = s.time + fx.ms
+      else if (fx.type === 'haze') f.hazeUntil = s.time + fx.ms
+      else if (fx.type === 'weight') f.weightUntil = s.time + fx.ms
+      else if (fx.type === 'jam') this.command(f, {k: 'force', count: fx.pieces, piece: randInt(s.rng, 2) ? S : Z})
+      else if (fx.type === 'rocks') this.command(f, {k: 'rocks', cols: shuffle(s.rng, [...Array(COLS).keys()]).slice(0, fx.count)})
+      else if (fx.type === 'curse') f.curse ??= {left: fx.lines, until: s.time + fx.ms, rows: this.rowsOf(fx.rows, move)}
       else if (fx.type === 'drain') this.heal(fx.ratio)
       else if (fx.type === 'mark') this.mark(f)
     }
@@ -439,6 +475,25 @@ export class Battle {
     this.notify({n: 'unmark', who: f.id})
   }
 
+  /* ---------- 詛咒 ---------- */
+
+  private expireCurses() {
+    for (const f of this.s.fighters) {
+      if (!f.curse || f.curse.until > this.s.time) continue
+      const {rows} = f.curse
+      f.curse = null
+      if (f.status !== 'alive') continue
+      this.litter(f, rows)
+      this.notify({n: 'cursed', who: f.id, rows})
+    }
+  }
+
+  private workOffCurse(f: Fighter, lines: number) {
+    if (!f.curse || (f.curse.left -= lines) > 0) return
+    f.curse = null
+    this.notify({n: 'lifted', who: f.id})
+  }
+
   /* ---------- 倒地與救援 ---------- */
 
   /** 目前需要消幾行才能救起一位 */
@@ -455,7 +510,7 @@ export class Battle {
   private revive(f: Fighter) {
     f.status = 'alive'
     f.guardUntil = this.s.time + RESCUE.guardMs
-    f.blindUntil = f.lockUntil = LONG_AGO
+    f.blindUntil = f.lockUntil = f.hazeUntil = f.weightUntil = LONG_AGO
     // 倒地前沒處理完的垃圾行作廢
     f.outbox = []
     this.command(f, {k: 'revive', rows: RESCUE.clearRows})
@@ -499,7 +554,7 @@ export class Battle {
     const base = strike(f.chain, r)
     // 先削結界再算傷害，打破的那一下就是全額
     if (gone) this.counter(f, r, gone)
-    const hit = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone) * (this.warded ? FEAT.wardPower : 1))
+    const hit = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone) * (this.warded ? FEAT.wardPower : 1) * (this.stance ? stancePower(this.stance, r, f.chain.combo) : 1))
     const amount = hit + (r.perfect ? Math.round(this.s.enemy.maxHp * DAMAGE.perfect) : 0)
     st.pieces++
     st.lines += r.lines + r.bombs
@@ -511,6 +566,7 @@ export class Battle {
     st.maxStreak = Math.max(st.maxStreak, f.chain.streak)
     if (gone) {
       this.workOffMark(f, gone)
+      this.workOffCurse(f, gone)
       if (this.s.rescue.queue.length) f.stats.rescue += gone
       this.help(gone)
     }
@@ -544,7 +600,7 @@ export class Battle {
     f.status = 'down'
     f.stats.downs++
     // 倒地者不是任何攻擊的目標，身上的點名也一併失效
-    f.mark = null
+    f.mark = f.curse = null
     f.chain = newChain()
     clearThreat(this.s.aggro, f.id)
     enqueue(this.s.rescue, f.id)

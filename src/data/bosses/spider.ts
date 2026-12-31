@@ -14,6 +14,7 @@ export const spider: BossDef = {
     brood: {name: '幼蛛出巢', target: {type: 'random', count: 3, perPlayer: 0.67}, effects: [{type: 'garbage', rows: 2}], windup: 2800},
     // 進階招式
     cocoon: {name: '結繭', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
+    snare: {name: '纏腳', tier: 1, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'jam', pieces: 3}], windup: 2200, cd: 0.8},
     venom: {name: '劇毒凝聚', tier: 2, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'garbage', rows: 5}], windup: 9000, cd: 1.3, breakable: 3},
     nest: {name: '傾巢而出', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6}
   },

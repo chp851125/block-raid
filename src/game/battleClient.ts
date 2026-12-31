@@ -1,3 +1,4 @@
+import {FEAT} from '../config/balance'
 import type {BattleState, Command, EventBody, Fighter, Notice, PlayerEvent} from '../core/battle'
 import {Engine} from '../core/engine'
 import {BOMB} from '../core/garbage'
@@ -124,6 +125,7 @@ export class BattleClient {
     else if (c.k === 'sweep') e.sweep(c.rows)
     else if (c.k === 'mine') e.mine(c.rows)
     else if (c.k === 'fuse') e.fuse()
+    else if (c.k === 'rocks') e.rocks(c.cols)
     else if (c.k === 'force') e.forceNext(c.count, c.piece)
   }
 
@@ -139,12 +141,18 @@ export class BattleClient {
     this.stuckT = e.over && f.status === 'alive' && f.seq >= this.seq ? this.stuckT + dt : 0
     if (this.stuckT > RESEND_MS) e.revive(RESCUE.clearRows)
     e.holdLocked = f.lockUntil > this.now || s.twists.includes('seal')
-    e.tempo = twistTempo(s.twists, f.stats.lines)
+    const tempo = twistTempo(s.twists, f.stats.lines)
+    e.tempo = f.weightUntil > this.now ? {...tempo, gravity: tempo.gravity / FEAT.weight} : tempo
     if (this.canPlay) e.update(dt)
   }
 
   get canPlay() {
     return !!this.engine && this.self?.status === 'alive' && this.state?.result === 'none' && this.now >= 0
+  }
+
+  /** 被迷霧籠罩，看不到落點 */
+  get hazy() {
+    return (this.self?.hazeUntil ?? -1e9) > this.now
   }
 
   get blind() {

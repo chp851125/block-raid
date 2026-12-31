@@ -11,7 +11,7 @@ const USE: Record<Exclude<ItemId, 'phoenix'>, (b: Battle, f: Fighter) => void> =
   },
   potion: (_b, f) => void (f.boost += ITEM.potionHits),
   incense(b, f) {
-    f.blindUntil = f.lockUntil = -1e9
+    f.blindUntil = f.lockUntil = f.hazeUntil = f.weightUntil = -1e9
     f.calmUntil = b.s.time + ITEM.incenseMs
   },
   fuse: (b, f) => b.command(f, {k: 'fuse'})
