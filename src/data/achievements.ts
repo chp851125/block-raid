@@ -2,7 +2,10 @@ import type {BattleState, Fighter} from '../core/battle'
 import type {Feats} from '../core/feats'
 import type {Choice, Progress} from '../core/modes'
 import type {Purse} from '../core/shop'
+import {escapeKey, type SpeedRecord} from '../core/speed'
+import type {Difficulty} from '../config/balance'
 import {LORDS} from './bosses'
+import {ESCAPES} from './speed'
 import {CHAPTERS, CHAPTER_START, STAGES} from './stages'
 
 /** 判斷成就時看得到的東西；last 是剛打完的那一場，平常檢查時沒有 */
@@ -10,6 +13,8 @@ export interface FeatView {
   feats: Feats
   progress: Progress
   purse: Purse
+  /** 速度挑戰的個人最佳 */
+  speed: SpeedRecord
   last: {battle: BattleState; me: Fighter; choice: Choice; won: boolean} | null
 }
 
@@ -35,6 +40,8 @@ const single = (...list: Def[]): AchievementDef[] => saved(...list).map(a => ({.
 
 const chapter = (k: number) => ({progress}: FeatView) => CHAPTERS[k].stages.filter((_, i) => progress.done.includes(CHAPTER_START[k] + i)).length
 const beaten = (difficulty: string) => ({feats}: FeatView) => LORDS.filter(b => feats.slain.includes(`${b.id}:${difficulty}`)).length
+/** 某個難度逃出了幾個場景 */
+const fled = (d: Difficulty) => ({speed}: FeatView) => ESCAPES.filter(e => speed.escapes[escapeKey(e.id, d)]).length
 const total = (key: keyof Feats['totals']) => ({feats}: FeatView) => feats.totals[key]
 const stat = (key: keyof Fighter['stats']) => ({last}: FeatView) => last?.me.stats[key] ?? 0
 /** 打贏而且符合條件 */
@@ -66,7 +73,24 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['floor5', '爬樓梯運動', '無限爬塔通過第 5 層', 60, 5, v => v.progress.floor],
     ['floor10', '沒有電梯', '無限爬塔通過第 10 層', 120, 10, v => v.progress.floor],
     ['floor20', '空氣稀薄', '無限爬塔通過第 20 層', 250, 20, v => v.progress.floor],
-    ['floor40', '雲上住戶', '無限爬塔通過第 40 層', 500, 40, v => v.progress.floor]
+    ['floor40', '雲上住戶', '無限爬塔通過第 40 層', 500, 40, v => v.progress.floor],
+    ['floor60', '月亮鄰居', '無限爬塔通過第 60 層', 700, 60, v => v.progress.floor],
+    ['floor80', '忘記怎麼下樓', '無限爬塔通過第 80 層', 1000, 80, v => v.progress.floor],
+    ['floor100', '塔頂沒有人', '無限爬塔通過第 100 層', 1500, 100, v => v.progress.floor]
+  )},
+  {name: '速度挑戰', list: saved(
+    ['flee1', '先跑再說', '在簡單難度逃出任何一個場景', 30, 1, fled('easy')],
+    ['fleeEasy', '逃生路線圖', `在簡單難度逃出全部 ${ESCAPES.length} 個場景`, 100, ESCAPES.length, fled('easy')],
+    ['fleeNormal', '跑得比屋頂快', `在普通難度逃出全部 ${ESCAPES.length} 個場景`, 200, ESCAPES.length, fled('normal')],
+    ['fleeHard1', '走樓梯比較快', '在困難難度逃出任何一個場景', 100, 1, fled('hard')],
+    ['fleeHard', '保險公司拒保', `在困難難度逃出全部 ${ESCAPES.length} 個場景`, 400, ESCAPES.length, fled('hard')],
+    ['fleeNight1', '夢裡也在跑', '在惡夢難度逃出任何一個場景', 200, 1, fled('nightmare')],
+    ['fleeNight', '災難繞道而行', `在惡夢難度逃出全部 ${ESCAPES.length} 個場景`, 800, ESCAPES.length, fled('nightmare')],
+    ['rush10', '手比腦快', '無盡加速升到 LEVEL 10', 80, 10, v => v.speed.level],
+    ['rush15', '腦還沒跟上', '無盡加速升到 LEVEL 15', 150, 15, v => v.speed.level],
+    ['rush20', '殘影', '無盡加速升到 LEVEL 20', 300, 20, v => v.speed.level],
+    ['rushLines100', '百行不停', '無盡加速一次消滿 100 行', 120, 100, v => v.speed.lines],
+    ['rushLines200', '煞車從缺', '無盡加速一次消滿 200 行', 350, 200, v => v.speed.lines]
   )},
   {name: '單場表現', list: single(
     ['quad3', '四四方方', '一場戰鬥打出 3 次四行', 60, 3, stat('quads')],

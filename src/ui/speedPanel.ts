@@ -4,6 +4,7 @@ import {layoutOf} from '../data/layouts'
 import {ESCAPES} from '../data/speed'
 import {h} from './dom'
 import {endBox} from './endBox'
+import {freshFeats} from './featsPanel'
 import {live, tap, type PracticeActions, type PracticePanel} from './practicePanel'
 import {bestLine, escapeRules} from './soloPicker'
 
@@ -29,8 +30,8 @@ export function speedPanel(t: SpeedRun, best: SpeedRecord, on: PracticeActions):
   })
 }
 
-/** 結束時中央的結算；fresh 是這次破的紀錄 */
-export function speedEnd(t: SpeedRun, fresh: string[], on: PracticeActions & {race(id: string, difficulty: Difficulty): void}) {
+/** 結束時中央的結算；fresh 是這次破的紀錄，feats 是剛達成的成就 */
+export function speedEnd(t: SpeedRun, fresh: string[], feats: string[], on: PracticeActions & {race(id: string, difficulty: Difficulty): void}) {
   const {escape: e} = t
   const won = t.result === 'won'
   // 逃出最後一個場景就換下一個難度
@@ -45,6 +46,7 @@ export function speedEnd(t: SpeedRun, fresh: string[], on: PracticeActions & {ra
     lines: [e ? (won ? e.won : e.lost) : '方塊堆到頂了，這次就到這裡。'],
     stats: [['LEVEL', `${t.level}`], ['消行', e ? `${t.lines} / ${e.lines}` : `${t.lines}`], ['時間', clock(t.ms)]],
     best: fresh.length ? `新紀錄：${fresh.join('、')}` : '',
+    extra: freshFeats(feats),
     actions: [...(next ? [[`下一個：${next.name}`, () => on.race(next.id, next.difficulty)] as [string, () => void]] : []), ['再挑戰一次', () => t.restart()], ['回到選關', on.leave]]
   })
 }

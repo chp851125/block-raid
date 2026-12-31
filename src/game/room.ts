@@ -2,6 +2,7 @@ import {Battle, createBattle, type BattleState, type PlayerEvent} from '../core/
 import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
 import {buy, cleanLooks, consume, equip, newPurse, wear} from '../core/shop'
 import {award, tally} from '../core/feats'
+import {newSpeedRecord, type SpeedRecord} from '../core/speed'
 import {advance, newProgress, remaining, reward, specOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
@@ -50,6 +51,8 @@ export class Room {
   ready = false
   /** 隊友盤面縮圖：cells 每格一個數字，height 是堆疊高度（不含正在落下的方塊） */
   grids = new Map<number, Thumbnail>()
+  /** 速度挑戰的個人最佳，只有單人的成就會看 */
+  private speed = newSpeedRecord()
   private syncT = 0
   private gridT = 0
   private endT = 0
@@ -68,6 +71,7 @@ export class Room {
     r.state.progress = {...profile.progress}
     r.state.choice = {mode: 'stage', stage: profile.progress.stage}
     r.state.feats = structuredClone(profile.feats)
+    r.speed = profile.speed
     // 有成就之前的進度也算數
     r.checkFeats()
     return r
@@ -212,9 +216,17 @@ export class Room {
 
   /** 戰鬥以外的成就檢查 */
   private checkFeats() {
-    const {feats, progress, members} = this.state
-    const ids = feats ? award({feats, progress, purse: members[0].purse, last: null}) : []
+    const ids = this.claim()
     if (ids.length) this.events.onFeats?.(ids)
+  }
+  private claim() {
+    const {feats, progress, members} = this.state
+    return feats ? award({feats, progress, purse: members[0].purse, speed: this.speed, last: null}) : []
+  }
+  /** 速度挑戰的最佳成績更新了，回傳新達成的成就 */
+  raced(best: SpeedRecord): string[] {
+    this.speed = best
+    return this.claim()
   }
 
   /** 把這場用掉的道具從庫存扣掉；中途離開也會扣，重複呼叫不會多扣 */
@@ -309,7 +321,7 @@ export class Room {
     if (s.feats && me) {
       const last = {battle: this.battle!.s, me, choice: s.choice, won}
       tally(s.feats, last, ready)
-      s.fresh = award({feats: s.feats, progress: s.progress, purse: s.members[0].purse, last})
+      s.fresh = award({feats: s.feats, progress: s.progress, purse: s.members[0].purse, speed: this.speed, last})
     }
     s.phase = 'result'
     this.publish()
