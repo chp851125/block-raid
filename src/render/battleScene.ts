@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import {sound} from '../audio/sound'
 import {Battle, type Notice} from '../core/battle'
 import {twistGhost, twistLevel} from '../core/twists'
+import {WEAKNESS} from '../core/stance'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
@@ -58,6 +59,8 @@ export class BattleScene extends Phaser.Scene {
   private skins = new Map<number, number>()
   private items: {name: Phaser.GameObjects.Text; key: Phaser.GameObjects.Text}[] = []
   private effects!: Phaser.GameObjects.Text
+  /** 自己身上的干擾與詛咒 */
+  private ills!: Phaser.GameObjects.Text
 
   constructor(private model: BattleModel) {
     super('battle')
@@ -96,6 +99,7 @@ export class BattleScene extends Phaser.Scene {
     label(this, 1008, 126, '下一塊', 17, COLOR.sub, 0.5)
     this.next = new PieceIcon(this, 1008, 176)
     this.rules = label(this, 1008, 240, '', 17, '#ffb060', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5).setLineSpacing(4)
+    this.ills = label(this, 1008, 372, '', 18, '#d9a0ff', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 6).setLineSpacing(5)
     this.curtain = this.add.container(0, 0, [
       this.add.rectangle(958, 140, 100, 78, 0x000000, 0.96).setOrigin(0),
       label(this, 1008, 179, '熄燈', 24, '#ff8a6a', 0.5)
@@ -143,6 +147,7 @@ export class BattleScene extends Phaser.Scene {
     this.watching.setVisible(!client.engine)
     this.drawSelf(client)
     this.drawSkill(client)
+    this.drawIlls(client)
     this.drawWarning(b, client)
     this.drawPowers(b, client.now)
     this.drawBanner(client)
@@ -171,7 +176,7 @@ export class BattleScene extends Phaser.Scene {
       sound.fx(fx)
       if (fx.t === 'rise' && settings.shake) this.cameras.main.shake(140, 0.0018 * fx.rows * settings.shake)
     }
-    this.board.draw(e, twistGhost(client.state!.twists))
+    this.board.draw(e, twistGhost(client.state!.twists) && !client.hazy)
     this.hold.show(e.hold, e.holdUsed || e.holdLocked)
     this.lockMark.setVisible(e.holdLocked)
     this.holdKey.setText(keyHint('hold'))
@@ -189,7 +194,7 @@ export class BattleScene extends Phaser.Scene {
 
   private drawSkill(client: BattleClient) {
     const f = client.self
-    for (const o of [this.hero, this.skillName, this.skillKey, this.effects, ...this.items.flatMap(i => [i.name, i.key])]) o.setVisible(!!f)
+    for (const o of [this.hero, this.skillName, this.skillKey, this.effects, this.ills, ...this.items.flatMap(i => [i.name, i.key])]) o.setVisible(!!f)
     if (!f) return
     this.hero.setTexture(heroKey(this, f.char, this.skins.get(f.id))).setDisplaySize(76, 88).setAlpha(f.skill ? 1 : 0.3)
     this.skillName.setText(f.skill ? characterOf(f.char).skill.name : '已用過').setColor(f.skill ? COLOR.text : COLOR.sub)
@@ -211,6 +216,19 @@ export class BattleScene extends Phaser.Scene {
     ].filter(Boolean).join('\n'))
   }
 
+  /** 「下一塊」下方：自己中了什麼、還剩多久 */
+  private drawIlls(client: BattleClient) {
+    const f = client.self
+    if (!f || f.status !== 'alive') return void this.ills.setText('')
+    const left = (until: number) => Math.ceil((until - client.now) / 1000)
+    this.ills.setText([
+      f.curse && `詛咒　${Math.max(0, left(f.curse.until))} 秒\n再消 ${f.curse.left} 行\n否則收 ${f.curse.rows} 行`,
+      left(f.hazeUntil) > 0 && `迷霧　${left(f.hazeUntil)} 秒`,
+      left(f.weightUntil) > 0 && `重壓　${left(f.weightUntil)} 秒`,
+      left(f.lockUntil) > 0 && `鎖暫存　${left(f.lockUntil)} 秒`
+    ].filter(Boolean).join('\n'))
+  }
+
   private drawPowers(b: Battle, now: number) {
     const e = b.s.enemy
     const on = b.s.result === 'none'
@@ -220,6 +238,7 @@ export class BattleScene extends Phaser.Scene {
     this.powers.setText([
       state.ward && `結界：再消 ${e.ward} 行打破（傷害大減，${Math.max(0, left(e.wardUntil))} 秒）`,
       state.thorns && `反刺：只消 1 行會長出垃圾（${left(e.thornsUntil)} 秒）`,
+      on && b.stance && `架式：只怕${WEAKNESS[b.stance]}，其他傷害減半（${left(e.stance!.until)} 秒）`,
       state.frenzy && `狂亂：出手加快（${left(e.frenzyUntil)} 秒）`
     ].filter(Boolean).join('\n'))
     this.powers.setScale(Math.min(1, 500 / Math.max(1, this.powers.width)))
@@ -283,6 +302,7 @@ export class BattleScene extends Phaser.Scene {
       this.shout(n.name, '#ff6a50')
     } else if (n.n === 'broke') this.shout(`打斷了「${n.move}」！`, '#8ff0ff')
     else if (n.n === 'shatter') this.shout('結界破了！', '#9fe0ff')
+    else if ((n.n === 'lifted' || n.n === 'cursed') && n.who === this.model.room!.client.me) this.shout(n.n === 'lifted' ? '詛咒解開了！' : `詛咒應驗！${n.rows} 行垃圾`, n.n === 'lifted' ? '#c8f0a0' : '#d9a0ff')
     else if (n.n === 'block') this.shout('護盾擋下了！', '#7fd0ff')
     else if (n.n === 'skill') {
       const f = this.model.room!.client.state!.fighters.find(x => x.id === n.who)

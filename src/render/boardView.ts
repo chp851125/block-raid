@@ -68,6 +68,7 @@ export class BoardView {
   play(fx: Fx) {
     if (fx.t === 'hard') this.trail(fx.cells, fx.from)
     else if (fx.t === 'lock') this.flash(fx.cells)
+    else if (fx.t === 'rocks') for (const [x, y] of fx.cells) this.burst((x + 0.5) * CELL, (y - HIDDEN + 0.5) * CELL, hex(CELL_COLORS[8]))
     else if (fx.t === 'clear' || fx.t === 'sweep') for (const r of fx.rows) this.shatter(r.y, r.cells)
     if (fx.t === 'clear' && fx.result.perfect) this.radiance()
   }
