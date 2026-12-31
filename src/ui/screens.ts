@@ -10,6 +10,7 @@ import {openHelp} from './helpPanel'
 import {heroPicker} from './heroPicker'
 import {heroPortrait} from './portrait'
 import {questPicker} from './questPicker'
+import {START_LABEL, type SoloMenu} from './soloPicker'
 
 export interface Menu {
   solo(): void
@@ -110,10 +111,7 @@ export interface LobbyActions {
   leave(): void
   shop(): void
   record(): void
-  practice(): void
-  speed(): void
-  /** 速度挑戰頁籤下的小字 */
-  speedNote: string
+  solo: SoloMenu
   feats(): void
   recording: boolean
 }
@@ -127,6 +125,7 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
     await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${code}`).catch(() => {})
     copy.textContent = '已複製'
   }
+  const {tab} = on.solo.pick
   const hostId = Math.min(...s.members.map(m => m.id))
   return h('main', {className: 'panel lobby'},
     h('header', {},
@@ -141,8 +140,10 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
       h('ul', {className: 'members'}, ...s.members.map(m =>
         h('li', {}, heroPortrait(m.char, m.purse.look.skins[m.char], 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
     heroPicker(room),
-    questPicker(room, on),
-    h('footer', {}, shopButton(room, on.shop), room.isHost
+    questPicker(room, on.solo),
+    h('footer', {}, shopButton(room, on.shop), room.solo && tab
+      ? h('button', {className: 'primary', textContent: START_LABEL[tab], onclick: on.solo.start})
+      : room.isHost
       ? h('button', {className: 'primary', textContent: '開戰', onclick: () => room.act({a: 'start'})})
       : h('p', {textContent: '等待房主開戰…'})))
 }

@@ -170,8 +170,11 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .keys .now kbd {background: linear-gradient(#f5d684, #b98f4c); color: #1c141e}
 .say {padding: 6px 12px; border-left: 3px solid #e8a06a; background: rgba(232, 160, 106, .12)}
 .good {font-size: 24px; font-weight: 700; color: #f5d684}
-.study-menu {width: min(620px, 84vw); gap: 8px}
-.study-menu .grid {margin-top: 2px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr))}
+.solo .grid {margin-top: 4px; padding-top: 0; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr))}
+.solo h3:first-child {margin-top: 0}
+.quest .about {display: grid; gap: 10px; align-content: start; text-align: left; font-size: 15px}
+.quest .about h3 {font-size: 20px}
+.quest .about .best {color: #7dffb4}
 .practice {gap: 8px; font-size: 15px; line-height: 1.5}
 .keys {gap: 3px}
 .keys li {padding: 2px 8px}
@@ -190,6 +193,8 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .modes .stage.on {--tone: #d39c34, #94691f, #523610}
 .modes .challenge.on {--tone: #d24a5b, #952635, #53101b}
 .modes .tower.on {--tone: #8c69dc, #5b3ea5, #311f63}
+.modes .speed.on {--tone: #3f9a70, #27664a, #123526}
+.modes .study.on {--tone: #3f86ab, #27566f, #122e3e}
 .modes .on {box-shadow: 0 0 16px -2px var(--lit)}
 .modes .on small {opacity: 1}
 .modes .on::after {content: ""; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--lit); border-bottom: 0}
@@ -230,7 +235,6 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .quest aside .foes {margin-top: 6px; color: #ffb060}
 .quest aside .twists li {margin-bottom: 4px; padding: 4px 10px; border-left: 3px solid #ffb060; background: rgba(255, 176, 96, .1)}
 /* 速度挑戰 */
-.study-menu .pair {grid-template-columns: 1fr 1fr}
 .goals {margin: 0; padding-left: 20px}
 .best {color: #7dffb4}
 /* 初始方塊 */

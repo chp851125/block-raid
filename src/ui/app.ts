@@ -16,13 +16,14 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import type {PracticeModel} from '../render/practiceScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
-import {drillPanel, freePanel, lessonPanel, openPractice, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
+import {drillPanel, freePanel, lessonPanel, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
 import {featsToast, openFeats} from './featsPanel'
 import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, restartNotes, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
-import {openSpeed, speedNote, speedPanel, type SpeedActions} from './speedPanel'
+import {newSoloPick, type SoloMenu, type SoloPick} from './soloPicker'
+import {speedPanel} from './speedPanel'
 import {openShop, refreshShop} from './shopPanel'
 
 const ENGINE_KEYS = new Set<string>(['left', 'right', 'soft', 'hard', 'cw', 'ccw', 'flip', 'hold'])
@@ -45,6 +46,8 @@ export class App implements BattleModel, PracticeModel {
   private free = freeOptions()
   /** 做完的 T 轉課，只記在這次開啟的網頁 */
   private learned = new Set<number>()
+  /** 速度挑戰與練習頁籤選了什麼，只記在這次開啟的網頁 */
+  private pick: SoloPick = newSoloPick()
   place = ''
   private name = ''
   private last = performance.now()
@@ -180,7 +183,6 @@ export class App implements BattleModel, PracticeModel {
       this.training = this.panel = null
       this.render()
     },
-    menu: () => this.practice(),
     finished: i => void this.learned.add(i),
     lesson: (i, hints) => {
       const t = new LessonRun(i)
@@ -193,19 +195,29 @@ export class App implements BattleModel, PracticeModel {
     }
   }
 
-  private practice = () => openPractice(this.learned, {
-    ...this.practiceOn,
-    free: () => {
+  private get solo(): SoloMenu {
+    return {
+      pick: this.pick,
+      best: this.profile.speed,
+      learned: this.learned,
+      choose: p => {
+        Object.assign(this.pick, p)
+        this.render()
+      },
+      start: () => this.startSolo()
+    }
+  }
+
+  private startSolo() {
+    const {tab, speed, study} = this.pick
+    if (tab === 'speed') this.race(speed)
+    else if (study.kind === 'lesson') this.practiceOn.lesson(study.index, true)
+    else if (study.kind === 'drill') this.practiceOn.drill(study.live)
+    else {
       const t = new FreePractice(newSeed(), this.free)
       this.train(t, freePanel(t, this.practiceOn))
     }
-  })
-
-  /* ---------- 速度挑戰（只有單人房有） ---------- */
-
-  private speedOn: SpeedActions = {...this.practiceOn, menu: () => this.speed()}
-
-  private speed = () => openSpeed(this.profile.speed, plan => this.race(plan))
+  }
 
   private race(plan: SpeedPlan) {
     const t = new SpeedRun(newSeed(), plan)
@@ -215,7 +227,7 @@ export class App implements BattleModel, PracticeModel {
       sound.end(t.result === 'won')
       this.save()
     }
-    this.train(t, speedPanel(t, this.profile.speed, () => fresh, this.speedOn))
+    this.train(t, speedPanel(t, this.profile.speed, () => fresh, this.practiceOn))
   }
 
   private train(t: Training, panel: PracticePanel) {
@@ -322,7 +334,7 @@ export class App implements BattleModel, PracticeModel {
     }
     const phase = !r ? 'title' : !r.ready ? 'wait' : r.state.phase
     // 內容沒變就不重畫，避免按鈕失去焦點
-    const sign = r ? JSON.stringify([phase, r.me, r.isHost, !!r.client.self, r.state]) : phase
+    const sign = r ? JSON.stringify([phase, r.me, r.isHost, !!r.client.self, r.state, this.pick, this.profile.speed, [...this.learned]]) : phase
     if (sign === this.shown) return
     this.shown = sign
     this.place = r ? placeOf(r.state.choice, r.state.run.floor) : ''
@@ -336,7 +348,7 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, speed: this.speed, speedNote: speedNote(this.profile.speed), feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, restart: this.askRestart, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))

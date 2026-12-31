@@ -123,14 +123,13 @@ export function live(sign: () => unknown, draw: () => (Node | false)[]): Practic
 }
 
 export interface CourseActions extends PracticeActions {
-  menu(): void
   /** 做完一課；learned 用來在清單上打勾 */
   finished(index: number): void
   lesson(index: number, hints: boolean): void
   drill(live: boolean): void
 }
 
-const more = (on: CourseActions) => h('div', {className: 'bar tools'}, tap('課程清單', on.menu), tap('設定', on.settings), tap('回到選關', on.leave))
+const more = (on: CourseActions) => h('div', {className: 'bar tools'}, tap('設定', on.settings), tap('回到課程清單', on.leave))
 const say = (textContent: string) => h('p', {className: 'say', textContent})
 
 export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
@@ -173,24 +172,4 @@ export function drillPanel(t: SlotDrill, on: CourseActions): PracticePanel {
     h('div', {className: 'bar tools'}, tap('拿回這一塊', () => t.undo()), !t.hints && tap('看提示', () => (t.hints = true)), tap('重新計算', () => t.restart())),
     more(on)
   ])
-}
-
-/** 選要練什麼 */
-export function openPractice(learned: Set<number>, on: {free(): void; lesson(index: number, hints: boolean): void; drill(live: boolean): void}) {
-  const go = (run: () => void) => () => {
-    close()
-    run()
-  }
-  const card = (small: string, name: string, run: () => void, done = false) =>
-    h('button', {className: done ? 'done' : '', onclick: go(run)}, h('small', {textContent: small}), name, done && h('i', {className: 'seal', textContent: '完成'}))
-  const close: () => void = modal('練習模式', h('div', {className: 'form study-menu'},
-    h('h3', {textContent: '自由練習'}),
-    h('p', {className: 'hint', textContent: '沒有 BOSS，自己選速度，放錯可以復原。'}),
-    h('div', {className: 'bar'}, h('button', {className: 'primary', textContent: '開始自由練習', onclick: go(on.free)})),
-    h('h3', {textContent: 'T 轉教學'}),
-    h('p', {className: 'hint', textContent: '從零開始，一步一步告訴你放哪裡、按哪個鍵、為什麼。方塊不會自己落下，慢慢來。'}),
-    h('div', {className: 'grid'}, ...LESSONS.map((l, i) => card(`第 ${i + 1} 課`, l.name, () => on.lesson(i, true), learned.has(i)))),
-    h('h3', {textContent: '隨機洞口'}),
-    h('p', {className: 'hint', textContent: '學會之後自己找洞。做錯會告訴你答案。'}),
-    h('div', {className: 'grid two'}, card('慢慢想', '不會自己落下', () => on.drill(false)), card('實戰速度', '會落下、會固定', () => on.drill(true)))))
 }
