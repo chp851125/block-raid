@@ -1,4 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
+import {STAGE} from '../src/config/balance'
 import {COLS, emptyGrid, HIDDEN, ROWS, stackHeight} from '../src/core/board'
 import {Engine} from '../src/core/engine'
 import {layoutGrid} from '../src/core/layout'
@@ -24,10 +25,11 @@ describe('圖案資料', () => {
       expect(r).toContain('.')
       expect(r).toMatch(/[A-Z]/)
     }
-    // 空格上方不能有方塊蓋住
-    for (let x = 0; x < COLS; x++) expect(l.rows.map(r => (r[x] === '.' ? '.' : '#')).join('')).toMatch(/^\.*#*$/)
+    // 沒標成殘局的不能有被蓋住的空格；標了的一定要有
+    const columns = Array.from({length: COLS}, (_, x) => l.rows.map(r => (r[x] === '.' ? '.' : '#')).join(''))
+    expect(columns.some(c => /#\./.test(c))).toBe(!!l.broken)
     expect(stackHeight(layoutGrid(l.id))).toBe(l.rows.length)
-    expect(l.rows.length).toBeLessThanOrEqual(8)
+    expect(l.rows.length).toBeLessThanOrEqual(l.broken ? 10 : 8)
   })
   it('每種圖案都有關卡用到，代號與名稱不重複', () => {
     expect(new Set(STAGES.flatMap(s => s.layout ?? []))).toEqual(new Set(LAYOUTS.map(l => l.id)))
@@ -49,6 +51,14 @@ describe('在關卡裡', () => {
     expect(stackHeight(e.grid)).toBe(4)
     expect(r.battle!.fighter(1)!.stats).toMatchObject({lines: 4, quads: 1})
     expect(r.battle!.s.enemy.hp).toBeLessThan(r.battle!.s.enemy.maxHp)
+  })
+  it('殘局：敵人晚一點才出手，其他關卡不變', () => {
+    const wait = (name: string) => {
+      const {enemy} = play(of(name)).battle!.s
+      return enemy.total - enemy.timer < 1 && enemy.total
+    }
+    expect(wait('雙重城門')).toBeGreaterThan(STAGE.brokenGrace)
+    expect(wait('重鑄鐵門')).toBeLessThan(STAGE.brokenGrace + 2000)
   })
   it('敵人照常出招，關卡規則照常生效', () => {
     const r = play(of('重鑄鐵門'))
