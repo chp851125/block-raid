@@ -244,7 +244,10 @@ export class App implements BattleModel, PracticeModel {
       const fresh = recordRun(this.profile.speed, t)
       sound.end(t.result === 'won')
       this.save()
-      this.finish(t, () => speedEnd(t, fresh, {...this.practiceOn, race: id => this.race((this.pick.speed = {kind: 'escape', id}))}))
+      this.finish(t, () => speedEnd(t, fresh, {...this.practiceOn, race: (id, difficulty) => {
+        this.pick.difficulty = difficulty
+        this.race((this.pick.speed = {kind: 'escape', id, difficulty}))
+      }}))
     }
     this.train(t, speedPanel(t, this.profile.speed, this.practiceOn))
   }

@@ -124,6 +124,28 @@ export const SPEED = {
   starts: [1, 5, 10, 15]
 }
 
+/**
+ * 限時逃離的四種難度。簡單照場景寫的數字、沒有干擾；其他難度行數乘上 lines，
+ * 每行給 pace 秒（第一個場景到最後一個場景），每隔 every 來一次干擾，會用到前 traps 種。
+ */
+export const ESCAPE = {
+  easy: {name: '簡單', note: '沒有干擾，時間充裕', lines: 1, pace: null, level: 0, every: Infinity, traps: 0, power: 0},
+  normal: {name: '普通', note: '時間變緊，途中會有一種干擾', lines: 1.25, pace: [3.1, 2.6], level: 0, every: 22_000, traps: 1, power: 1},
+  hard: {name: '困難', note: '行數更多、起始 LEVEL 更高，兩種干擾輪流來', lines: 1.5, pace: [2.5, 2.1], level: 2, every: 17_000, traps: 2, power: 2},
+  nightmare: {name: '惡夢', note: '幾乎不能停手，三種干擾輪流來', lines: 1.75, pace: [2.1, 1.75], level: 3, every: 13_000, traps: 3, power: 3}
+} as const satisfies Record<Difficulty, unknown>
+
+/** 逃離途中的干擾；陣列依序是普通、困難、惡夢 */
+export const TRAP = {
+  /** 提早多久預告 */
+  warnMs: 3000,
+  rise: [1, 2, 2],
+  rocks: [2, 3, 4],
+  jam: [2, 3, 3],
+  /** 看不到落點、看不到下一塊、鎖暫存、變重持續多久 */
+  ms: [5000, 6000, 7000]
+}
+
 /** 關卡規則，說明在 src/data/twists.ts */
 export const TWIST = {
   rubbleRows: 5,

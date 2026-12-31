@@ -1,11 +1,11 @@
 import {describe, expect, it} from 'vitest'
-import {SPEED, TWIST} from '../src/config/balance'
+import {ESCAPE, SPEED, TRAP, TWIST, type Difficulty} from '../src/config/balance'
 import {DEFAULT_TEMPO} from '../src/config/feel'
 import {emptyGrid, HIDDEN, ROWS} from '../src/core/board'
 import {layoutGrid} from '../src/core/layout'
 import {levelTempo} from '../src/core/level'
 import {I} from '../src/core/pieces'
-import {cleanSpeed, clock, newSpeedRecord, recordRun, SpeedRun, type SpeedPlan} from '../src/core/speed'
+import {cleanSpeed, clock, escapeKey, goalOf, newSpeedRecord, recordRun, SpeedRun, type SpeedPlan} from '../src/core/speed'
 import {twistTempo} from '../src/core/twists'
 import {ESCAPES} from '../src/data/speed'
 import {STAGES} from '../src/data/stages'
@@ -70,21 +70,82 @@ describe('無盡加速', () => {
 })
 
 describe('限時逃離', () => {
-  it.each(ESCAPES.map(e => [e.name, e] as const))('%s：時間內消滿就逃出去，超時就失敗', (_, e) => {
-    const t = go({kind: 'escape', id: e.id})
+  const LEVELS = Object.keys(ESCAPE) as Difficulty[]
+  it.each(ESCAPES.flatMap(({id, name}) => LEVELS.map(d => [name, ESCAPE[d].name, goalOf(id, d)] as const)))('%s（%s）：時間內消滿就逃出去，超時就失敗', (_, _d, e) => {
+    const plan = {kind: 'escape', id: e.id, difficulty: e.difficulty} as const
+    const t = go(plan)
     expect(t.level).toBe(e.level)
     expect(t.engine.grid).toEqual(layoutGrid(e.layout))
     while (t.lines < e.lines) quad(t)
     expect(t.result).toBe('won')
-    const late = go({kind: 'escape', id: e.id})
+    const late = go(plan)
     // 不讓它自己堆滿，只看時間
     for (let i = 0; i < e.ms / 100 + 5; i++) (late.engine.grid = emptyGrid()), late.update(100)
     expect([late.result, late.ms]).toEqual(['late', e.ms])
   })
   it('堆滿也算失敗', () => {
-    const t = go({kind: 'escape', id: 'flood'})
+    const t = go({kind: 'escape', id: 'flood', difficulty: 'easy'})
     while (t.result === 'none') t.press('hard')
     expect(t.result).toBe('crushed')
+  })
+})
+
+describe('逃離難度', () => {
+  it('越難行數越多、每行時間越少、干擾種類越多；場景由易到難', () => {
+    for (const {id} of ESCAPES) {
+      const all = (['easy', 'normal', 'hard', 'nightmare'] as const).map(d => goalOf(id, d))
+      for (let i = 1; i < all.length; i++) {
+        const [a, b] = [all[i - 1], all[i]]
+        expect(b.lines).toBeGreaterThan(a.lines)
+        expect(b.ms / b.lines).toBeLessThan(a.ms / a.lines)
+        expect(b.traps.length).toBe(a.traps.length + 1)
+        expect(b.level).toBeGreaterThanOrEqual(a.level)
+      }
+      expect(new Set(all[3].traps).size).toBe(3)
+      expect(all[3].level).toBeLessThan(SPEED.gravity.length)
+    }
+    for (const d of ['easy', 'normal', 'hard', 'nightmare'] as const) {
+      const lines = ESCAPES.map(e => goalOf(e.id, d).lines)
+      expect(lines).toEqual([...lines].sort((a, b) => a - b))
+    }
+  })
+  it('干擾先預告再出現，輪流來，時間到就消失；重來會歸零', () => {
+    const t = go({kind: 'escape', id: 'frost', difficulty: 'hard'})
+    const wait = (ms: number) => {
+      for (let i = 0; i < ms; i += 100) (t.engine.grid = emptyGrid()), t.update(100)
+    }
+    const {every} = ESCAPE.hard
+    wait(every - TRAP.warnMs - 200)
+    expect(t.warning).toBeNull()
+    wait(400)
+    expect(t.warning!.trap).toBe('weight')
+    wait(TRAP.warnMs)
+    expect(t.remains('weight')).toBeGreaterThan(0)
+    expect(t.engine.tempo.gravity).toBeCloseTo(levelTempo(t.level).gravity / 3)
+    wait(TRAP.ms[1])
+    expect([t.remains('weight'), t.engine.tempo.gravity]).toEqual([0, levelTempo(t.level).gravity])
+    wait(every - TRAP.ms[1])
+    expect([t.remains('lock') > 0, t.engine.holdLocked]).toEqual([true, true])
+    t.restart()
+    t.wait = 0
+    t.update(16)
+    expect([t.remains('lock'), t.engine.holdLocked, t.warning]).toEqual([0, false, null])
+  })
+  it('湧上來的垃圾行引爆也算逃離的行數', () => {
+    const t = go({kind: 'escape', id: 'flood', difficulty: 'normal'})
+    for (let i = 0; i < ESCAPE.normal.every; i += 100) (t.engine.grid = emptyGrid()), t.update(100)
+    expect(t.engine.pending).toHaveLength(TRAP.rise[0])
+    t.engine.onLock({lines: 1, bombs: 2, tspin: 'none'})
+    expect(t.lines).toBe(3)
+  })
+  it('每個難度各記各的，簡單沿用舊紀錄', () => {
+    const best = cleanSpeed({escapes: {flood: 9000}})
+    const t = go({kind: 'escape', id: 'flood', difficulty: 'hard'})
+    while (t.result === 'none') quad(t)
+    t.ms = 9500
+    expect(recordRun(best, t)).toEqual(['最短時間'])
+    expect(best.escapes).toEqual({[escapeKey('flood', 'easy')]: 9000, [escapeKey('flood', 'hard')]: 9500})
+    expect(cleanSpeed(best)).toEqual(best)
   })
 })
 
@@ -103,7 +164,7 @@ describe('個人最佳', () => {
   })
   it('逃離只記成功的最短時間', () => {
     const best = newSpeedRecord()
-    const t = go({kind: 'escape', id: 'flood'})
+    const t = go({kind: 'escape', id: 'flood', difficulty: 'easy'})
     expect(recordRun(best, t)).toEqual([])
     while (t.result === 'none') quad(t)
     t.ms = 9000

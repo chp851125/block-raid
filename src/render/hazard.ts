@@ -84,7 +84,65 @@ function thorns(g: G, k: number, t: number) {
   }
 }
 
-const DRAW: Record<Hazard, (g: G, k: number, t: number) => void> = {water, rocks, fire, thorns}
+/** 冰霜從四邊往中間結，冰柱越長越長 */
+function frost(g: G, k: number, t: number) {
+  const reach = 40 + k * 470
+  for (const [i, color] of [0x24486a, 0x4a86ac, 0xa8dcf0].entries()) {
+    const long = reach * (1 - i * 0.3)
+    for (let x = -30, n = 0; x < W + 60; x += 58, n++) {
+      const down = long * (0.45 + at(n + i * 31) * 0.55)
+      const up = long * 0.6 * (0.4 + at(n + i * 57) * 0.6)
+      area(g, color, 0.5, [[x - 32, 0], [x + 32, 0], [x + (at(n) - 0.5) * 20, down]])
+      area(g, color, 0.5, [[x - 34, H], [x + 34, H], [x + (at(n + 8) - 0.5) * 24, H - up]])
+    }
+  }
+  for (let i = 0; i < 40 + k * 60; i++) {
+    const y = (t * (0.05 + at(i) * 0.09) + at(i + 40) * H) % H
+    g.fillStyle(0xe8faff, 0.35 + 0.4 * at(i + 5)).fillCircle((at(i + 80) * W + t * 0.03 + Math.sin(t / 600 + i) * 20) % W, y, 1.5 + at(i) * 3)
+  }
+}
+
+/** 毒霧一團一團往上湧 */
+function poison(g: G, k: number, t: number) {
+  const top = H - 60 - k * (H - 160)
+  for (const [i, color] of [0x1f3a1c, 0x3f7028, 0x7fae3a].entries()) {
+    for (let n = 0; n < 34; n++) {
+      const x = ((at(n + i * 40) * (W + 300) + t * (0.012 + at(n) * 0.02) * (n % 2 ? 1 : -1)) % (W + 300) + W + 300) % (W + 300) - 150
+      const y = top + i * 40 + at(n + i * 70) * (H - top) + Math.sin(t / 900 + n) * 14
+      g.fillStyle(color, 0.16).fillCircle(x, y, 70 + at(n + 13) * 90)
+    }
+  }
+  for (let i = 0; i < 24; i++) {
+    const y = H - ((t * (0.03 + at(i) * 0.05) + at(i + 50) * H) % (H - top + 1))
+    g.lineStyle(2, 0xc8f070, 0.5).strokeCircle(at(i + 90) * W, y, 3 + at(i + 20) * 8)
+  }
+}
+
+/** 黑暗從四周收攏，只剩中間一圈光 */
+function eclipse(g: G, k: number, t: number) {
+  const far = Math.hypot(W, H) / 2
+  for (let i = 0; i < 6; i++) {
+    const r = far * (1.02 - k * 0.72) + i * 34 + Math.sin(t / 700 + i) * 8
+    if (r < far) g.lineStyle((far - r) * 2, 0x030208, 0.3).strokeCircle(W / 2, H / 2, far)
+  }
+  const rim = far * (1.02 - k * 0.72)
+  g.lineStyle(3, 0xc04a5a, 0.35 + 0.15 * Math.sin(t / 300)).strokeCircle(W / 2, H / 2, rim)
+  for (let i = 0; i < 18; i++) {
+    const a = at(i) * Math.PI * 2 + t / (5200 + at(i + 9) * 4000)
+    const r = rim + 24 + at(i + 30) * 160
+    const [x, y] = [W / 2 + Math.cos(a) * r, H / 2 + Math.sin(a) * r]
+    // 黑暗裡會眨的眼睛
+    if (Math.sin(t / 900 + i * 3) > -0.6) g.fillStyle(0xe04450, 0.8).fillEllipse(x - 8, y, 9, 5).fillEllipse(x + 8, y, 9, 5)
+  }
+}
+
+/** 王城陷落：下面燒、上面塌 */
+function ruin(g: G, k: number, t: number) {
+  fire(g, k * 0.75, t)
+  rocks(g, k * 0.8, t)
+}
+
+const DRAW: Record<Hazard, (g: G, k: number, t: number) => void> = {water, rocks, fire, thorns, frost, poison, eclipse, ruin}
 
 /** 限時逃離的危險逼近；k 是時間過了幾成 */
 export const drawHazard = (g: G, kind: Hazard, k: number, t: number) => DRAW[kind](g, k, t)

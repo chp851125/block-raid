@@ -9,6 +9,7 @@ import type {Look} from '../core/shop'
 import {keyHint, settings} from '../game/settings'
 import {BoardView} from './boardView'
 import {drawHazard, drawRush} from './hazard'
+import {TRAP_NAMES, type Trap} from '../data/speed'
 import {frame, label, PieceIcon} from './hud'
 import {praise} from './praise'
 import {CELL, MARGIN, paintCells, RES} from './textures'
@@ -36,6 +37,11 @@ export class PracticeScene extends Phaser.Scene {
   private timer!: Phaser.GameObjects.Text
   private banner!: Phaser.GameObjects.Text
   private lastLevel = 0
+  /** 限時逃離的干擾：預告、還剩多久、蓋住下一塊與暫存 */
+  private warn!: Phaser.GameObjects.Text
+  private ills!: Phaser.GameObjects.Text
+  private curtain!: Phaser.GameObjects.Text
+  private lockMark!: Phaser.GameObjects.Text
 
   constructor(private model: PracticeModel) {
     super({key: 'practice', active: true})
@@ -62,6 +68,10 @@ export class PracticeScene extends Phaser.Scene {
     this.level = gauge(236, 'LEVEL', 38).setColor('#7dffb4')
     this.lines = gauge(344, '消行', 26)
     this.timer = gauge(452, '時間', 26)
+    this.warn = label(this, 745, 868, '', 22, '#ffc060', 0.5).setBackgroundColor('rgba(16, 8, 18, 0.85)').setPadding(16, 5)
+    this.ills = label(this, 1008, 240, '', 18, '#d9a0ff', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 6).setLineSpacing(5)
+    this.curtain = label(this, 1008, 179, '遮住了', 22, '#ff8a6a', 0.5)
+    this.lockMark = label(this, 479, 170, '鎖住', 24, '#ff8a6a', 0.5).setStroke('#000000', 6)
     this.banner = label(this, 745, 400, '', 72, COLOR.bright, 0.5).setStroke('#1a0a12', 12).setDepth(5)
   }
 
@@ -82,12 +92,16 @@ export class PracticeScene extends Phaser.Scene {
       if (fx.t === 'clear') praise(this, fx.result, fx.combo)
       sound.fx(fx)
     }
-    this.drawSpeed(t instanceof SpeedRun ? t : null)
-    this.board.draw(e)
-    this.hold.show(t.canHold ? e.hold : null, e.holdUsed)
+    const run = t instanceof SpeedRun ? t : null
+    this.drawSpeed(run)
+    this.board.draw(e, !run?.remains('haze'))
+    this.hold.show(t.canHold ? e.hold : null, e.holdUsed || e.holdLocked)
+    this.lockMark.setVisible(e.holdLocked)
     for (const o of this.holdBox) (o as Phaser.GameObjects.Image).setVisible(t.canHold)
     this.holdKey.setText(t.canHold ? keyHint('hold') : '')
-    this.next.show(t.next[0] ?? null)
+    const blind = !!run?.remains('blind')
+    this.next.show(blind ? null : t.next[0] ?? null)
+    this.curtain.setVisible(blind)
     const n = Math.min(20, e.pending.length)
     this.marks.clear().fillStyle(0xff5130).fillRect(552, 104 + this.board.h - n * CELL, 6, n * CELL)
     if (t.target) this.outline(t.target)
@@ -97,7 +111,14 @@ export class PracticeScene extends Phaser.Scene {
     // 危險要淹滿整個視窗，不只 16:9 的範圍
     this.danger.clear().setPosition(-MARGIN.x, -MARGIN.y).setScale(1 + (MARGIN.x * 2) / VIEW.w, 1 + (MARGIN.y * 2) / VIEW.h)
     for (const o of this.gauges) (o as Phaser.GameObjects.Image).setVisible(!!t)
-    if (!t) return void this.banner.setText('')
+    if (!t) {
+      for (const o of [this.banner, this.warn, this.ills]) o.setText('')
+      this.warn.setVisible(false)
+      return
+    }
+    const w = t.warning
+    this.warn.setVisible(!!w).setText(w ? `▼ ${TRAP_NAMES[w.trap]}　${(w.ms / 1000).toFixed(1)} 秒` : '')
+    this.ills.setText((['haze', 'lock', 'weight', 'blind'] as Trap[]).filter(k => t.remains(k) && t.result === 'none').map(k => `${TRAP_NAMES[k]}\n${Math.ceil(t.remains(k) / 1000)} 秒`).join('\n'))
     const {escape} = t
     const now = this.time.now
     const k = escape ? t.ms / escape.ms : 0
