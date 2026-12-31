@@ -42,7 +42,7 @@ export function questPicker(room: Room, solo: SoloMenu) {
     }})),
     ...(room.solo ? [
       tab('速度挑戰', speedNote(solo.best), 'speed', side === 'speed', {onclick: () => solo.choose({tab: 'speed'})}),
-      tab('練習模式', '自由練習・T 轉教學', 'study', side === 'study', {onclick: () => solo.choose({tab: 'study'})})] : []))
+      tab('練習模式', '自由練習・T 轉', 'study', side === 'study', {onclick: () => solo.choose({tab: 'study'})})] : []))
   /** 左邊章節目錄、右邊該章的關卡；換章節就選那一章第一個還沒完成的 */
   const stageList = (at: number) => {
     const now = chapterOf(at)
