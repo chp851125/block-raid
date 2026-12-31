@@ -77,6 +77,8 @@ export const FEAT = {
 /** 無限爬塔的成長曲線 */
 export const TOWER = {
   bossEvery: 5,
+  /** 每幾層可以當下一趟的起點 */
+  startEvery: 5,
   hpBase: 0.75,
   hpStep: 0.035,
   /** BOSS 樓層另外加的血量與出手速度 */

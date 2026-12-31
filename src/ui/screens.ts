@@ -1,4 +1,5 @@
 import {MAX_PLAYERS} from '../config/app'
+import {startOf} from '../core/modes'
 import {CHARACTERS, characterOf} from '../data/characters'
 import {ACHIEVEMENTS} from '../data/achievements'
 import {itemOf} from '../data/items'
@@ -79,7 +80,7 @@ export function exitNotes(room: Room, exit: Exit): string[] {
 
 /** 重新開始之前要讓人知道的後果 */
 export function restartNotes(room: Room): string[] {
-  const what = room.state.choice.mode === 'tower' ? '這趟爬塔會放棄，從第 1 層重新開始。' : '這場會放棄，馬上從頭再打一次。'
+  const what = room.state.choice.mode === 'tower' ? `這趟爬塔會放棄，從第 ${startOf(room.state.choice)} 層重新開始。` : '這場會放棄，馬上從頭再打一次。'
   return [what, '用掉的道具不會退回，技能可以再用一次。', ...(room.solo ? [] : ['全隊會一起重新開始，中途退出的人也會回到戰鬥。'])]
 }
 

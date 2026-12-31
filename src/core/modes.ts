@@ -9,7 +9,7 @@ import {randInt} from './rng'
 export type Choice =
   | {mode: 'stage'; stage: number}
   | {mode: 'challenge'; boss: string; difficulty: Difficulty}
-  | {mode: 'tower'}
+  | {mode: 'tower'; /** 從第幾層開始，沒寫就是第 1 層 */ start?: number}
 
 export interface Progress {
   /** 下一次預設選第幾關（從 0 算）：上次過關的下一關 */
@@ -19,13 +19,19 @@ export interface Progress {
   /** 爬塔最高通過樓層 */
   floor: number
 }
+/** 通過第 passed 層之後，最近的起點：5 的倍數，還沒到就是第 1 層 */
+export const checkpoint = (passed: number) => Math.max(1, Math.floor(passed / TOWER.startEvery) * TOWER.startEvery)
+/** 最高通過 best 層的人可以選的起點，由低到高 */
+export const towerStarts = (best: number) => [1, ...Array.from({length: Math.floor(best / TOWER.startEvery)}, (_, i) => (i + 1) * TOWER.startEvery)]
+export const startOf = (c: Choice) => (c.mode === 'tower' ? c.start ?? 1 : 1)
+
 export const newProgress = (): Progress => ({stage: 0, done: [], floor: 0})
 
-/** 玩家送來的選擇不可信。關卡全部開放，不看進度。 */
-export function validChoice(c: Choice): boolean {
+/** 玩家送來的選擇不可信。關卡全部開放，不看進度；爬塔的起點要爬過才能選。 */
+export function validChoice(c: Choice, best = 0): boolean {
   if (c?.mode === 'stage') return Number.isInteger(c.stage) && c.stage >= 0 && c.stage < STAGES.length
   if (c?.mode === 'challenge') return LORDS.some(b => b.id === c.boss) && Object.hasOwn(DIFFICULTIES, c.difficulty)
-  return c?.mode === 'tower'
+  return c?.mode === 'tower' && (c.start === undefined || towerStarts(best).includes(c.start))
 }
 
 /** 每 5 層一隻 BOSS，照難度輪流；其他樓層隨機小怪。同一趟的種子相同，結果就相同。 */
