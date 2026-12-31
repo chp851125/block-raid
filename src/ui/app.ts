@@ -4,6 +4,7 @@ import {LessonRun, SlotDrill} from '../core/course'
 import {placeOf} from '../core/modes'
 import {freeOptions, FreePractice, type Training} from '../core/practice'
 import {newSeed} from '../core/rng'
+import {RouteDrill} from '../core/routeDrill'
 import {recordRun, SpeedRun, type SpeedPlan} from '../core/speed'
 import {bindInput} from '../game/input'
 import {Room, type RoomEvents} from '../game/room'
@@ -16,7 +17,7 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import type {PracticeModel} from '../render/practiceScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
-import {drillPanel, freePanel, lessonEnd, lessonPanel, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
+import {drillPanel, freePanel, lessonEnd, lessonPanel, practiceMenu, routePanel, type CourseActions, type PracticePanel} from './practicePanel'
 import {featsToast, openFeats} from './featsPanel'
 import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, restartNotes, titleScreen, waitScreen} from './screens'
@@ -199,6 +200,10 @@ export class App implements BattleModel, PracticeModel {
     drill: live => {
       const t = new SlotDrill(newSeed(), live)
       this.train(t, drillPanel(t, this.practiceOn))
+    },
+    route: live => {
+      const t = new RouteDrill(newSeed(), live)
+      this.train(t, routePanel(t, this.practiceOn))
     }
   }
 
@@ -219,6 +224,7 @@ export class App implements BattleModel, PracticeModel {
     const {tab, speed, study} = this.pick
     if (tab === 'speed') this.race(speed)
     else if (study.kind === 'lesson') this.practiceOn.lesson(study.index, true)
+    else if (study.kind === 'route') this.practiceOn.route(study.live)
     else if (study.kind === 'drill') this.practiceOn.drill(study.live)
     else {
       const t = new FreePractice(newSeed(), this.free)

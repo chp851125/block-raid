@@ -1,10 +1,13 @@
 import type {LessonRun, SlotDrill} from '../core/course'
 import type {Hint} from '../core/path'
+import type {Piece} from '../core/pieces'
+import type {RouteDrill} from '../core/routeDrill'
 import {FreePractice, LOCKS, RISES, SPEEDS} from '../core/practice'
 import {LESSONS} from '../data/lessons'
 import {keyName, settings} from '../game/settings'
 import {h, modal} from './dom'
 import {endBox} from './endBox'
+import {gridPicture, pieceIcon} from './portrait'
 
 export interface PracticeActions {
   settings(): void
@@ -99,7 +102,8 @@ const HOW: Record<Hint['key'], (n: number) => string> = {
   left: n => `往左 ${n} 格`,
   right: n => `往右 ${n} 格`,
   soft: () => '按住，直到貼底',
-  hard: () => '直接到底，固定'
+  hard: () => '直接到底，固定',
+  hold: () => '先暫存，等一下再放'
 }
 
 /** 接下來的按鍵，第一個是現在要按的 */
@@ -108,6 +112,9 @@ function keyList(plan: Hint[] | null) {
   return h('ol', {className: 'keys'}, ...plan.map((k, i) =>
     h('li', {className: i ? '' : 'now'}, h('kbd', {textContent: settings.keys[k.key][0] ? keyName(settings.keys[k.key][0]) : '未設定'}), h('span', {textContent: HOW[k.key](k.times)}))))
 }
+
+/** 一袋七塊的順序，標出現在是第幾塊 */
+const bagStrip = (pieces: Piece[], now: number) => h('ol', {className: 'bag'}, ...pieces.map((p, i) => h('li', {className: i === now ? 'now' : i < now ? 'past' : ''}, pieceIcon(p))))
 
 /** 內容有變才重畫，避免按鈕按到一半被換掉 */
 export function live(sign: () => unknown, draw: () => (Node | false)[]): PracticePanel {
@@ -126,6 +133,7 @@ export function live(sign: () => unknown, draw: () => (Node | false)[]): Practic
 export interface CourseActions extends PracticeActions {
   lesson(index: number, hints: boolean): void
   drill(live: boolean): void
+  route(live: boolean): void
 }
 
 const more = (on: CourseActions) => h('div', {className: 'bar tools'}, tap('設定', on.settings), tap('回到課程清單', on.leave))
@@ -135,10 +143,11 @@ export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
   const {lesson: l, index} = t
   const total = l.steps.length
   return live(() => [t.step, t.note, t.hints, t.hints && t.plan, settings.keys], () => {
-    const head = [h('small', {className: 'hint', textContent: `T 轉教學　第 ${index + 1} 課，共 ${LESSONS.length} 課`}), h('h2', {textContent: l.name})]
+    const head = [h('small', {className: 'hint', textContent: `${l.route ? '實戰路線' : 'T 轉教學'}　第 ${index + 1} 課，共 ${LESSONS.length} 課`}), h('h2', {textContent: l.name})]
     if (t.done) return [...head, h('p', {className: 'good', textContent: '完成'})]
     return [...head,
       ...(t.step ? [] : l.idea.map(textContent => h('p', {textContent}))),
+      !!l.route && bagStrip(l.steps.map(s => s.piece), t.step),
       h('h3', {textContent: total > 1 ? `第 ${t.step + 1} 塊，共 ${total} 塊` : '這一塊'}),
       h('p', {textContent: l.steps[t.step].why}),
       t.hints ? keyList(t.plan) : h('p', {className: 'hint', textContent: '把方塊放進金框裡。這次沒有按鍵提示。'}),
@@ -151,7 +160,7 @@ export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
 /** 做完一課，中央的結算 */
 export function lessonEnd({lesson: l, index, hints}: LessonRun, on: CourseActions) {
   const again: [string, () => void] = ['不看提示再做一次', () => on.lesson(index, false)]
-  const next: [string, () => void] = index === LESSONS.length - 1 ? ['去練隨機洞口', () => on.drill(false)] : ['下一課', () => on.lesson(index + 1, true)]
+  const next: [string, () => void] = index === LESSONS.length - 1 ? ['去練隨機順序', () => on.route(false)] : ['下一課', () => on.lesson(index + 1, true)]
   return endBox({
     won: true,
     small: `第 ${index + 1} 課　${l.name}`,
@@ -176,4 +185,21 @@ export function drillPanel(t: SlotDrill, on: CourseActions): PracticePanel {
     h('div', {className: 'bar tools'}, tap('拿回這一塊', () => t.undo()), !t.hints && tap('看提示', () => (t.hints = true)), tap('重新計算', () => t.restart())),
     more(on)
   ])
+}
+
+export function routePanel(t: RouteDrill, on: CourseActions): PracticePanel {
+  return live(() => [t.solved, t.stage, t.dealt, t.note, t.hints, t.hints && t.plan, settings.keys], () => {
+    const bag = Math.floor((t.dealt - 1) / 7)
+    const count = t.stages.length
+    return [
+      h('h2', {textContent: `隨機順序${t.live ? '・實戰速度' : ''}`}),
+      h('div', {className: 'layout'}, gridPicture(t.shape), h('p', {}, h('b', {textContent: `蓋成這個形狀${count > 1 ? `（第 ${Math.min(t.stage + 1, count)} 袋，共 ${count} 袋）` : ''}`}), `順序不限，拼得起來就對，T 最後再轉進去。已完成 ${t.solved} 題。`)),
+      h('h3', {textContent: '這一袋的順序'}),
+      bagStrip(t.order.slice(bag * 7, bag * 7 + 7), (t.dealt - 1) % 7),
+      h('p', {className: 'hint', textContent: '暫存一次只能留一塊。這裡只出蓋得出來的順序；實戰大約一半的開局可以，湊不成就照平常打。'}),
+      t.hints && keyList(t.plan),
+      !!t.note && say(t.note),
+      h('div', {className: 'bar tools'}, tap('拿回這一塊', () => t.undo()), tap(t.hints ? '關掉提示' : '看提示', () => (t.hints = !t.hints)), tap('換一題', () => t.skip())),
+      more(on)]
+  })
 }
