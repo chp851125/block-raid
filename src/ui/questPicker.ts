@@ -62,7 +62,7 @@ export function questPicker(room: Room, solo: SoloMenu) {
       scroller(h('div', {className: 'stages'}, h('p', {className: 'hint', textContent: intro}), ...stages.map((st, k) => {
         const i = from + k
         const done = progress.done.includes(i)
-        const tags = [st.then ? `${st.then.length + 1} 連戰` : bossOf(st.boss).kind === 'boss' && 'BOSS', ...(st.twists ?? []).map(t => twistOf(t).name)].filter(Boolean)
+        const tags = [st.flee && '限時逃離', st.then ? `${st.then.length + 1} 連戰` : !st.flee && bossOf(st.boss).kind === 'boss' && 'BOSS', ...(st.twists ?? []).map(t => twistOf(t).name)].filter(Boolean)
         const b = h('button', {className: [at === i && 'on', done && 'done'].filter(Boolean).join(' '), title: done ? '已完成，可以重玩' : '', disabled: locked, onclick: () => pick({mode: 'stage', stage: i})},
           h('b', {textContent: `${i + 1}`}), h('span', {}, st.name, h('small', {textContent: tags.join('・') || '一般'}), st.layout && h('small', {className: 'preset', textContent: layoutTag(st.layout)})), done && h('i', {className: 'seal', textContent: '完成'}))
         b.setAttribute('aria-pressed', `${at === i}`)
@@ -94,9 +94,10 @@ function bossCard(c: Choice, party: number) {
   const total = foes.reduce((n, id) => n + b.hpOf(id), 0)
   return scroller(h('aside', {},
     bossPortrait(def.id, 230),
-    h('h3', {textContent: `${def.name}　HP ${total.toLocaleString()}`}),
+    h('h3', {textContent: spec.flee ? `限時逃離：${def.name}` : `${def.name}　HP ${total.toLocaleString()}`}),
     h('p', {textContent: def.intro}),
     spec.then && h('p', {className: 'foes', textContent: `連戰，HP 是全部加總：${foes.map(id => `${bossOf(id).name} ${b.hpOf(id).toLocaleString()}`).join(' → ')}`}),
+    spec.flee && h('div', {className: 'flee'}, h('b', {textContent: `${spec.flee.ms / 1000} 秒內全隊消滿 ${b.fleeLeft()!.total} 行`}), '不用打倒敵人，逃出去就過關。引爆垃圾行也算，狂戰和怒火藥水會讓行數多算。敵人只用基本招式，但會一直追著你打。'),
     spec.twists && h('ul', {className: 'twists'}, ...spec.twists.map(twistOf).map(t => h('li', {}, h('b', {textContent: t.name}), t.desc))),
     spec.layout && h('div', {className: 'layout'}, layoutPicture(spec.layout), h('p', {}, h('b', {textContent: layoutTag(spec.layout)}), `${layoutOf(spec.layout).desc}。${layoutOf(spec.layout).broken ? `敵人會晚 ${STAGE.brokenGrace / 1000} 秒出手，先收拾盤面。` : ''}`)),
     h('ul', {}, ...movesOf(def, b.s.enemy.tier).sort(([, x], [, y]) => Number(y.tier! > 3) - Number(x.tier! > 3)).map(([, m]) =>

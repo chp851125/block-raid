@@ -151,6 +151,9 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .record::before {content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 8px var(--lamp)}
 .record.yes {--tone: #3f8a54, #235c36, #12321d; --lamp: #7dff9e}
 .record.no {--tone: #7a3038, #4c1a22, #290d13; --lamp: #ff6a5c}
+/* 逃離關 */
+.flee {padding: 8px 12px; border-left: 3px solid #7dffb4; background: rgba(60, 160, 110, .14); text-align: left}
+.flee b {display: block; color: #7dffb4}
 /* 練習：說明固定在右側，不蓋到盤面 */
 .study {--tone: #3b6a86, #22435a, #112433}
 .practice {position: fixed; right: 1.5vw; top: 50%; transform: translateY(-50%); width: min(480px, 30vw); display: grid; gap: 10px; padding: 24px 26px; max-height: calc(100vh - 24px)}

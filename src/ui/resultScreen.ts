@@ -1,3 +1,4 @@
+import {FLEE_LINE} from '../config/balance'
 import {placeOf} from '../core/modes'
 import {results, type ResultRow} from '../core/results'
 import {characterOf} from '../data/characters'
@@ -19,7 +20,7 @@ function card({fighter: f, share, mvp, title}: ResultRow, room: Room) {
     h('small', {textContent: characterOf(f.char).name}),
     h('strong', {className: 'epithet', textContent: `「${title.name}」`}),
     h('p', {className: 'hint', textContent: title.desc}),
-    h('div', {className: 'share'}, h('i', {style: `width:${share}%`}), h('span', {textContent: `傷害 ${s.damage.toLocaleString()}（${share}%）`})),
+    h('div', {className: 'share'}, h('i', {style: `width:${share}%`}), h('span', {textContent: room.client.state?.flee ? `推進 ${Math.round(s.damage / FLEE_LINE)} 行（${share}%）` : `傷害 ${s.damage.toLocaleString()}（${share}%）`})),
     h('dl', {}, cell('最大連擊', s.maxCombo), cell('T-Spin', s.tspins), cell('全消', s.perfects), cell('救援行數', s.rescue), cell('倒地', s.downs), cell('消行', s.lines), cell('引爆', s.bombs)))
 }
 
@@ -29,7 +30,7 @@ export function resultScreen(room: Room, shop: () => void) {
   const sec = Math.max(0, Math.floor(b.time / 1000))
   return h('main', {className: 'panel lobby result'},
     h('header', {},
-      h('h2', {className: won ? 'won' : 'lost', textContent: won ? '討伐成功' : '遠征失敗'}),
+      h('h2', {className: won ? 'won' : 'lost', textContent: b.flee ? (won ? '逃離成功' : '沒逃出來') : won ? '討伐成功' : '遠征失敗'}),
       h('p', {textContent: `${placeOf(room.state.choice, room.state.run.floor)}　${Math.floor(sec / 60)} 分 ${sec % 60} 秒　每人獲得 ${room.state.earned} 金幣`})),
     freshFeats(room.state.fresh),
     h('ul', {className: 'cards'}, ...results(b).map(r => card(r, room))),
