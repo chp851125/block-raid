@@ -10,14 +10,16 @@ import {twistOf} from '../data/twists'
 import type {Room} from '../game/room'
 import {h, scroller} from './dom'
 import {bossPortrait, layoutPicture} from './portrait'
+import {soloCard, soloOptions, speedNote, type SoloMenu} from './soloPicker'
 
 const MODES = {stage: '關卡', challenge: 'BOSS 挑戰', tower: '無限爬塔'} as const
 
-/** 大廳的玩法選擇：左邊選項、右邊對手介紹。非房主只能看。 */
-export function questPicker(room: Room, on: {practice(): void; speed(): void; speedNote: string}) {
+/** 大廳的玩法選擇：左邊選項、右邊介紹，每種玩法都用同一個版面。非房主只能看。 */
+export function questPicker(room: Room, solo: SoloMenu) {
   const {choice: c, progress} = room.state
   const locked = !room.isHost
   const pick = (choice: Choice) => room.act({a: 'select', choice})
+  const side = room.solo ? solo.pick.tab : null
   const first: Record<Choice['mode'], Choice> = {
     stage: {mode: 'stage', stage: progress.stage},
     challenge: {mode: 'challenge', boss: LORDS[0].id, difficulty: 'normal'},
@@ -34,10 +36,13 @@ export function questPicker(room: Room, on: {practice(): void; speed(): void; sp
     return b
   }
   const tabs = h('div', {className: 'modes'}, ...(Object.keys(MODES) as Choice['mode'][]).map(m =>
-    tab(MODES[m], about[m], m, c.mode === m, {disabled: locked, onclick: () => void (c.mode !== m && pick(first[m]))})),
+    tab(MODES[m], about[m], m, !side && c.mode === m, {disabled: locked, onclick: () => {
+      if (side) solo.choose({tab: null})
+      if (c.mode !== m) pick(first[m])
+    }})),
     ...(room.solo ? [
-      tab('速度挑戰', on.speedNote, 'speed', false, {onclick: on.speed}),
-      tab('練習模式', '自由練習・T 轉教學', 'study', false, {onclick: on.practice})] : []))
+      tab('速度挑戰', speedNote(solo.best), 'speed', side === 'speed', {onclick: () => solo.choose({tab: 'speed'})}),
+      tab('練習模式', '自由練習・T 轉教學', 'study', side === 'study', {onclick: () => solo.choose({tab: 'study'})})] : []))
   /** 左邊章節目錄、右邊該章的關卡；換章節就選那一章第一個還沒完成的 */
   const stageList = (at: number) => {
     const now = chapterOf(at)
@@ -64,6 +69,7 @@ export function questPicker(room: Room, on: {practice(): void; speed(): void; sp
         return b
       })), `stages-${now}`))
   }
+  if (side) return h('section', {className: 'quest'}, h('div', {className: 'options'}, tabs, soloOptions(solo)), soloCard(solo))
   const options =
     c.mode === 'stage' ? stageList(c.stage)
     : scroller(c.mode === 'challenge' ? h('div', {},
