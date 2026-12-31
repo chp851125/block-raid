@@ -7,12 +7,14 @@ import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
 import {layoutTag} from '../data/layouts'
+import type {Flee} from '../data/stages'
 import {twistOf} from '../data/twists'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
 import {keyHint, keyName, settings} from '../game/settings'
 import {BoardView} from './boardView'
 import {BossView} from './bossView'
+import {drawHazard, fillView} from './hazard'
 import {frame, label, PieceIcon} from './hud'
 import {praise} from './praise'
 import {heroKey, paintCells, RES} from './textures'
@@ -30,6 +32,8 @@ export interface BattleModel {
 }
 
 export class BattleScene extends Phaser.Scene {
+  /** 逃離關的背景 */
+  private danger!: Phaser.GameObjects.Graphics
   private board!: BoardView
   private hold!: PieceIcon
   private next!: PieceIcon
@@ -70,6 +74,7 @@ export class BattleScene extends Phaser.Scene {
     // 座標一律用邏輯尺寸，由鏡頭放大到實際像素
     this.cameras.main.setOrigin(0).setZoom(RES)
     paintCells(this)
+    this.danger = this.add.graphics()
     this.team = new TeamView(this)
     this.top = new TopBar(this)
     this.board = new BoardView(this, 560, 104)
@@ -139,7 +144,8 @@ export class BattleScene extends Phaser.Scene {
       this.top.reset()
       if (s.enemy.phase) this.boss.enrage(s.enemy.phase)
     }
-    this.rules.setText([...s.twists.map(t => (t === 'rush' && client.self ? `加速 LEVEL ${twistLevel(client.self.stats.lines)}` : twistOf(t).name)), s.queue.length > 0 && `還有 ${s.queue.length} 隻`].filter(Boolean).join('\n'))
+    this.drawFlee(s.flee, client.now)
+    this.rules.setText([s.flee && '限時逃離', ...s.twists.map(t => (t === 'rush' && client.self ? `加速 LEVEL ${twistLevel(client.self.stats.lines)}` : twistOf(t).name)), s.queue.length > 0 && `還有 ${s.queue.length} 隻`].filter(Boolean).join('\n'))
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)
@@ -156,7 +162,12 @@ export class BattleScene extends Phaser.Scene {
       this.ended = s.id
       sound.end(s.result === 'won')
     }
-    if (s.result === 'won') this.boss?.die()
+    if (s.result === 'won' && !s.flee) this.boss?.die()
+  }
+
+  private drawFlee(flee: Flee | null, now: number) {
+    fillView(this.danger.clear())
+    if (flee) drawHazard(this.danger, flee.hazard, Math.min(1, Math.max(0, now) / flee.ms), this.time.now)
   }
 
   private drawSelf(client: BattleClient) {
@@ -188,6 +199,9 @@ export class BattleScene extends Phaser.Scene {
     this.garbage.setText(n ? `${n} 行` : '—').setColor(n > 4 ? '#ff6a50' : COLOR.text)
     // 盤面左緣的紅條：即將升上來幾行
     this.meter.clear().fillStyle(0xff5130).fillRect(552, 104 + this.board.h - Math.min(20, n) * 37, 6, Math.min(20, n) * 37)
+    // 逃離關時間快到
+    const {flee, result} = client.state!
+    if (flee && result === 'none' && flee.ms - client.now < 15_000) this.meter.lineStyle(10, 0xff3040, settings.flash ? 0.45 + 0.4 * Math.sin(this.time.now / 130) : 0.6).strokeRect(546, 90, this.board.w + 28, this.board.h + 28)
     // 被點名時整個盤面亮紅框
     if (client.self?.mark) this.meter.lineStyle(6, 0xff3040, 0.55 + 0.45 * Math.sin(this.time.now / 120)).strokeRect(548, 94, this.board.w + 24, this.board.h + 22)
   }
@@ -250,8 +264,8 @@ export class BattleScene extends Phaser.Scene {
     // 有初始方塊時往上移，倒數就不會蓋住圖案
     const y = wait > 0 && s.layout ? 215 : 400
     this.banner.setY(y)
-    this.intro.setY(y + 55).setText(wait > 0 ? [bossOf(s.enemy.boss).name, bossOf(s.enemy.boss).intro, ...s.twists.map(twistOf).map(t => `【${t.name}】${t.desc}`), ...(s.layout ? [`【${layoutTag(s.layout)}】`] : [])].join('\n') : '')
-    this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
+    this.intro.setY(y + 55).setText(wait > 0 ? [bossOf(s.enemy.boss).name, bossOf(s.enemy.boss).intro, ...(s.flee ? [`【限時逃離】${s.flee.ms / 1000} 秒內全隊消滿 ${new Battle(s).fleeLeft()!.total} 行，不用打倒敵人`] : []), ...s.twists.map(twistOf).map(t => `【${t.name}】${t.desc}`), ...(s.layout ? [`【${layoutTag(s.layout)}】`] : [])].join('\n') : '')
+    this.banner.setText(s.result === 'won' ? (s.flee ? '逃出來了！' : '討伐成功') : s.result === 'lost' ? (s.flee && s.time >= s.flee.ms ? '來不及了' : '遠征失敗') : wait > 0 ? `${wait}` : client.now < 700 ? (s.flee ? '快跑！' : '開戰！') : '')
   }
 
   /** 盤面下方：被鎖定時預告這招會做什麼，平常提示仇恨 */
@@ -290,8 +304,9 @@ export class BattleScene extends Phaser.Scene {
   private show(n: Notice) {
     sound.notice(n, this.model.room!.client.me)
     if (n.n === 'damage') {
-      this.boss?.hurt(n.amount)
       const {client} = this.model.room!
+      // 逃離關打不傷敵人，只是拉開距離
+      if (!client.state!.flee) this.boss?.hurt(n.amount)
       if (n.r.perfect && n.who !== client.me) this.shout(`${client.state!.fighters.find(f => f.id === n.who)?.name ?? '隊友'}　全消！`, '#ffe08a')
     }
     else if (n.n === 'attack') {

@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
 import {sound} from '../audio/sound'
-import {VIEW} from '../config/app'
 import {HIDDEN} from '../core/board'
 import type {Cells} from '../core/path'
 import type {Training} from '../core/practice'
@@ -8,11 +7,11 @@ import {clock, SpeedRun} from '../core/speed'
 import type {Look} from '../core/shop'
 import {keyHint, settings} from '../game/settings'
 import {BoardView} from './boardView'
-import {drawHazard, drawRush} from './hazard'
+import {drawHazard, drawRush, fillView} from './hazard'
 import {TRAP_NAMES, type Trap} from '../data/speed'
 import {frame, label, PieceIcon} from './hud'
 import {praise} from './praise'
-import {CELL, MARGIN, paintCells, RES} from './textures'
+import {CELL, paintCells, RES} from './textures'
 import {COLOR} from './theme'
 
 export interface PracticeModel {
@@ -108,8 +107,7 @@ export class PracticeScene extends Phaser.Scene {
   }
 
   private drawSpeed(t: SpeedRun | null) {
-    // 危險要淹滿整個視窗，不只 16:9 的範圍
-    this.danger.clear().setPosition(-MARGIN.x, -MARGIN.y).setScale(1 + (MARGIN.x * 2) / VIEW.w, 1 + (MARGIN.y * 2) / VIEW.h)
+    fillView(this.danger.clear())
     for (const o of this.gauges) (o as Phaser.GameObjects.Image).setVisible(!!t)
     if (!t) {
       for (const o of [this.banner, this.warn, this.ills]) o.setText('')

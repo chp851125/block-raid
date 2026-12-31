@@ -79,7 +79,7 @@ export const FEAT_GROUPS: FeatGroup[] = [
     ['perfect1', '退房檢查', '一場戰鬥打出 1 次全消', 150, 1, stat('perfects')],
     ['bomb20', '拆彈不用剪線', '一場戰鬥引爆 20 行炸彈', 80, 20, stat('bombs')],
     ['escape', '查無此人', '從永久陣亡點名中脫身', 80, 1, stat('escapes')],
-    ['speed', '趕下一場', '在 60 秒內打贏', 100, 1, win(l => l.battle.time <= 60_000)],
+    ['speed', '趕下一場', '在 60 秒內打贏（逃離關不算）', 100, 1, win(l => !l.battle.flee && l.battle.time <= 60_000)],
     ['noSkill', '空手道', '不用技能與道具打贏一隻 BOSS', 120, 1, win(l => LORDS.some(b => b.id === l.battle.enemy.boss) && l.me.skill && l.me.items.every(i => i))],
     ['late', '加班之王', '單場戰鬥超過 5 分鐘還打贏', 100, 1, win(l => l.battle.time >= 300_000)]
   )},

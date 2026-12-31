@@ -38,10 +38,10 @@ export const ESCAPES: EscapeDef[] = [
   {id: 'cavein', name: '崩塌墓道', intro: '天花板一塊一塊往下掉，沒有人記得修。', hazard: 'rocks', traps: ['rocks', 'haze', 'rise'], level: 5, lines: 20, ms: 90_000, won: '最後一塊石頭落在你背後。', lost: '墓道多了一位住戶。'},
   {id: 'library', name: '燃燒的書庫', intro: '有人在書庫點了蠟燭，現在整座都是蠟燭。', hazard: 'fire', traps: ['haze', 'rise', 'blind'], level: 7, lines: 30, ms: 110_000, won: '你衝出火場，還順手帶了一本書。', lost: '書庫燒完了，你也是。'},
   {id: 'garden', name: '荊棘合攏', intro: '王后的花園不喜歡客人離開。', hazard: 'thorns', traps: ['lock', 'jam', 'rocks'], level: 9, lines: 40, ms: 130_000, layout: 'thorns', won: '你鑽過最後一道縫，外套留給了花園。', lost: '花園又多了一尊雕像。'},
-  {id: 'frost', name: '冰封長廊', intro: '地板結冰了，方塊滑得比你還快。', hazard: 'frost', traps: ['weight', 'lock', 'haze'], level: 9, lines: 40, ms: 125_000, won: '你滑出了長廊，姿勢不太好看。', lost: '長廊多了一座冰雕，表情很生動。'},
-  {id: 'poison', name: '毒霧酒窖', intro: '酒窖的年份很好，空氣的年份不太好。', hazard: 'poison', traps: ['jam', 'haze', 'rise'], level: 10, lines: 45, ms: 130_000, won: '你憋著一口氣衝了出來。', lost: '你在酒窖裡睡著了，和那些酒一起陳年。'},
-  {id: 'eclipse', name: '月蝕塔頂', intro: '月亮正在熄滅，樓梯只剩記憶中的樣子。', hazard: 'eclipse', traps: ['blind', 'haze', 'rocks'], level: 11, lines: 50, ms: 140_000, won: '最後一絲月光照著你走下樓。', lost: '天黑了，而且沒有人記得開燈。'},
-  {id: 'ruin', name: '王城陷落', intro: '整座王城一起垮下來，這次真的沒有人要修。', hazard: 'ruin', traps: ['rocks', 'rise', 'weight'], level: 12, lines: 60, ms: 160_000, layout: 'crown', won: '你回頭看，王城已經是一片塵土。', lost: '王城陷落，你也在裡面。'}
+  {id: 'frost', name: '冰封長廊', intro: '地板結冰了，方塊滑得比你還快。', hazard: 'frost', traps: ['weight', 'lock', 'haze'], level: 8, lines: 40, ms: 125_000, won: '你滑出了長廊，姿勢不太好看。', lost: '長廊多了一座冰雕，表情很生動。'},
+  {id: 'poison', name: '毒霧酒窖', intro: '酒窖的年份很好，空氣的年份不太好。', hazard: 'poison', traps: ['jam', 'haze', 'rise'], level: 8, lines: 45, ms: 130_000, won: '你憋著一口氣衝了出來。', lost: '你在酒窖裡睡著了，和那些酒一起陳年。'},
+  {id: 'eclipse', name: '月蝕塔頂', intro: '月亮正在熄滅，樓梯只剩記憶中的樣子。', hazard: 'eclipse', traps: ['blind', 'haze', 'rocks'], level: 9, lines: 50, ms: 140_000, won: '最後一絲月光照著你走下樓。', lost: '天黑了，而且沒有人記得開燈。'},
+  {id: 'ruin', name: '王城陷落', intro: '整座王城一起垮下來，這次真的沒有人要修。', hazard: 'ruin', traps: ['rocks', 'rise', 'haze'], level: 9, lines: 60, ms: 160_000, won: '你回頭看，王城已經是一片塵土。', lost: '王城陷落，你也在裡面。'}
 ]
 
 const byId = new Map(ESCAPES.map(e => [e.id, e]))

@@ -58,7 +58,9 @@ export function stageMul(stage: number) {
 
 export function specOf(c: Choice, floor: number, seed: number): EnemySpec {
   if (c.mode === 'stage') {
-    const {boss, then, twists, layout} = STAGES[c.stage]
+    const {boss, then, twists, layout, flee} = STAGES[c.stage]
+    // 逃離關的重點是趕時間，敵人只用基本招式
+    if (flee) return {boss, mul: stageMul(c.stage), twists, layout, flee}
     return {boss, mul: stageMul(c.stage), then, twists, layout, tier: CHAPTERS[chapterOf(c.stage)].tier, omen: CHAPTERS[chapterOf(c.stage)].omen}
   }
   if (c.mode === 'challenge') return {boss: c.boss, difficulty: c.difficulty, tier: DIFFICULTIES[c.difficulty].tier}
@@ -85,7 +87,7 @@ export const remaining = ({enemy, queue}: BattleState, spec: EnemySpec) => (queu
 /** 這場的金幣；全隊每人相同。輸了給一點安慰獎。連戰依血量折算，規則越多給越多。 */
 export function reward(c: Choice, spec: EnemySpec, floor: number, won: boolean, hpLeft: number): number {
   const foes = [spec.boss, ...(spec.then ?? [])]
-  const worth = foes.reduce((n, id) => n + bossOf(id).coins, 0) * (foes.length > 1 ? 0.75 : 1) * (1 + TWIST.coins * (spec.twists?.length ?? 0))
+  const worth = foes.reduce((n, id) => n + bossOf(id).coins, 0) * (foes.length > 1 ? 0.75 : 1) * (1 + TWIST.coins * ((spec.twists?.length ?? 0) + (spec.flee ? 1 : 0)))
   const base = worth * DIFFICULTIES[spec.difficulty ?? 'normal'].coins
   const scale = c.mode === 'tower' ? 0.6 + TOWER.coinStep * (floor - 1) : c.mode === 'stage' ? 1 + STAGE.coins * chapterOf(c.stage) : 1
   return Math.round(base * scale * (won ? 1 : 0.3 * (1 - hpLeft)))

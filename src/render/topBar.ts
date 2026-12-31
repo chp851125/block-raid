@@ -1,6 +1,7 @@
 import type Phaser from 'phaser'
 import type {Battle} from '../core/battle'
 import {describeMove} from '../core/describe'
+import {clock} from '../core/speed'
 import {frame, label} from './hud'
 import {COLOR} from './theme'
 
@@ -43,7 +44,8 @@ export class TopBar {
     g.fillStyle(e.targets ? 0xff5130 : 0xa3824e).fillRect(X, 70, W * (1 - wait / e.total), 5)
     this.name.setText(b.def.name)
     this.place.setText(place)
-    this.hp.setText(`${e.hp.toLocaleString()} / ${e.maxHp.toLocaleString()}`)
+    const run = b.fleeLeft(now)
+    this.hp.setText(run ? `再消 ${run.lines} / ${run.total} 行逃出去　剩 ${clock(run.ms)}` : `${e.hp.toLocaleString()} / ${e.maxHp.toLocaleString()}`).setColor(run && run.ms < 15_000 ? '#ffd060' : '#ffffff')
     const [name, what, time] = [b.move.name, describeMove(b, b.move, true), `${(wait / 1000).toFixed(1)} 秒`]
     this.next.setText(`${name}　${what}　${time}`)
     // 太長就分兩行，不要縮到看不清楚

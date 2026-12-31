@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import {VIEW} from '../config/app'
 import type {Hazard} from '../data/speed'
+import {MARGIN} from './textures'
 
 const {w: W, h: H} = VIEW
 type G = Phaser.GameObjects.Graphics
@@ -143,6 +144,9 @@ function ruin(g: G, k: number, t: number) {
 }
 
 const DRAW: Record<Hazard, (g: G, k: number, t: number) => void> = {water, rocks, fire, thorns, frost, poison, eclipse, ruin}
+
+/** 危險要淹滿整個視窗，不只 16:9 的範圍 */
+export const fillView = (g: G) => g.setPosition(-MARGIN.x, -MARGIN.y).setScale(1 + (MARGIN.x * 2) / W, 1 + (MARGIN.y * 2) / H)
 
 /** 限時逃離的危險逼近；k 是時間過了幾成 */
 export const drawHazard = (g: G, kind: Hazard, k: number, t: number) => DRAW[kind](g, k, t)

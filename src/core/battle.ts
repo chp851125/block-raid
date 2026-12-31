@@ -1,7 +1,8 @@
-import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, PACE, STAGE, TWIST, type Difficulty} from '../config/balance'
+import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, FLEE_LINE, PACE, STAGE, TWIST, type Difficulty} from '../config/balance'
 import {CHARACTERS} from '../data/characters'
 import {layoutOf, type LayoutId} from '../data/layouts'
 import type {OmenId} from '../data/omens'
+import type {Flee} from '../data/stages'
 import type {TwistId} from '../data/twists'
 import type {BossDef, MoveDef, PhaseDef, Weakness} from '../data/types'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
@@ -151,6 +152,8 @@ export interface BattleState {
   layout: LayoutId | null
   /** 這一章的異象 */
   omen: OmenId | null
+  /** 逃離關的時限；敵人的血量代表剩下的路程 */
+  flee: Flee | null
   fighters: Fighter[]
   rescue: RescueState
   aggro: AggroState
@@ -169,6 +172,7 @@ export interface EnemySpec {
   twists?: TwistId[]
   layout?: LayoutId
   omen?: OmenId
+  flee?: Flee
   tier?: number
 }
 export interface Entrant {
@@ -197,6 +201,7 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
     twists: [...(spec.twists ?? [])],
     layout: spec.layout ?? null,
     omen: spec.omen ?? null,
+    flee: spec.flee ?? null,
     fighters: entrants.map(e => ({
       id: e.id,
       name: e.name,
@@ -277,6 +282,12 @@ export class Battle {
   }
   get warded() {
     return this.s.enemy.ward > 0 && this.s.enemy.wardUntil > this.s.time
+  }
+
+  /** 逃離關還要消幾行、剩多少時間；now 是目前的戰鬥時間 */
+  fleeLeft(now = this.s.time) {
+    const {flee, enemy} = this.s
+    return flee && {lines: Math.ceil(enemy.hp / FLEE_LINE), total: Math.ceil(enemy.maxHp / FLEE_LINE), ms: Math.max(0, flee.ms - Math.max(0, now))}
   }
 
   /** 目前架式的弱點，沒有架式是 null */
@@ -554,7 +565,8 @@ export class Battle {
     const base = strike(f.chain, r)
     // 先削結界再算傷害，打破的那一下就是全額
     if (gone) this.counter(f, r, gone)
-    const hit = Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone) * (this.warded ? FEAT.wardPower : 1) * (this.stance ? stancePower(this.stance, r, f.chain.combo) : 1))
+    // 逃離關只看行數，技能與道具的加成照算
+    const hit = this.s.flee ? Math.round(gone * FLEE_LINE * power(this, f) * boosted(f, gone)) : Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone) * (this.warded ? FEAT.wardPower : 1) * (this.stance ? stancePower(this.stance, r, f.chain.combo) : 1))
     const amount = hit + (r.perfect ? Math.round(this.s.enemy.maxHp * DAMAGE.perfect) : 0)
     st.pieces++
     st.lines += r.lines + r.bombs
@@ -616,6 +628,6 @@ export class Battle {
       this.notify({n: 'phase', name: `${this.def.name} 登場`})
     }
     if (s.enemy.hp <= 0) s.result = 'won'
-    else if (!s.fighters.some(f => f.status === 'alive')) s.result = 'lost'
+    else if (!s.fighters.some(f => f.status === 'alive') || (s.flee && s.time >= s.flee.ms)) s.result = 'lost'
   }
 }
