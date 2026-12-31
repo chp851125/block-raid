@@ -1,7 +1,7 @@
-import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, PACE, TWIST, type Difficulty} from '../config/balance'
+import {COUNTDOWN_MS, DAMAGE, DIFFICULTIES, FEAT, PACE, STAGE, TWIST, type Difficulty} from '../config/balance'
 import {bossOf} from '../data/bosses'
 import {CHARACTERS} from '../data/characters'
-import type {LayoutId} from '../data/layouts'
+import {layoutOf, type LayoutId} from '../data/layouts'
 import type {TwistId} from '../data/twists'
 import type {BossDef, MoveDef, PhaseDef} from '../data/types'
 import {addThreat, clearThreat, decay, focus, newAggro, resetAggro, type AggroState} from './aggro'
@@ -213,6 +213,7 @@ export function createBattle(id: string, seed: number, spec: EnemySpec, entrants
   }
   const b = new Battle(s)
   b.enter(spec.boss)
+  if (s.layout && layoutOf(s.layout).broken) (s.enemy.timer += STAGE.brokenGrace), (s.enemy.total += STAGE.brokenGrace)
   if (s.twists.includes('rubble')) for (const f of s.fighters) b.litter(f, TWIST.rubbleRows)
   return s
 }

@@ -46,7 +46,10 @@ export const STAGE = {
   cd: 0.3,
   rows: 0.15,
   /** 每一章多給的金幣比例 */
-  coins: 0.1
+  coins: 0.1,
+  /** 殘局：敵人晚一點出手、垃圾行少一點，讓人有時間收拾 */
+  brokenGrace: 10_000,
+  brokenRows: 0.8
 }
 
 /** 進階招式的效果 */

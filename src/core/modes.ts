@@ -1,5 +1,6 @@
 import {DIFFICULTIES, STAGE, TOWER, TWIST, type Difficulty} from '../config/balance'
 import {bossOf, LORDS, MINIONS} from '../data/bosses'
+import {layoutOf} from '../data/layouts'
 import {CHAPTERS, chapterOf, STAGES} from '../data/stages'
 import type {BattleState, EnemySpec} from './battle'
 import {randInt} from './rng'
@@ -46,12 +47,12 @@ export function floorMul(floor: number) {
 
 /** 第幾關的倍率：血量照關卡寫的總量換算，出手速度與垃圾行隨關卡推進 */
 export function stageMul(stage: number) {
-  const {boss, then, hp, mul} = STAGES[stage]
+  const {boss, then, hp, mul, layout} = STAGES[stage]
   const k = Math.max(0, stage - STAGE.from + 1) / (STAGES.length - STAGE.from)
   return {
     hp: hp / [boss, ...(then ?? [])].reduce((n, id) => n + bossOf(id).hp, 0),
     cd: (1 - (k && STAGE.cdStart + (STAGE.cd - STAGE.cdStart) * k)) * (mul?.cd ?? 1),
-    rows: (1 + STAGE.rows * k) * (mul?.rows ?? 1)
+    rows: (1 + STAGE.rows * k) * (mul?.rows ?? 1) * (layout && layoutOf(layout).broken ? STAGE.brokenRows : 1)
   }
 }
 
