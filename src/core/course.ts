@@ -183,7 +183,7 @@ export class LessonRun extends Guided {
     return this.goal && cellsOf(this.goal)
   }
   get next() {
-    return this.deal.slice(this.dealt)
+    return this.done ? [] : this.deal.slice(this.dealt)
   }
   /** 已經發了幾塊（含手上這塊） */
   get dealt() {
