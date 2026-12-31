@@ -1,3 +1,7 @@
+import {COLS, HIDDEN, ROWS} from '../core/board'
+import {layoutGrid} from '../core/layout'
+import type {LayoutId} from '../data/layouts'
+import {drawCell} from '../render/cellArt'
 import {finished, sheet} from '../render/finish'
 import {HERO_H, HERO_W, heroSheet} from '../render/heroes'
 import {BOSS_ART, BOSS_H, BOSS_W} from '../render/bosses'
@@ -34,3 +38,15 @@ export const bossPortrait = (id: string, width: number, className = 'portrait') 
 
 export const heroPortrait = (id: string, skin = 0, width = 130) =>
   shrink(heroSheet(id, skin), width, (HERO_H * width) / HERO_W, 'hero')
+
+/** 初始方塊的小圖，只畫有方塊的高度再多留兩列 */
+export function layoutPicture(id: LayoutId) {
+  const size = 32
+  const grid = layoutGrid(id)
+  const from = Math.max(HIDDEN, grid.findIndex(r => r.some(Boolean)) - 2)
+  const cv = sheet(COLS * size, (ROWS - from) * size)
+  cv.className = 'map'
+  const c = cv.getContext('2d')!
+  grid.slice(from).forEach((r, y) => r.forEach((v, x) => v && drawCell(c, x * size, y * size, size, v)))
+  return cv
+}

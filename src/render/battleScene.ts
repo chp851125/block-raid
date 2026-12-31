@@ -6,6 +6,7 @@ import {twistPreview} from '../core/twists'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
+import {layoutOf} from '../data/layouts'
 import {twistOf} from '../data/twists'
 import type {BattleClient} from '../game/battleClient'
 import type {Room} from '../game/room'
@@ -229,7 +230,10 @@ export class BattleScene extends Phaser.Scene {
   private drawBanner(client: BattleClient) {
     const s = client.state!
     const wait = Math.ceil(-client.now / 1000)
-    this.intro.setText(wait > 0 ? [bossOf(s.enemy.boss).name, bossOf(s.enemy.boss).intro, ...s.twists.map(twistOf).map(t => `【${t.name}】${t.desc}`)].join('\n') : '')
+    // 有初始方塊時往上移，倒數就不會蓋住圖案
+    const y = wait > 0 && s.layout ? 215 : 400
+    this.banner.setY(y)
+    this.intro.setY(y + 55).setText(wait > 0 ? [bossOf(s.enemy.boss).name, bossOf(s.enemy.boss).intro, ...s.twists.map(twistOf).map(t => `【${t.name}】${t.desc}`), ...(s.layout ? [`【初始方塊】${layoutOf(s.layout).name}`] : [])].join('\n') : '')
     this.banner.setText(s.result === 'won' ? '討伐成功' : s.result === 'lost' ? '遠征失敗' : wait > 0 ? `${wait}` : client.now < 700 ? '開戰！' : '')
   }
 
