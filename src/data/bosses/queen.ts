@@ -19,7 +19,10 @@ export const queen: BossDef = {
     hedge: {name: '荊棘圍籬', tier: 1, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6},
     pollen: {name: '花粉瀰漫', tier: 1, target: {type: 'all'}, effects: [{type: 'haze', ms: 8000}, {type: 'jam', pieces: 2}], windup: 2300, cd: 0.8},
     wither: {name: '萬物凋零', tier: 2, target: {type: 'self'}, effects: [{type: 'mend', ratio: 0.06}], windup: 9500, cd: 1.3, breakable: 4},
-    cage: {name: '玫瑰牢籠', tier: 3, target: {type: 'self'}, effects: [{type: 'ward', lines: 7}], windup: 2000, cd: 0.6}
+    cage: {name: '玫瑰牢籠', tier: 3, target: {type: 'self'}, effects: [{type: 'ward', lines: 7}], windup: 2000, cd: 0.6},
+    // 困難與惡夢專屬
+    throne: {name: '荊棘王座', tier: 4, target: {type: 'self'}, effects: [{type: 'ward', lines: 7}, {type: 'thorns', ms: 12_000}], windup: 2200, cd: 0.7},
+    kiss: {name: '王后的吻', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 3}, {type: 'haze', ms: 9000}, {type: 'curse', lines: 5, ms: 20_000, rows: 5}], windup: 3500, cd: 1.2}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['thorn', 'vines', 'thorn', 'bloom']}},

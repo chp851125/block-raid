@@ -16,7 +16,10 @@ export const spider: BossDef = {
     cocoon: {name: '結繭', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
     snare: {name: '纏腳', tier: 1, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'jam', pieces: 3}], windup: 2200, cd: 0.8},
     venom: {name: '劇毒凝聚', tier: 2, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'garbage', rows: 5}], windup: 9000, cd: 1.3, breakable: 3},
-    nest: {name: '傾巢而出', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6}
+    nest: {name: '傾巢而出', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6},
+    // 困難與惡夢專屬
+    snares: {name: '天羅地網', tier: 4, target: {type: 'all'}, effects: [{type: 'lock', ms: 8000}, {type: 'jam', pieces: 4}], windup: 2600, cd: 1},
+    matron: {name: '母蛛現身', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}, {type: 'ward', lines: 7}], windup: 3000, cd: 1}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['fang', 'web', 'fang']}},
