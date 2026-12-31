@@ -67,7 +67,6 @@ export class BattleClient {
     if (!f) return
     // 每個人出塊順序不同，但由同一個種子決定
     const e = (this.engine = new Engine(s.seed ^ Math.imul(this.me + 1, 0x9e3779b1), settings.handling, layoutGrid(s.layout)))
-    e.tempo = twistTempo(s.twists)
     e.onLock = r => this.report({e: 'lock', ...r})
     e.onTopOut = () => this.report({e: 'topout'})
   }
@@ -140,6 +139,7 @@ export class BattleClient {
     this.stuckT = e.over && f.status === 'alive' && f.seq >= this.seq ? this.stuckT + dt : 0
     if (this.stuckT > RESEND_MS) e.revive(RESCUE.clearRows)
     e.holdLocked = f.lockUntil > this.now || s.twists.includes('seal')
+    e.tempo = twistTempo(s.twists, f.stats.lines)
     if (this.canPlay) e.update(dt)
   }
 

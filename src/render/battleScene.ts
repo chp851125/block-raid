@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import {sound} from '../audio/sound'
 import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
-import {twistPreview} from '../core/twists'
+import {twistLevel, twistPreview} from '../core/twists'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
@@ -136,7 +136,7 @@ export class BattleScene extends Phaser.Scene {
       this.top.reset()
       if (s.enemy.phase) this.boss.enrage(s.enemy.phase)
     }
-    this.rules.setText([...s.twists.map(t => twistOf(t).name), s.queue.length > 0 && `還有 ${s.queue.length} 隻`].filter(Boolean).join('\n'))
+    this.rules.setText([...s.twists.map(t => (t === 'rush' && client.self ? `加速 LEVEL ${twistLevel(client.self.stats.lines)}` : twistOf(t).name)), s.queue.length > 0 && `還有 ${s.queue.length} 隻`].filter(Boolean).join('\n'))
     const b = new Battle(s)
     this.top.draw(b, client.now, this.model.place)
     for (const n of client.notices.splice(0)) this.show(n)

@@ -1,6 +1,6 @@
 import type {LessonRun, SlotDrill} from '../core/course'
 import type {Hint} from '../core/path'
-import {FreePractice, LOCKS, RISES, SPEEDS, type Training} from '../core/practice'
+import {FreePractice, LOCKS, RISES, SPEEDS} from '../core/practice'
 import {LESSONS} from '../data/lessons'
 import {keyName, settings} from '../game/settings'
 import {h, modal} from './dom'
@@ -26,7 +26,7 @@ export interface PracticePanel {
   refresh(): void
 }
 
-const tools = (t: Training, on: PracticeActions) => h('div', {className: 'bar tools'},
+const tools = (t: FreePractice, on: PracticeActions) => h('div', {className: 'bar tools'},
   tap('復原一塊', () => t.undo()),
   tap('重新開始', () => t.restart()),
   tap('設定', on.settings),
@@ -109,7 +109,7 @@ function keyList(plan: Hint[] | null) {
 }
 
 /** 內容有變才重畫，避免按鈕按到一半被換掉 */
-function live(sign: () => unknown, draw: () => (Node | false)[]): PracticePanel {
+export function live(sign: () => unknown, draw: () => (Node | false)[]): PracticePanel {
   const root = h('aside', {className: 'panel practice'})
   let shown = ''
   const refresh = () => {

@@ -186,6 +186,7 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .modes .challenge {--tone: #672735, #42151f, #210a10; --lit: #ff6a78}
 .modes .tower {--tone: #4b3784, #2e2056, #170f2c; --lit: #a98bff}
 .modes .study {--tone: #28536a, #193546, #0c1b25; --lit: #6cc6f0}
+.modes .speed {--tone: #2c6048, #193b2d, #0b1e16; --lit: #7dffb4}
 .modes .stage.on {--tone: #d39c34, #94691f, #523610}
 .modes .challenge.on {--tone: #d24a5b, #952635, #53101b}
 .modes .tower.on {--tone: #8c69dc, #5b3ea5, #311f63}
@@ -228,6 +229,10 @@ input, textarea {-webkit-user-select: text; user-select: text}
 /* 關卡規則 */
 .quest aside .foes {margin-top: 6px; color: #ffb060}
 .quest aside .twists li {margin-bottom: 4px; padding: 4px 10px; border-left: 3px solid #ffb060; background: rgba(255, 176, 96, .1)}
+/* 速度挑戰 */
+.study-menu .pair {grid-template-columns: 1fr 1fr}
+.goals {margin: 0; padding-left: 20px}
+.best {color: #7dffb4}
 /* 初始方塊 */
 .layout {display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 8px 10px; border-left: 3px solid #6cc6f0; background: rgba(108, 198, 240, .1); text-align: left}
 .stages .preset {color: #9fdcff}

@@ -4,6 +4,7 @@ import {LessonRun, SlotDrill} from '../core/course'
 import {placeOf} from '../core/modes'
 import {freeOptions, FreePractice, type Training} from '../core/practice'
 import {newSeed} from '../core/rng'
+import {recordRun, SpeedRun, type SpeedPlan} from '../core/speed'
 import {bindInput} from '../game/input'
 import {Room, type RoomEvents} from '../game/room'
 import {newProfile, SAVE_KEY, SaveFile, type Profile, type SaveData} from '../game/save'
@@ -21,6 +22,7 @@ import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, restartNotes, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
+import {openSpeed, speedNote, speedPanel, type SpeedActions} from './speedPanel'
 import {openShop, refreshShop} from './shopPanel'
 
 const ENGINE_KEYS = new Set<string>(['left', 'right', 'soft', 'hard', 'cw', 'ccw', 'flip', 'hold'])
@@ -37,7 +39,7 @@ function storage() {
 /** 把房間、輸入、DOM 畫面與 Phaser 場景接在一起 */
 export class App implements BattleModel, PracticeModel {
   room: Room | null = null
-  /** 練習中；單人房還在後面，練完回到選關 */
+  /** 練習或速度挑戰中；單人房還在後面，結束後回到選關 */
   training: Training | null = null
   private panel: PracticePanel | null = null
   private free = freeOptions()
@@ -91,7 +93,8 @@ export class App implements BattleModel, PracticeModel {
     const dt = Math.min(now - this.last, 2000)
     this.last = now
     if (this.training) {
-      sound.update('menu')
+      const run = this.training instanceof SpeedRun ? this.training : null
+      sound.update(!run ? 'menu' : run.result === 'none' && !modalOpen() ? 'battle' : 'quiet', run ? Math.floor(run.level / 5) : 0)
       if (modalOpen()) return this.training.engine.releaseAll()
       this.training.engine.handling = settings.handling
       this.training.update(Math.min(dt, 100))
@@ -124,7 +127,7 @@ export class App implements BattleModel, PracticeModel {
   private save = () => {
     const r = this.room
     if (r && !r.solo) return
-    if (r) this.profile = {char: r.state.members[0].char, purse: r.state.members[0].purse, progress: r.state.progress, feats: r.state.feats!}
+    if (r) this.profile = {char: r.state.members[0].char, purse: r.state.members[0].purse, progress: r.state.progress, feats: r.state.feats!, speed: this.profile.speed}
     if (this.recording && !this.file.write(this.data())) {
       this.recording = false
       this.toast('瀏覽器不允許存檔，這次不會留下紀錄')
@@ -197,6 +200,23 @@ export class App implements BattleModel, PracticeModel {
       this.train(t, freePanel(t, this.practiceOn))
     }
   })
+
+  /* ---------- 速度挑戰（只有單人房有） ---------- */
+
+  private speedOn: SpeedActions = {...this.practiceOn, menu: () => this.speed()}
+
+  private speed = () => openSpeed(this.profile.speed, plan => this.race(plan))
+
+  private race(plan: SpeedPlan) {
+    const t = new SpeedRun(newSeed(), plan)
+    let fresh: string[] = []
+    t.onEnd = () => {
+      fresh = recordRun(this.profile.speed, t)
+      sound.end(t.result === 'won')
+      this.save()
+    }
+    this.train(t, speedPanel(t, this.profile.speed, () => fresh, this.speedOn))
+  }
 
   private train(t: Training, panel: PracticePanel) {
     this.training = t
@@ -316,7 +336,7 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, practice: this.practice, speed: this.speed, speedNote: speedNote(this.profile.speed), feats: () => openFeats(r, this.recording), record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, restart: this.askRestart, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))
