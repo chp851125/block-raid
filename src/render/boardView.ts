@@ -56,11 +56,12 @@ export class BoardView {
     for (const im of this.cells) im.setVisible(false)
   }
 
-  draw(e: Engine) {
+  /** ghost：要不要畫落點的影子 */
+  draw(e: Engine, ghost = true) {
     this.clear()
     e.grid.forEach((r, y) => r.forEach((v, x) => v && this.put(x, y, v, e.over ? 0.45 : 1)))
     if (!e.active) return
-    for (const [x, y] of cellsOf(e.ghost!)) this.put(x, y, e.active.piece, 0.28)
+    if (ghost) for (const [x, y] of cellsOf(e.ghost!)) this.put(x, y, e.active.piece, 0.28)
     for (const [x, y] of cellsOf(e.active)) this.put(x, y, e.active.piece)
   }
 

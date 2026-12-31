@@ -29,10 +29,10 @@ describe('方塊與出塊', () => {
       expect(Array.from({length: 7}, () => b.next())).toEqual(seven)
     }
   })
-  it('預覽五塊且與實際出塊一致', () => {
+  it('預覽與實際出塊一致', () => {
     const {e} = make()
     const [first] = e.preview
-    expect(e.preview).toHaveLength(5)
+    expect(e.preview).toHaveLength(FEEL.preview)
     e.press('hard')
     expect(e.active!.piece).toBe(first)
   })

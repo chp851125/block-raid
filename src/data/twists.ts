@@ -18,7 +18,7 @@ export const TWISTS: TwistDef[] = [
   {id: 'magazine', name: '火藥庫', desc: '垃圾行變多，但炸彈傷害加倍'},
   {id: 'rhythm', name: '連綿', desc: '單發消行傷害減三成；連擊兩段以上加五成'},
   {id: 'seal', name: '封印', desc: '整場不能暫存'},
-  {id: 'fog', name: '濃霧', desc: '「接下來」只看得到下一塊'},
+  {id: 'fog', name: '濃霧', desc: '看不到方塊會落在哪裡的影子'},
   {id: 'glass', name: '琉璃', desc: '你的傷害多三成，但垃圾行也變多'}
 ]
 

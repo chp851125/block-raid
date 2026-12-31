@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import {sound} from '../audio/sound'
-import {FEEL} from '../config/feel'
+import {VIEW} from '../config/app'
 import {HIDDEN} from '../core/board'
 import type {Cells} from '../core/path'
 import type {Training} from '../core/practice'
@@ -11,7 +11,7 @@ import {BoardView} from './boardView'
 import {drawHazard, drawRush} from './hazard'
 import {frame, label, PieceIcon} from './hud'
 import {praise} from './praise'
-import {CELL, paintCells, RES} from './textures'
+import {CELL, MARGIN, paintCells, RES} from './textures'
 import {COLOR} from './theme'
 
 export interface PracticeModel {
@@ -25,7 +25,7 @@ export class PracticeScene extends Phaser.Scene {
   private hold!: PieceIcon
   private holdBox: Phaser.GameObjects.GameObject[] = []
   private holdKey!: Phaser.GameObjects.Text
-  private next: PieceIcon[] = []
+  private next!: PieceIcon
   private marks!: Phaser.GameObjects.Graphics
   private shown: Training | null = null
   /** 速度挑戰：背景的危險、左側數字、倒數與結果 */
@@ -49,9 +49,9 @@ export class PracticeScene extends Phaser.Scene {
     this.holdBox = [frame(this, 420, 104, 118, 120), label(this, 479, 126, '暫存', 17, COLOR.sub, 0.5)]
     this.hold = new PieceIcon(this, 479, 170)
     this.holdKey = label(this, 479, 210, '', 15, COLOR.bright, 0.5)
-    frame(this, 952, 104, 112, 400)
-    label(this, 1008, 126, '接下來', 17, COLOR.sub, 0.5)
-    this.next = Array.from({length: FEEL.preview}, (_, i) => new PieceIcon(this, 1008, 176 + i * 72))
+    frame(this, 952, 104, 112, 120)
+    label(this, 1008, 126, '下一塊', 17, COLOR.sub, 0.5)
+    this.next = new PieceIcon(this, 1008, 176)
     this.marks = this.add.graphics().setDepth(2)
     const gauge = (y: number, title: string, size: number) => {
       this.gauges.push(frame(this, 420, y, 118, 92), label(this, 479, y + 22, title, 17, COLOR.sub, 0.5))
@@ -87,15 +87,15 @@ export class PracticeScene extends Phaser.Scene {
     this.hold.show(t.canHold ? e.hold : null, e.holdUsed)
     for (const o of this.holdBox) (o as Phaser.GameObjects.Image).setVisible(t.canHold)
     this.holdKey.setText(t.canHold ? keyHint('hold') : '')
-    const queue = t.next
-    this.next.forEach((n, i) => n.show(queue[i] ?? null))
+    this.next.show(t.next[0] ?? null)
     const n = Math.min(20, e.pending.length)
     this.marks.clear().fillStyle(0xff5130).fillRect(552, 104 + this.board.h - n * CELL, 6, n * CELL)
     if (t.target) this.outline(t.target)
   }
 
   private drawSpeed(t: SpeedRun | null) {
-    this.danger.clear()
+    // 危險要淹滿整個視窗，不只 16:9 的範圍
+    this.danger.clear().setPosition(-MARGIN.x, -MARGIN.y).setScale(1 + (MARGIN.x * 2) / VIEW.w, 1 + (MARGIN.y * 2) / VIEW.h)
     for (const o of this.gauges) (o as Phaser.GameObjects.Image).setVisible(!!t)
     if (!t) return void this.banner.setText('')
     const {escape} = t
@@ -111,7 +111,7 @@ export class PracticeScene extends Phaser.Scene {
     const late = t.left < 15_000
     this.timer.setText(clock(escape ? t.left : t.ms)).setColor(late ? '#ff6a50' : COLOR.text)
     // 時間快到：盤面外框閃紅
-    if (late && t.result === 'none') this.danger.lineStyle(10, 0xff3040, settings.flash ? 0.45 + 0.4 * Math.sin(now / 130) : 0.6).strokeRect(546, 90, this.board.w + 28, this.board.h + 28)
+    if (late && t.result === 'none') this.marks.lineStyle(10, 0xff3040, settings.flash ? 0.45 + 0.4 * Math.sin(now / 130) : 0.6).strokeRect(546, 90, this.board.w + 28, this.board.h + 28)
     this.banner.setText(t.wait > 0 ? `${Math.ceil(t.wait / 1000)}` : t.result === 'none' ? (t.ms < 700 ? '開始！' : '') : t.result === 'won' ? '逃出來了！' : t.result === 'late' ? '來不及了' : '堆滿了')
   }
 

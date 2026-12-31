@@ -131,7 +131,6 @@ export const TWIST = {
   magazineRows: 1.3,
   rhythmLow: 0.7,
   rhythmHigh: 1.5,
-  fogPreview: 1,
   glassPower: 1.3,
   glassRows: 1.3,
   /** 每條規則多給的金幣比例 */

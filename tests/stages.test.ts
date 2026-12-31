@@ -3,7 +3,7 @@ import {TWIST} from '../src/config/balance'
 import {DEFAULT_TEMPO} from '../src/config/feel'
 import {Battle, createBattle, type EnemySpec} from '../src/core/battle'
 import {remaining, reward, specOf, stageMul} from '../src/core/modes'
-import {twistPreview} from '../src/core/twists'
+import {twistGhost} from '../src/core/twists'
 import {CHAPTERS, CHAPTER_START, chapterOf, STAGES} from '../src/data/stages'
 import {bossOf} from '../src/data/bosses'
 import {TWISTS} from '../src/data/twists'
@@ -125,10 +125,10 @@ describe('關卡規則', () => {
     expect(dealt(['magazine'], [0, {bombs: 1}])).toBe(2 * dealt([], [0, {bombs: 1}]))
     expect(fight(1, {boss: 'king', twists: ['magazine']}).b.rowsOf(3)).toBeGreaterThan(fight(1, {boss: 'king'}).b.rowsOf(3))
   })
-  it('琉璃：傷害多三成、垃圾行變多；濃霧只看得到下一塊', () => {
+  it('琉璃：傷害多三成、垃圾行變多；濃霧看不到落點', () => {
     expect(dealt(['glass'], [2])).toBe(390)
     expect(fight(1, {boss: 'king', twists: ['glass']}).b.rowsOf(3)).toBeGreaterThan(fight(1, {boss: 'king'}).b.rowsOf(3))
-    expect([twistPreview(['fog']), twistPreview([])]).toEqual([1, 5])
+    expect([twistGhost(['fog']), twistGhost([])]).toEqual([false, true])
   })
   it('急攻與漸怒縮短攻擊 CD，漸怒有下限', () => {
     const cd = (twists: EnemySpec['twists'], time = 0) => {
