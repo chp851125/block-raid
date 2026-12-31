@@ -116,7 +116,9 @@ const NEXT_MS = 1100
 
 /** 隨機順序蓋洞口：出塊順序打散，可以暫存，蓋法只要最後拼得起來就算對 */
 export class RouteDrill extends Guided {
-  readonly canHold = true
+  get canHold() {
+    return true
+  }
   solved = 0
   stage = 0
   mask = 0

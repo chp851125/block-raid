@@ -1,15 +1,15 @@
 import {I, J, L, O, S, T, Z} from '../core/pieces'
-import type {Lesson} from './lessons'
+import type {Lesson, LessonStep} from './lessons'
 
 /**
  * 實戰路線：用一整袋七塊蓋出 T 轉洞口。順序就是示範時的出塊順序，最後一塊一定是 T。
  * 每一塊都要能直直落下到位，隨機順序練習才會用同一份資料（有測試檢查）。
  */
-export const ROUTES: Lesson[] = [
+export const ROUTES: (Lesson & {steps: LessonStep[]})[] = [
   {
     id: 'first-bag',
     name: '第一袋就 T 轉',
-    route: true,
+    track: 'route',
     idea: [
       '方塊是一袋一袋出的：每一袋七種各一塊，順序打散，發完才換下一袋。所以七塊之內一定會來一塊 T。',
       '這條路線用掉其他六塊蓋出洞口，T 收尾。只要記住誰要先放：長條要在 O 和 Z 前面，L 要在 S 前面，J 隨時可以放。',
@@ -30,7 +30,7 @@ export const ROUTES: Lesson[] = [
   {
     id: 'first-bag-alt',
     name: 'O 比長條先來',
-    route: true,
+    track: 'route',
     idea: [
       '上一課的 O 要疊在長條上。O 先來怎麼辦？改蓋這一套：O 直接放地上，長條擺中間。',
       '要先放的是：長條要在 Z 和 S 前面，O 要在 L 前面。',
@@ -51,7 +51,7 @@ export const ROUTES: Lesson[] = [
   {
     id: 'second-bag',
     name: '第二袋接著轉',
-    route: true,
+    track: 'route',
     idea: [
       '第一課轉完會剩下這個樣子。不用清乾淨，直接在上面蓋第二個洞口。',
       '這次洞口在右邊，屋頂也在右邊。S 要最早放，J 和長條要在 L 前面。',
@@ -72,7 +72,7 @@ export const ROUTES: Lesson[] = [
   {
     id: 'midgame',
     name: '中盤：凹洞變洞口',
-    route: true,
+    track: 'route',
     idea: [
       '打到一半盤面不會是空的。先找最深的那一欄，把它當成 T 尖端的位置，兩邊往上補。',
       '補的順序永遠一樣：先補兩側到齊高，再蓋屋頂，最後放 T。',

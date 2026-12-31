@@ -34,6 +34,11 @@ describe('T 轉教學', () => {
     const t = new LessonRun(i)
     expect(l.board.every(r => r.length === 10)).toBe(true)
     for (const s of l.steps) {
+      if ('hold' in s) {
+        expect([t.engine.active!.piece, t.plan, t.target]).toEqual([s.piece, [{key: 'hold', times: 1}], null])
+        t.press('hold')
+        continue
+      }
       expect(t.engine.active!.piece).toBe(s.piece)
       // 目標要站得住
       expect(fits(t.engine.grid, t.goal!)).toBe(true)
@@ -65,7 +70,7 @@ describe('T 轉教學', () => {
 })
 
 describe('實戰路線', () => {
-  const routes = LESSONS.filter(l => l.route)
+  const routes = LESSONS.filter(l => l.track === 'route')
   it('每一課剛好用掉一袋：七種各一塊，T 收尾', () => {
     expect(routes.length).toBeGreaterThanOrEqual(4)
     for (const l of routes) {
@@ -115,6 +120,62 @@ describe('實戰路線', () => {
     }
     expect(wrong).toBeGreaterThan(5)
     expect(stuck).toBeGreaterThan(5)
+  })
+})
+
+describe('連發', () => {
+  const lessons = LESSONS.flatMap((l, i) => (l.track === 'burst' ? [new LessonRun(i)] : []))
+  it('發下來的方塊符合一袋七種各一塊，最後兩塊以上的 T 接連轉完', () => {
+    expect(lessons.length).toBeGreaterThanOrEqual(5)
+    for (const {lesson, deal} of lessons) {
+      for (let i = 0; i < deal.length; i += 7) expect(new Set(deal.slice(i, i + 7)).size, lesson.name).toBe(deal.slice(i, i + 7).length)
+      const spins = lesson.steps.filter(s => !('hold' in s) && s.piece === T)
+      expect(spins.length).toBeGreaterThanOrEqual(2)
+      // 開始轉之後只剩 T 和暫存
+      expect(lesson.steps.slice(lesson.steps.indexOf(spins[0])).every(s => s.piece === T || 'hold' in s)).toBe(true)
+    }
+  })
+  it('該暫存時把方塊放下去會拿回來；不該暫存時按了沒反應', () => {
+    const t = new LessonRun(LESSONS.findIndex(l => l.id === 'burst-hold'))
+    t.press('hold')
+    expect([t.step, t.engine.active!.piece, t.engine.hold]).toEqual([0, T, T])
+    follow(t)
+    t.press('hard')
+    expect([t.step, t.note !== '', t.engine.active!.piece]).toEqual([1, true, t.lesson.steps[1].piece])
+    t.press('hold')
+    expect([t.step, t.note, t.engine.active!.piece]).toEqual([2, '', T])
+  })
+  it('隨機連發：每一題照提示都轉得完，兩個和三個洞口都會出', () => {
+    const t = new SlotDrill(5, false, true)
+    const seen = new Set<number>()
+    for (let n = 0; n < 60; n++) {
+      seen.add(t.slots.length)
+      for (const _ of t.slots) {
+        if (t.engine.active!.piece !== T) t.press('hold')
+        expect(sameCells(findSpin(t.engine.grid)!, cellsOf(t.goal!))).toBe(true)
+        follow(t)
+      }
+      expect([t.solved, t.streak]).toEqual([n + 1, n + 1])
+      t.update(1000)
+    }
+    expect([...seen].sort()).toEqual([2, 3])
+  })
+  it('自由練習會數連發，復原也會退回去', () => {
+    const p = new FreePractice(5, freeOptions())
+    p.engine.restore({...p.engine.mark(), grid: boardOf(['...##.....', '#...######', '##.#######', '#...######', '##.#######']), hold: T, active: {piece: T, rot: 0, x: 3, y: 3}})
+    const spin = () => {
+      for (const {key, times} of route(p.engine.grid, p.engine.active!, findSpin(p.engine.grid)!)!) {
+        if (key === 'soft') while (fits(p.engine.grid, {...p.engine.active!, y: p.engine.active!.y + 1})) p.press('soft'), p.release('soft')
+        else for (let i = 0; i < times; i++) p.press(key), p.release(key)
+      }
+    }
+    spin()
+    expect(p.stats).toMatchObject({tspins: 1, bursts: 0})
+    if (p.engine.active!.piece !== T) p.press('hold')
+    spin()
+    expect(p.stats).toMatchObject({tspins: 2, bursts: 1})
+    p.undo()
+    expect(p.stats).toMatchObject({tspins: 1, bursts: 0})
   })
 })
 
