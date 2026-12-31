@@ -53,6 +53,9 @@ export const STAGE = {
   brokenRows: 0.8
 }
 
+/** 逃離關：每消一行推進多少（敵人的血量就是剩下的路程） */
+export const FLEE_LINE = 100
+
 /** 進階招式的效果 */
 export const FEAT = {
   /** 結界存在時剩多少傷害，以及最久撐多久 */
@@ -131,8 +134,8 @@ export const SPEED = {
 export const ESCAPE = {
   easy: {name: '簡單', note: '沒有干擾，時間充裕', lines: 1, pace: null, level: 0, every: Infinity, traps: 0, power: 0},
   normal: {name: '普通', note: '時間變緊，途中會有一種干擾', lines: 1.25, pace: [3.1, 2.6], level: 0, every: 22_000, traps: 1, power: 1},
-  hard: {name: '困難', note: '行數更多、起始 LEVEL 更高，兩種干擾輪流來', lines: 1.5, pace: [2.5, 2.1], level: 2, every: 17_000, traps: 2, power: 2},
-  nightmare: {name: '惡夢', note: '幾乎不能停手，三種干擾輪流來', lines: 1.75, pace: [2.1, 1.75], level: 3, every: 13_000, traps: 3, power: 3}
+  hard: {name: '困難', note: '行數更多、起始 LEVEL 更高，兩種干擾輪流來', lines: 1.5, pace: [2.5, 2.1], level: 1, every: 17_000, traps: 2, power: 2},
+  nightmare: {name: '惡夢', note: '幾乎不能停手，三種干擾輪流來', lines: 1.75, pace: [2.1, 1.75], level: 2, every: 13_000, traps: 3, power: 3}
 } as const satisfies Record<Difficulty, unknown>
 
 /** 逃離途中的干擾；陣列依序是普通、困難、惡夢 */

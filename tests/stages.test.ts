@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from 'vitest'
-import {TWIST} from '../src/config/balance'
+import {FLEE_LINE, TWIST} from '../src/config/balance'
 import {DEFAULT_TEMPO} from '../src/config/feel'
 import {Battle, createBattle, type EnemySpec} from '../src/core/battle'
 import {remaining, reward, specOf, stageMul} from '../src/core/modes'
@@ -28,7 +28,7 @@ describe('章節資料', () => {
     }
     expect(new Set(STAGES.flatMap(s => s.twists ?? []))).toEqual(new Set(TWISTS.map(t => t.id)))
   })
-  it('血量漸進：同類關卡一路變厚，每章壓軸都比前一章硬；出手越來越快', () => {
+  it('血量漸進（逃離關不算）：同類關卡一路變厚，每章壓軸都比前一章硬；出手越來越快', () => {
     const hp = (i: number) => {
       const b = new Battle(createBattle('t', 1, specOf({mode: 'stage', stage: i}, 1, 0), [{id: 1, name: ''}]))
       return [STAGES[i].boss, ...(STAGES[i].then ?? [])].reduce((n, id) => n + b.hpOf(id), 0)
@@ -39,7 +39,7 @@ describe('章節資料', () => {
     expect(finals).toEqual([...finals].sort((a, b) => a - b))
     // BOSS 關與小怪關各自看平均
     for (const kind of ['boss', 'minion']) {
-      const avg = CHAPTERS.map(c => c.stages.filter(s => (s.then ?? []).concat(s.boss).some(id => bossOf(id).kind === 'boss') === (kind === 'boss')).map(s => s.hp)).filter(l => l.length).map(l => l.reduce((a, b) => a + b, 0) / l.length)
+      const avg = CHAPTERS.map(c => c.stages.filter(s => !s.flee && (s.then ?? []).concat(s.boss).some(id => bossOf(id).kind === 'boss') === (kind === 'boss')).map(s => s.hp)).filter(l => l.length).map(l => l.reduce((a, b) => a + b, 0) / l.length)
       expect(avg).toEqual([...avg].sort((a, b) => a - b))
     }
     expect(CHAPTERS.map(c => c.tier)).toEqual([0, 1, 1, 2, 2, 3, 3, 3])
@@ -62,6 +62,46 @@ describe('章節資料', () => {
     }
     expect(b.s.result).toBe('won')
     expect(seen).toEqual([spec.boss, ...(spec.then ?? [])])
+  })
+})
+
+describe('逃離關', () => {
+  const stage = STAGES.findIndex(s => s.flee)
+  const start = (n = 1) => fight(n, specOf({mode: 'stage', stage}, 1, 0))
+  it('只有零星幾關，都是單一敵人、只用基本招式，不和其他逃離關相鄰', () => {
+    const at = STAGES.flatMap((s, i) => (s.flee ? [i] : []))
+    expect(at).toHaveLength(4)
+    expect(new Set(at.map(chapterOf)).size).toBe(4)
+    for (const i of at) {
+      expect(STAGES[i].then).toBeUndefined()
+      expect(STAGES[i].hp % FLEE_LINE).toBe(0)
+      expect(specOf({mode: 'stage', stage: i}, 1, 0)).not.toHaveProperty('omen')
+      expect(STAGES[i].flee!.ms / (STAGES[i].hp / FLEE_LINE)).toBeGreaterThanOrEqual(2500)
+    }
+  })
+  it('只看行數，不管打法；引爆算數、狂戰加倍；消滿就過關', () => {
+    const {b, send} = start()
+    const {total} = b.fleeLeft()!
+    expect(total).toBe(STAGES[stage].hp / FLEE_LINE)
+    send(1, lock(4))
+    send(1, lock(1, {tspin: 'full'}))
+    send(1, lock(0, {bombs: 2}))
+    expect(b.fleeLeft()!.lines).toBe(total - 7)
+    b.fighter(1)!.rageUntil = b.s.time + 1000
+    send(1, lock(2))
+    expect(b.fleeLeft()!.lines).toBe(total - 11)
+    b.fighter(1)!.rageUntil = 0
+    while (b.s.result === 'none') send(1, lock(4))
+    expect(b.s.result).toBe('won')
+  })
+  it('時間到就失敗，敵人照常出招；人多要消的行數變多', () => {
+    const {b} = start()
+    const {ms} = b.s.flee!
+    while (b.s.time < ms - 200) b.tick(100)
+    expect([b.s.result, b.fighter(1)!.stats.garbage > 0]).toEqual(['none', true])
+    b.tick(300)
+    expect(b.s.result).toBe('lost')
+    expect(start(3).b.fleeLeft()!.total).toBeGreaterThan(start().b.fleeLeft()!.total)
   })
 })
 
