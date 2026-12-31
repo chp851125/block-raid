@@ -53,6 +53,8 @@ export interface FreeStats {
   quads: number
   tspins: number
   perfects: number
+  /** 接連兩塊都 T 轉消行的次數，三連發算兩次 */
+  bursts: number
 }
 
 const HISTORY = 200
@@ -66,10 +68,12 @@ export class FreePractice implements Training {
   readonly canHold = true
   /** 堆滿清空過幾次，畫面用來提示 */
   wipes = 0
-  private past!: {mark: Mark; stats: FreeStats}[]
+  private past!: {mark: Mark; stats: FreeStats; spun: boolean}[]
   /** 這一塊剛出現時的樣子 */
   private now!: Mark
   private locked = false
+  /** 上一塊是不是 T 轉消行 */
+  private spun = false
   private riseT = 0
   private rng: RngState
 
@@ -90,7 +94,8 @@ export class FreePractice implements Training {
 
   restart() {
     const e = (this.engine = new Engine(Math.floor(rand(this.rng) * 2 ** 31)))
-    this.stats = {pieces: 0, lines: 0, quads: 0, tspins: 0, perfects: 0}
+    this.stats = {pieces: 0, lines: 0, quads: 0, tspins: 0, perfects: 0, bursts: 0}
+    this.spun = false
     this.past = []
     this.riseT = 0
     this.locked = false
@@ -104,7 +109,7 @@ export class FreePractice implements Training {
   }
 
   private count(r: LockResult) {
-    this.past.push({mark: this.now, stats: {...this.stats}})
+    this.past.push({mark: this.now, stats: {...this.stats}, spun: this.spun})
     if (this.past.length > HISTORY) this.past.shift()
     this.locked = true
     this.stats.pieces++
@@ -112,6 +117,9 @@ export class FreePractice implements Training {
     if (r.lines >= 4) this.stats.quads++
     if (r.tspin !== 'none') this.stats.tspins++
     if (r.perfect) this.stats.perfects++
+    const spun = r.tspin === 'full' && r.lines > 0
+    if (spun && this.spun) this.stats.bursts++
+    this.spun = spun
   }
 
   /** 落塊之後記下新的一塊；堆滿就清空 */
@@ -151,6 +159,7 @@ export class FreePractice implements Training {
     if (!last) return
     this.engine.restore(last.mark)
     this.stats = last.stats
+    this.spun = last.spun
     this.remember(last.mark)
   }
 }

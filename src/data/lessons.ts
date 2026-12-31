@@ -1,4 +1,5 @@
 import {J, L, O, S, T, type Piece} from '../core/pieces'
+import {BURSTS} from './bursts'
 import {ROUTES} from './routes'
 
 export interface LessonStep {
@@ -8,17 +9,26 @@ export interface LessonStep {
   /** 為什麼放這裡 */
   why: string
 }
+/** 這一步不放，按暫存；暫存裡有東西就會換出來 */
+export interface HoldStep {
+  piece: Piece
+  hold: true
+  why: string
+}
+export type AnyStep = LessonStep | HoldStep
 export interface Lesson {
   id: string
   name: string
-  /** 實戰路線：用一整袋七塊蓋 */
-  route?: boolean
+  /** 基本功之後的分類。route：用一整袋七塊蓋洞口；burst：疊好幾個洞口，留著 T 連續轉 */
+  track?: 'route' | 'burst'
+  /** 一開始就已經暫存著的方塊 */
+  held?: Piece
   /** 開頭的思路說明 */
   idea: string[]
   /** 由上往下，貼齊盤面底部；# 是磚 */
   board: string[]
-  steps: LessonStep[]
-  /** 最後的 T 要消幾行 */
+  steps: AnyStep[]
+  /** 每次 T 要消幾行 */
   lines: number
 }
 
@@ -97,5 +107,5 @@ const BASICS: Lesson[] = [
   }
 ]
 
-/** 基本功在前，實戰路線接在後面 */
-export const LESSONS: Lesson[] = [...BASICS, ...ROUTES]
+/** 基本功在前，再來是實戰路線與連發 */
+export const LESSONS: Lesson[] = [...BASICS, ...ROUTES, ...BURSTS]

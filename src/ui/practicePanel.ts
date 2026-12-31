@@ -1,6 +1,6 @@
 import type {LessonRun, SlotDrill} from '../core/course'
 import type {Hint} from '../core/path'
-import type {Piece} from '../core/pieces'
+import {T, type Piece} from '../core/pieces'
 import type {RouteDrill} from '../core/routeDrill'
 import {FreePractice, LOCKS, RISES, SPEEDS} from '../core/practice'
 import {LESSONS} from '../data/lessons'
@@ -36,7 +36,8 @@ const tools = (t: FreePractice, on: PracticeActions) => h('div', {className: 'ba
   tap('設定', on.settings),
   tap('回到選關', on.leave))
 
-export function freePanel(t: FreePractice, on: PracticeActions): PracticePanel {
+/** burst 是「自由連發」：同一個練習場，只是說明不同 */
+export function freePanel(t: FreePractice, on: PracticeActions, burst = false): PracticePanel {
   const o = t.options
   const pick = <K extends 'speed' | 'lock' | 'rise'>(label: string, key: K, list: Record<string, {name: string}>) => {
     const sel = h('select', {}, ...Object.entries(list).map(([value, {name}]) => h('option', {value, textContent: name, selected: o[key] === value})))
@@ -50,7 +51,7 @@ export function freePanel(t: FreePractice, on: PracticeActions): PracticePanel {
     const dd = h('dd')
     return {el: h('div', {}, h('dt', {textContent: label}), dd), set: (v: number) => (dd.textContent = `${v}`)}
   }
-  const cells = {pieces: num('落塊'), lines: num('消行'), quads: num('四行'), tspins: num('T 轉'), perfects: num('全消')}
+  const cells = {pieces: num('落塊'), lines: num('消行'), quads: num('四行'), tspins: num('T 轉'), bursts: num('連發'), perfects: num('全消')}
   const note = h('p', {className: 'hint'})
   const box = h('input', {type: 'checkbox', checked: o.spots})
   box.onchange = () => {
@@ -59,9 +60,9 @@ export function freePanel(t: FreePractice, on: PracticeActions): PracticePanel {
   }
   const spots = h('label', {className: 'check'}, box, '標出盤面上可以 T 轉的位置')
   const root = h('aside', {className: 'panel practice'},
-    h('h2', {textContent: '自由練習'}),
-    h('p', {className: 'hint', textContent: '沒有 BOSS，也不會失敗。堆滿會自動清空，放錯可以復原。'}),
-    h('dl', {className: 'stats'}, ...Object.values(cells).map(c => c.el)),
+    h('h2', {textContent: burst ? '自由連發' : '自由練習'}),
+    h('p', {className: 'hint', textContent: burst ? '先疊好兩個以上的 T 洞口，暫存留一塊 T，等下一塊 T 來了接連轉進去。接連兩塊都 T 轉消行就算一次連發。' : '沒有 BOSS，也不會失敗。堆滿會自動清空，放錯可以復原。'}),
+    h('dl', {className: 'stats three'}, ...Object.values(cells).map(c => c.el)),
     pick('落下速度', 'speed', SPEEDS),
     pick('貼地後多久固定', 'lock', LOCKS),
     pick('垃圾行（每行一顆炸彈）', 'rise', RISES),
@@ -132,7 +133,7 @@ export function live(sign: () => unknown, draw: () => (Node | false)[]): Practic
 
 export interface CourseActions extends PracticeActions {
   lesson(index: number, hints: boolean): void
-  drill(live: boolean): void
+  drill(live: boolean, burst?: boolean): void
   route(live: boolean): void
 }
 
@@ -142,15 +143,18 @@ const say = (textContent: string) => h('p', {className: 'say', textContent})
 export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
   const {lesson: l, index} = t
   const total = l.steps.length
+  const track = l.track === 'burst' ? 'T 轉連發' : l.track === 'route' ? '實戰路線' : 'T 轉教學'
   return live(() => [t.step, t.note, t.hints, t.hints && t.plan, settings.keys], () => {
-    const head = [h('small', {className: 'hint', textContent: `${l.route ? '實戰路線' : 'T 轉教學'}　第 ${index + 1} 課，共 ${LESSONS.length} 課`}), h('h2', {textContent: l.name})]
+    const bag = Math.floor((t.dealt - 1) / 7) * 7
+    const now = l.steps[t.step]
+    const head = [h('small', {className: 'hint', textContent: `${track}　第 ${index + 1} 課，共 ${LESSONS.length} 課`}), h('h2', {textContent: l.name})]
     if (t.done) return [...head, h('p', {className: 'good', textContent: '完成'})]
     return [...head,
       ...(t.step ? [] : l.idea.map(textContent => h('p', {textContent}))),
-      !!l.route && bagStrip(l.steps.map(s => s.piece), t.step),
-      h('h3', {textContent: total > 1 ? `第 ${t.step + 1} 塊，共 ${total} 塊` : '這一塊'}),
-      h('p', {textContent: l.steps[t.step].why}),
-      t.hints ? keyList(t.plan) : h('p', {className: 'hint', textContent: '把方塊放進金框裡。這次沒有按鍵提示。'}),
+      !!l.track && bagStrip(t.deal.slice(bag, bag + 7), t.dealt - 1 - bag),
+      h('h3', {textContent: total > 1 ? `第 ${t.step + 1} 步，共 ${total} 步` : '這一塊'}),
+      h('p', {textContent: now.why}),
+      t.hints ? keyList(t.plan) : h('p', {className: 'hint', textContent: 'hold' in now ? '這一步要用暫存。這次沒有按鍵提示。' : '把方塊放進金框裡。這次沒有按鍵提示。'}),
       !!t.note && say(t.note),
       h('div', {className: 'bar tools'}, tap('拿回這一塊', () => t.undo()), tap('整課重來', () => t.restart()), tap(t.hints ? '關掉按鍵提示' : '顯示按鍵提示', () => (t.hints = !t.hints))),
       more(on)]
@@ -160,11 +164,11 @@ export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
 /** 做完一課，中央的結算 */
 export function lessonEnd({lesson: l, index, hints}: LessonRun, on: CourseActions) {
   const again: [string, () => void] = ['不看提示再做一次', () => on.lesson(index, false)]
-  const next: [string, () => void] = index === LESSONS.length - 1 ? ['去練隨機順序', () => on.route(false)] : ['下一課', () => on.lesson(index + 1, true)]
+  const next: [string, () => void] = index === LESSONS.length - 1 ? ['去練隨機連發', () => on.drill(false, true)] : ['下一課', () => on.lesson(index + 1, true)]
   return endBox({
     won: true,
     small: `第 ${index + 1} 課　${l.name}`,
-    title: `T 轉${['', '單消', '雙消', '三消'][l.lines]}！`,
+    title: l.track === 'burst' ? `${['', '', '兩', '三'][l.steps.filter(s => s.piece === T && !('hold' in s)).length]}連發！` : `T 轉${['', '單消', '雙消', '三消'][l.lines]}！`,
     lines: [hints ? '趁記得，關掉按鍵提示自己做一次，才會真的學起來。' : '不看提示也做得到，這一課學會了。'],
     actions: [...(hints ? [again, next] : [next, again]), ['回到課程清單', on.leave]]
   })
@@ -172,15 +176,19 @@ export function lessonEnd({lesson: l, index, hints}: LessonRun, on: CourseAction
 
 export function drillPanel(t: SlotDrill, on: CourseActions): PracticePanel {
   const num = (label: string, v: number) => h('div', {}, h('dt', {textContent: label}), h('dd', {textContent: `${v}`}))
-  return live(() => [t.solved, t.streak, t.note, t.hints, t.hints && t.plan, !!t.goal, settings.keys], () => [
-    h('h2', {textContent: t.live ? '隨機洞口・實戰速度' : '隨機洞口'}),
+  return live(() => [t.solved, t.streak, t.done, t.note, t.hints, t.hints && t.plan, !!t.engine.active, settings.keys], () => [
+    h('h2', {textContent: `${t.burst ? '隨機連發' : '隨機洞口'}${t.live ? '・實戰速度' : ''}`}),
     h('dl', {className: 'stats three'}, num('答對', t.solved), num('連續', t.streak), num('最佳連續', t.best)),
-    h('h3', {textContent: '找洞的順序'}),
-    h('ol', {className: 'look-for'},
+    h('h3', {textContent: t.burst ? '連發的順序' : '找洞的順序'}),
+    t.burst ? h('ol', {className: 'look-for'},
+      h('li', {textContent: '從最上面的洞口開始，看屋頂在哪一邊，轉進去。'}),
+      h('li', {textContent: '消掉之後下面的洞口會露出來，屋頂可能換邊。'}),
+      h('li', {textContent: '來的不是 T，就按暫存把留著的 T 換出來。'})) : h('ol', {className: 'look-for'},
       h('li', {textContent: '找一排空三格，而且正中間下面還有一格空。'}),
       h('li', {textContent: '看屋頂蓋在哪一邊。'}),
       h('li', {textContent: 'T 站直、凸的背對屋頂，從另一邊下去，貼底後往屋頂轉。'})),
-    t.hints && !!t.goal && keyList(t.plan),
+    t.burst && h('p', {textContent: `這一題 ${t.slots.length} 個洞口，已經轉了 ${t.done} 個。`}),
+    t.hints && !!t.engine.active && keyList(t.plan),
     !!t.note && say(t.note),
     h('div', {className: 'bar tools'}, tap('拿回這一塊', () => t.undo()), !t.hints && tap('看提示', () => (t.hints = true)), tap('重新計算', () => t.restart())),
     more(on)

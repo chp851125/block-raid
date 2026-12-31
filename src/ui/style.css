@@ -173,6 +173,8 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .good {font-size: 24px; font-weight: 700; color: #f5d684}
 .solo .grid {margin-top: 4px; padding-top: 0; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr))}
 .solo h3:first-child {margin-top: 0}
+.solo h4 {margin: 12px 0 0; padding-left: 10px; border-left: 3px solid var(--gold); font-size: 15px}
+.solo h3 + h4 {margin-top: 6px}
 .quest .about {display: grid; gap: 10px; align-content: start; text-align: left; font-size: 15px}
 .quest .about h3 {font-size: 20px}
 .quest .about .best {color: #7dffb4}

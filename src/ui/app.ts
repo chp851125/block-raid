@@ -48,6 +48,7 @@ export class App implements BattleModel, PracticeModel {
   training: Training | null = null
   private panel: PracticePanel | null = null
   private free = freeOptions()
+  private burst = {...freeOptions(), spots: true}
   /** 做完的 T 轉課，只記在這次開啟的網頁 */
   private learned = new Set<number>()
   /** 速度挑戰與練習頁籤選了什麼，只記在這次開啟的網頁 */
@@ -197,8 +198,9 @@ export class App implements BattleModel, PracticeModel {
       }
       this.train(t, lessonPanel(t, this.practiceOn))
     },
-    drill: live => {
-      const t = new SlotDrill(newSeed(), live)
+    drill: (live, burst = false) => {
+      this.pick.study = {kind: 'drill', live, burst}
+      const t = new SlotDrill(newSeed(), live, burst)
       this.train(t, drillPanel(t, this.practiceOn))
     },
     route: live => {
@@ -225,7 +227,11 @@ export class App implements BattleModel, PracticeModel {
     if (tab === 'speed') this.race(speed)
     else if (study.kind === 'lesson') this.practiceOn.lesson(study.index, true)
     else if (study.kind === 'route') this.practiceOn.route(study.live)
-    else if (study.kind === 'drill') this.practiceOn.drill(study.live)
+    else if (study.kind === 'drill') this.practiceOn.drill(study.live, study.burst)
+    else if (study.kind === 'burst') {
+      const t = new FreePractice(newSeed(), this.burst)
+      this.train(t, freePanel(t, this.practiceOn, true))
+    }
     else {
       const t = new FreePractice(newSeed(), this.free)
       this.train(t, freePanel(t, this.practiceOn))
