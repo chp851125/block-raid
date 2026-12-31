@@ -93,6 +93,15 @@ export class BossView {
     s.tweens.add({targets: t, y: t.y - 90, alpha: 0, scale: big ? 1.3 : 1, duration: big ? 1300 : 900, ease: 'Quad.easeOut', onComplete: () => t.destroy()})
   }
 
+  /** 全消一擊：整隻被打退 */
+  stagger() {
+    if (this.dead) return
+    const s = this.scene
+    for (const k of LAYERS) this.layers[k]?.setTintFill(0xffe08a)
+    s.time.delayedCall(110, () => LAYERS.forEach(k => this.layers[k]?.clearTint()))
+    s.tweens.add({targets: this.root, x: this.x + 90, angle: 7, duration: 110, yoyo: true, hold: 160, ease: 'Cubic.easeOut', onComplete: () => this.root.setPosition(this.x, this.y).setAngle(0)})
+  }
+
   enrage(level: number) {
     this.rage = Math.min(1, level * 0.6)
     this.scene.tweens.add({targets: this.aura, alpha: this.rage, duration: 500})

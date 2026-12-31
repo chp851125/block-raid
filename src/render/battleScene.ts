@@ -7,6 +7,7 @@ import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
 import {layoutTag} from '../data/layouts'
+import {FLEE_LINE} from '../config/balance'
 import type {Flee} from '../data/stages'
 import {twistOf} from '../data/twists'
 import type {BattleClient} from '../game/battleClient'
@@ -16,6 +17,7 @@ import {BoardView} from './boardView'
 import {BossView} from './bossView'
 import {drawHazard, fillView} from './hazard'
 import {frame, label, PieceIcon} from './hud'
+import {perfectStrike} from './perfectStrike'
 import {praise} from './praise'
 import {heroKey, paintCells, RES} from './textures'
 import {COLOR} from './theme'
@@ -306,7 +308,14 @@ export class BattleScene extends Phaser.Scene {
     if (n.n === 'damage') {
       const {client} = this.model.room!
       // 逃離關打不傷敵人，只是拉開距離
-      if (!client.state!.flee) this.boss?.hurt(n.amount)
+      const {flee} = client.state!
+      if (!flee && n.amount > n.bonus) this.boss?.hurt(n.amount - n.bonus)
+      if (n.bonus) {
+        const mine = n.who === client.me
+        const {board, boss} = this
+        perfectStrike(this, mine ? {x: board.x + board.w / 2, y: board.y + board.h / 2} : {x: 200, y: 450}, {x: 1322, y: 500}, '全消一擊',
+          flee ? `前進 ${Math.round(n.bonus / FLEE_LINE)} 行` : n.bonus.toLocaleString(), () => flee || (boss === this.boss && boss?.stagger()))
+      }
       if (n.r.perfect && n.who !== client.me) this.shout(`${client.state!.fighters.find(f => f.id === n.who)?.name ?? '隊友'}　全消！`, '#ffe08a')
     }
     else if (n.n === 'attack') {
