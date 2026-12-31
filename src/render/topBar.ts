@@ -22,7 +22,7 @@ export class TopBar {
     this.place = label(s, 400, 52, '', 17, COLOR.sub).setOrigin(1, 0.5)
     this.bars = s.add.graphics()
     this.hp = label(s, X + W / 2, 50, '', 19, '#ffffff', 0.5).setStroke('#000000', 4)
-    this.next = label(s, 1554, 51, '', 19).setOrigin(1, 0.5)
+    this.next = label(s, 1554, 51, '', 19).setOrigin(1, 0.5).setAlign('right')
   }
 
   draw(b: Battle, now: number, place: string) {
@@ -44,7 +44,10 @@ export class TopBar {
     this.name.setText(b.def.name)
     this.place.setText(place)
     this.hp.setText(`${e.hp.toLocaleString()} / ${e.maxHp.toLocaleString()}`)
-    this.next.setText(`${b.move.name}　${describeMove(b, b.move)}　${(wait / 1000).toFixed(1)} 秒`)
+    const [name, what, time] = [b.move.name, describeMove(b, b.move, true), `${(wait / 1000).toFixed(1)} 秒`]
+    this.next.setText(`${name}　${what}　${time}`)
+    // 太長就分兩行，不要縮到看不清楚
+    if (this.next.width > 480) this.next.setText(`${name}　${time}\n${what}`)
     this.next.setColor(e.targets ? '#ff8a6a' : COLOR.text)
     this.next.setScale(Math.min(1, 480 / this.next.width))
   }

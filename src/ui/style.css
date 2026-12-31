@@ -56,6 +56,7 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .quest aside ul {list-style: none; margin: 8px 0 0; padding: 0; text-align: left}
 .quest aside li b {color: var(--text); margin-right: 8px}
 .quest aside li.deadly {color: #ff8a7a}
+.quest aside li.signature b {color: #ff9a5c}
 .portrait {height: 210px; width: auto; filter: drop-shadow(0 6px 14px #000)}
 .grid {display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 12px}
 .grid button {padding: 8px 6px; min-height: 56px}

@@ -76,7 +76,8 @@ export function questPicker(room: Room, solo: SoloMenu) {
         h('div', {className: 'grid lords'}, ...LORDS.map(b =>
           h('button', {className: c.boss === b.id ? 'on' : '', disabled: locked, textContent: b.name, onclick: () => pick({...c, boss: b.id})}))),
         h('div', {className: 'bar gap'}, ...(Object.keys(DIFFICULTIES) as Difficulty[]).map(d =>
-          h('button', {className: c.difficulty === d ? 'on' : '', disabled: locked, textContent: DIFFICULTIES[d].name, onclick: () => pick({...c, difficulty: d})}))))
+          h('button', {className: c.difficulty === d ? 'on' : '', disabled: locked, textContent: DIFFICULTIES[d].name, onclick: () => pick({...c, difficulty: d})}))),
+        h('p', {className: 'hint', textContent: `${DIFFICULTIES[c.difficulty].name}：${DIFFICULTIES[c.difficulty].note}。`}))
     : h('div', {className: 'note'},
         h('p', {textContent: `一層一層往上打，敵人越來越硬、出手越來越快，每 ${TOWER.tierEvery} 層還會多學一階招式。每 ${TOWER.bossEvery} 層遇到一隻 BOSS，血更厚、出手更快。`}),
         h('p', {textContent: '整趟算一局，技能只能用一次。樓層之間可以休息，倒地或陣亡的隊友下一層都會回來。'}),
@@ -98,6 +99,6 @@ function bossCard(c: Choice, party: number) {
     spec.then && h('p', {className: 'foes', textContent: `連戰，HP 是全部加總：${foes.map(id => `${bossOf(id).name} ${b.hpOf(id).toLocaleString()}`).join(' → ')}`}),
     spec.twists && h('ul', {className: 'twists'}, ...spec.twists.map(twistOf).map(t => h('li', {}, h('b', {textContent: t.name}), t.desc))),
     spec.layout && h('div', {className: 'layout'}, layoutPicture(spec.layout), h('p', {}, h('b', {textContent: layoutTag(spec.layout)}), `${layoutOf(spec.layout).desc}。${layoutOf(spec.layout).broken ? `敵人會晚 ${STAGE.brokenGrace / 1000} 秒出手，先收拾盤面。` : ''}`)),
-    h('ul', {}, ...movesOf(def, b.s.enemy.tier).map(([, m]) =>
-      h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : ''}, h('b', {textContent: `${m.omen ? '◆ ' : m.tier ? '★ ' : ''}${m.name}`}), describeMove(b, m))))), `foe-${JSON.stringify(c)}`)
+    h('ul', {}, ...movesOf(def, b.s.enemy.tier).sort(([, x], [, y]) => Number(y.tier! > 3) - Number(x.tier! > 3)).map(([, m]) =>
+      h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : m.tier! > 3 ? 'signature' : ''}, h('b', {textContent: `${m.omen ? '◆ ' : m.tier === 5 ? '【惡夢】' : m.tier === 4 ? '【困難】' : m.tier ? '★ ' : ''}${m.name}`}), describeMove(b, m))))), `foe-${JSON.stringify(c)}`)
 }
