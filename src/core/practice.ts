@@ -6,7 +6,7 @@ import {findSpin, type Cells} from './path'
 import type {Piece} from './pieces'
 import {rand, type RngState} from './rng'
 
-/** 練習場：畫面只需要知道這些，不分自由練習或教學 */
+/** 練習場：畫面只需要知道這些，不分自由練習、教學或速度挑戰 */
 export interface Training {
   readonly engine: Engine
   /** 要標示的目標格 */
@@ -16,8 +16,6 @@ export interface Training {
   press(a: Action): void
   release(a: Action): void
   update(dt: number): void
-  /** 回到上一塊 */
-  undo(): void
   /** 從頭來 */
   restart(): void
 }

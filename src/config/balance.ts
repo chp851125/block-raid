@@ -98,6 +98,20 @@ export const ITEM = {
   incenseMs: 10_000
 }
 
+/** 速度挑戰與「加速」規則共用的速度表 */
+export const SPEED = {
+  /** LEVEL 1 到 20 每落一格要幾毫秒；第 1 級和實戰一樣 */
+  gravity: [800, 720, 640, 560, 490, 425, 365, 310, 260, 215, 178, 146, 118, 95, 76, 60, 46, 34, 24, 16],
+  linesPerLevel: 10,
+  /** 從第幾級之後，每級固定時間縮短多少，以及下限 */
+  lockFrom: 10,
+  lockStep: 35,
+  lockMin: 450,
+  countdown: 3000,
+  /** 可以從哪些 LEVEL 開始 */
+  starts: [1, 5, 10, 15]
+}
+
 /** 關卡規則，說明在 src/data/twists.ts */
 export const TWIST = {
   rubbleRows: 5,
@@ -111,6 +125,9 @@ export const TWIST = {
   furyStep: 0.05,
   furyMin: 0.6,
   heavy: 3,
+  /** 加速：每消幾行升一級，最高幾級 */
+  rushLines: 8,
+  rushMax: 12,
   magazineRows: 1.3,
   rhythmLow: 0.7,
   rhythmHigh: 1.5,

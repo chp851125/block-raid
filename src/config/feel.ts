@@ -10,7 +10,7 @@ export const FEEL = {
   riseMax: 8
 }
 
-/** 落下與固定的節奏；戰鬥一律用預設，只有練習會改 */
+/** 落下與固定的節奏；戰鬥只有關卡規則會改，練習與速度挑戰自己決定 */
 export interface Tempo {
   /** 自然落下每格間隔，Infinity 為不會自己落下 */
   gravity: number
