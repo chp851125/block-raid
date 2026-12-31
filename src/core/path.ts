@@ -8,7 +8,7 @@ export type Cells = readonly (readonly [number, number])[]
 type Step = Extract<Action, 'left' | 'right' | 'cw' | 'ccw' | 'soft' | 'hard'>
 /** 接下來要按的鍵；times 是按幾次，soft 是按住到貼底 */
 export interface Hint {
-  key: Step
+  key: Step | 'hold'
   times: number
 }
 

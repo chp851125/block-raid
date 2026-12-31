@@ -3,12 +3,15 @@ import {FEEL} from '../src/config/feel'
 import {LessonRun, randomSlot, SlotDrill, boardOf} from '../src/core/course'
 import {cellsOf, fits} from '../src/core/board'
 import {findSpin, route, sameCells} from '../src/core/path'
-import {T} from '../src/core/pieces'
+import {PIECES, T} from '../src/core/pieces'
+import {shuffle} from '../src/core/rng'
+import {chainOf, Planner, RouteDrill} from '../src/core/routeDrill'
+import {CHAINS, ROUTES} from '../src/data/routes'
 import {FreePractice, freeOptions, type Training} from '../src/core/practice'
 import {LESSONS} from '../src/data/lessons'
 
 /** 完全照提示按；往下的提示要真的能按住到貼底 */
-function follow(t: LessonRun | SlotDrill) {
+function follow(t: LessonRun | SlotDrill | RouteDrill) {
   const piece = t.engine.active
   for (let i = 0; i < 40; i++) {
     const [hint] = t.plan!
@@ -58,6 +61,60 @@ describe('T 轉教學', () => {
     expect(t.engine.active).toEqual(fresh)
     t.restart()
     expect([t.step, t.engine.grid]).toEqual([0, start])
+  })
+})
+
+describe('實戰路線', () => {
+  const routes = LESSONS.filter(l => l.route)
+  it('每一課剛好用掉一袋：七種各一塊，T 收尾', () => {
+    expect(routes.length).toBeGreaterThanOrEqual(4)
+    for (const l of routes) {
+      expect(l.steps.map(s => s.piece).sort()).toEqual([...PIECES])
+      expect(l.steps.at(-1)!.piece).toBe(T)
+    }
+  })
+  it('第二袋的開場就是第一袋轉完的殘局', () => {
+    const [, second] = chainOf(['first-bag', 'second-bag'], false)
+    const board = boardOf(ROUTES.find(r => r.id === 'second-bag')!.board)
+    expect(second.start.map(r => r.map(Boolean))).toEqual(board.map(r => r.map(Boolean)))
+  })
+  it('兩套第一袋加上左右相反，超過一半的順序蓋得出來', () => {
+    const plans = CHAINS.flatMap(ids => [false, true].map(flip => new Planner(chainOf(ids.slice(0, 1), flip))))
+    const rng = {s: 1}
+    let ok = 0
+    for (let i = 0; i < 1000; i++) {
+      const [cur, ...queue] = [...shuffle(rng, PIECES), ...PIECES]
+      if (plans.some(p => p.next({cur, hold: null, swapped: false, queue, stage: 0, mask: 0}))) ok++
+    }
+    expect(ok / 1000).toBeGreaterThan(0.5)
+    expect(ok / 1000).toBeLessThan(0.6)
+  })
+  it('隨機順序：照提示放就一直答對，會用到暫存', () => {
+    const t = new RouteDrill(4, false)
+    let holds = 0
+    for (let n = 0; n < 1500 && t.solved < 25; n++) {
+      if (!t.engine.active) t.update(2000)
+      if (t.plan![0].key === 'hold') t.press('hold'), holds++
+      else follow(t)
+      expect(['', '漂亮！']).toContain(t.note)
+    }
+    expect(t.solved).toBe(25)
+    expect(holds).toBeGreaterThan(5)
+  })
+  it('隨機順序：放錯位置、會卡住的暫存都會退回來', () => {
+    let [wrong, stuck] = [0, 0]
+    for (let seed = 1; seed <= 30; seed++) {
+      const t = new RouteDrill(seed, false)
+      const {grid, hold, active} = structuredClone({grid: t.engine.grid, hold: t.engine.hold, active: t.engine.active})
+      const back = () => expect([t.engine.grid, t.engine.hold, t.engine.active, t.mask, t.plan !== null]).toEqual([grid, hold, active, 0, true])
+      t.press('hold')
+      if (t.note) stuck++, back()
+      else t.undo()
+      t.press('hard')
+      if (t.note) wrong++, back()
+    }
+    expect(wrong).toBeGreaterThan(5)
+    expect(stuck).toBeGreaterThan(5)
   })
 })
 

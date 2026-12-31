@@ -1,4 +1,5 @@
 import {J, L, O, S, T, type Piece} from '../core/pieces'
+import {ROUTES} from './routes'
 
 export interface LessonStep {
   piece: Piece
@@ -10,6 +11,8 @@ export interface LessonStep {
 export interface Lesson {
   id: string
   name: string
+  /** 實戰路線：用一整袋七塊蓋 */
+  route?: boolean
   /** 開頭的思路說明 */
   idea: string[]
   /** 由上往下，貼齊盤面底部；# 是磚 */
@@ -19,8 +22,8 @@ export interface Lesson {
   lines: number
 }
 
-/** T 轉教學，由淺入深 */
-export const LESSONS: Lesson[] = [
+/** 基本功，由淺入深 */
+const BASICS: Lesson[] = [
   {
     id: 'enter',
     name: '把 T 轉進洞裡',
@@ -93,3 +96,6 @@ export const LESSONS: Lesson[] = [
     lines: 3
   }
 ]
+
+/** 基本功在前，實戰路線接在後面 */
+export const LESSONS: Lesson[] = [...BASICS, ...ROUTES]
