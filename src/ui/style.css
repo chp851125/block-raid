@@ -172,6 +172,9 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .say {padding: 6px 12px; border-left: 3px solid #e8a06a; background: rgba(232, 160, 106, .12)}
 .good {font-size: 24px; font-weight: 700; color: #f5d684}
 .solo .grid {margin-top: 4px; padding-top: 0; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr))}
+.levels .bar {display: flex; gap: 8px; margin: 8px 0}
+.levels button {flex: 1; padding: 5px 8px}
+.levels small {display: block; font-size: 12px; opacity: .8}
 .solo h3:first-child {margin-top: 0}
 .solo h4 {margin: 12px 0 0; padding-left: 10px; border-left: 3px solid var(--gold); font-size: 15px}
 .solo h3 + h4 {margin-top: 6px}

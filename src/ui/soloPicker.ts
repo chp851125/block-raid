@@ -1,11 +1,11 @@
-import {SPEED} from '../config/balance'
+import {ESCAPE, SPEED, type Difficulty} from '../config/balance'
 import {boardOf} from '../core/course'
 import {T} from '../core/pieces'
 import {placed} from '../core/routeDrill'
-import {clock, type SpeedPlan, type SpeedRecord} from '../core/speed'
+import {clock, escapeKey, goalOf, type EscapeGoal, type SpeedPlan, type SpeedRecord} from '../core/speed'
 import {layoutOf} from '../data/layouts'
 import {LESSONS, type Lesson, type LessonStep} from '../data/lessons'
-import {ESCAPES, escapeOf} from '../data/speed'
+import {ESCAPES, TRAP_NAMES} from '../data/speed'
 import {h, scroller} from './dom'
 import {gridPicture, layoutPicture} from './portrait'
 
@@ -17,8 +17,10 @@ export interface SoloPick {
   tab: 'speed' | 'study' | null
   speed: SpeedPlan
   study: StudyPlan
+  /** 限時逃離正在看哪個難度 */
+  difficulty: Difficulty
 }
-export const newSoloPick = (): SoloPick => ({tab: null, speed: {kind: 'endless', level: SPEED.starts[0]}, study: {kind: 'free'}})
+export const newSoloPick = (): SoloPick => ({tab: null, speed: {kind: 'endless', level: SPEED.starts[0]}, study: {kind: 'free'}, difficulty: 'normal'})
 
 export interface SoloMenu {
   pick: SoloPick
@@ -48,20 +50,34 @@ const card = (c: Card) => {
   return b
 }
 /** sub 是大分類底下的小標 */
+/** 逃離的目標，選單與挑戰中共用 */
+export const escapeRules = (e: EscapeGoal) => [
+  e.traps.length ? `每 ${ESCAPE[e.difficulty].every / 1000} 秒來一次干擾：${e.traps.map(t => TRAP_NAMES[t]).join('、')}${e.traps.length > 1 ? '，輪流出現' : ''}。來之前會先預告。` : '途中沒有干擾。']
+
 const group = (title: string, hint: string, cards: Card[], sub = false) => [
   h(sub ? 'h4' : 'h3', {textContent: title}), h('p', {className: 'hint', textContent: hint}), h('div', {className: 'grid'}, ...cards.map(card))]
 
 /** 左邊的選項，和關卡用同一個版面 */
 export function soloOptions({pick: p, best, learned, choose}: SoloMenu) {
+  const d = p.difficulty
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   const speed = (plan: SpeedPlan) => ({on: same(p.speed, plan), pick: () => choose({speed: plan})})
   const study = (plan: StudyPlan) => ({on: same(p.study, plan), pick: () => choose({study: plan})})
   const lessons = (track: Lesson['track']): Card[] => LESSONS.flatMap((l, index) => (l.track === track ? [{name: l.name, notes: [`第 ${index + 1} 課`], done: learned.has(index), ...study({kind: 'lesson', index})}] : []))
+  const levels = h('div', {className: 'levels'}, h('div', {className: 'bar'}, ...(Object.keys(ESCAPE) as Difficulty[]).map(k => {
+    const did = ESCAPES.filter(e => best.escapes[escapeKey(e.id, k)] > 0).length
+    // 換難度時，選好的場景跟著換
+    const b = h('button', {className: k === d ? 'on' : '', onclick: () => choose({difficulty: k, ...(p.speed.kind === 'escape' && {speed: {...p.speed, difficulty: k}})})}, ESCAPE[k].name, h('small', {textContent: `${did} / ${ESCAPES.length}`}))
+    b.setAttribute('aria-pressed', `${k === d}`)
+    return b
+  })), h('p', {className: 'hint', textContent: `${ESCAPE[d].name}：${ESCAPE[d].note}。`}))
   const body = p.tab === 'speed'
     ? [...group('無盡加速', '方塊越落越快，玩到堆滿為止。選一個開始的 LEVEL。', SPEED.starts.map(level => ({name: `LEVEL ${level}`, notes: [], ...speed({kind: 'endless', level})}))),
-      ...group('限時逃離', '危險正在逼近，時間內消滿行數才逃得掉。', ESCAPES.map(e => ({
-        name: e.name, notes: [`${e.ms / 1000} 秒 ${e.lines} 行・LEVEL ${e.level} 起`, best.escapes[e.id] > 0 && `最短 ${clock(best.escapes[e.id])}`],
-        done: best.escapes[e.id] > 0, ...speed({kind: 'escape', id: e.id})})))]
+      ...group('限時逃離', '危險正在逼近，時間內消滿行數才逃得掉。', ESCAPES.map(({id}) => {
+        const e = goalOf(id, d)
+        const ms = best.escapes[escapeKey(id, d)]
+        return {name: e.name, notes: [`${e.ms / 1000} 秒 ${e.lines} 行`, ms > 0 ? `最短 ${clock(ms)}` : `LEVEL ${e.level} 起`], done: ms > 0, ...speed({kind: 'escape', id, difficulty: d})}
+      })).toSpliced(2, 0, levels)]
     : [...group('自己練', '沒有 BOSS，也不會失敗。', [{name: '自由練習', notes: ['速度與垃圾行可調，放錯可以復原'], ...study({kind: 'free'})}]),
       h('h3', {textContent: 'T 轉'}),
       ...group('基本功', '從零開始，學會把 T 轉進洞裡。', lessons(undefined), true),
@@ -90,9 +106,9 @@ function aboutSpeed(plan: SpeedPlan, best: SpeedRecord): About {
   const record = (textContent: string) => h('p', {className: 'best', textContent})
   if (plan.kind === 'endless') return [`無盡加速　從 LEVEL ${plan.level} 開始`,
     ['沒有 BOSS，也沒有垃圾行，只有越來越快的方塊。', `每消 ${SPEED.linesPerLevel} 行升 1 級，最高 LEVEL ${SPEED.gravity.length}。堆滿就結束。`], [record(bestLine(best))]]
-  const e = escapeOf(plan.id)
-  const ms = best.escapes[e.id]
-  return [e.name, [e.intro, `${e.ms / 1000} 秒內消滿 ${e.lines} 行就逃出去。從 LEVEL ${e.level} 開始，每消 ${SPEED.linesPerLevel} 行升 1 級。`], [
+  const e = goalOf(plan.id, plan.difficulty)
+  const ms = best.escapes[escapeKey(plan.id, plan.difficulty)]
+  return [`${e.name}　${ESCAPE[e.difficulty].name}`, [e.intro, `${e.ms / 1000} 秒內消滿 ${e.lines} 行就逃出去。從 LEVEL ${e.level} 開始，每消 ${SPEED.linesPerLevel} 行升 1 級。`, ...escapeRules(e)], [
     record(ms ? `最短時間：${clock(ms)}` : '還沒有逃出來過'),
     ...(e.layout ? [h('div', {className: 'layout'}, layoutPicture(e.layout), h('p', {}, h('b', {textContent: `初始方塊：${layoutOf(e.layout).name}`}), '開場時盤面上已經有方塊。'))] : [])]]
 }
