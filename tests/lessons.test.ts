@@ -46,7 +46,7 @@ describe('T 轉教學', () => {
       follow(t)
       expect(t.note).toBe('')
     }
-    expect([t.done, t.engine.active, t.target]).toEqual([true, null, null])
+    expect([t.done, t.engine.active, t.target, t.next]).toEqual([true, null, null, []])
   }))
   it('第一課的提示就是口訣：站直、平移、貼底、轉進去', () => {
     expect(new LessonRun(0).plan!.map(p => p.key)).toEqual(['cw', 'left', 'soft', 'cw', 'hard'])
