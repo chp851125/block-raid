@@ -1,5 +1,6 @@
-import {COLS, HIDDEN, ROWS} from '../core/board'
+import {COLS, HIDDEN, ROWS, type Grid} from '../core/board'
 import {layoutGrid} from '../core/layout'
+import {SHAPES, type Piece} from '../core/pieces'
 import type {LayoutId} from '../data/layouts'
 import {drawCell} from '../render/cellArt'
 import {finished, sheet} from '../render/finish'
@@ -40,13 +41,25 @@ export const heroPortrait = (id: string, skin = 0, width = 130) =>
   shrink(heroSheet(id, skin), width, (HERO_H * width) / HERO_W, 'hero')
 
 /** 初始方塊的小圖，只畫有方塊的高度再多留兩列 */
-export function layoutPicture(id: LayoutId) {
+export const layoutPicture = (id: LayoutId) => gridPicture(layoutGrid(id))
+
+export function gridPicture(grid: Grid) {
   const size = 32
-  const grid = layoutGrid(id)
   const from = Math.max(HIDDEN, grid.findIndex(r => r.some(Boolean)) - 2)
   const cv = sheet(COLS * size, (ROWS - from) * size)
   cv.className = 'map'
   const c = cv.getContext('2d')!
   grid.slice(from).forEach((r, y) => r.forEach((v, x) => v && drawCell(c, x * size, y * size, size, v)))
+  return cv
+}
+
+/** 一塊小方塊 */
+export function pieceIcon(p: Piece) {
+  const size = 24
+  const cells = SHAPES[p][0]
+  const top = Math.min(...cells.map(c => c[1]))
+  const cv = sheet((Math.max(...cells.map(c => c[0])) + 1) * size, (Math.max(...cells.map(c => c[1])) - top + 1) * size)
+  const c = cv.getContext('2d')!
+  for (const [x, y] of cells) drawCell(c, x * size, (y - top) * size, size, p)
   return cv
 }

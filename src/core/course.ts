@@ -34,16 +34,16 @@ export function randomSlot(rng: RngState): {rows: string[]; goal: Active} {
   }
 }
 
-const STILL: Tempo = {gravity: Infinity, lock: Infinity}
+export const STILL: Tempo = {gravity: Infinity, lock: Infinity}
 const MISS_T = 'T 停在外面，沒有轉進洞裡。先貼到最底，再按旋轉。已經幫你拿回這一塊。'
 const MISS = '位置不對，對準金框再試一次。已經幫你拿回這一塊。'
 /** 隨機題答對後停一下再換題 */
 const NEXT_MS = 900
 
 /** 兩種教學共用：一塊一塊放，放錯就拿回來 */
-abstract class Guided implements Training {
+export abstract class Guided implements Training {
   readonly engine: Engine
-  readonly canHold = false
+  readonly canHold: boolean = false
   /** 要不要顯示按鍵提示 */
   hints = true
   note = ''
@@ -94,7 +94,7 @@ abstract class Guided implements Training {
     this.judge(cells, r)
   }
 
-  /** 放錯：拿回這一塊 */
+  /** 放錯：拿回這一塊。暫存過的也退回這塊剛出現的時候 */
   protected retry(note: string) {
     this.note = note
     this.engine.restore(this.now)

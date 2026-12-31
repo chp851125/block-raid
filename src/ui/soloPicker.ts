@@ -1,13 +1,15 @@
 import {SPEED} from '../config/balance'
+import {boardOf} from '../core/course'
+import {placed} from '../core/routeDrill'
 import {clock, type SpeedPlan, type SpeedRecord} from '../core/speed'
 import {layoutOf} from '../data/layouts'
 import {LESSONS} from '../data/lessons'
 import {ESCAPES, escapeOf} from '../data/speed'
 import {h, scroller} from './dom'
-import {layoutPicture} from './portrait'
+import {gridPicture, layoutPicture} from './portrait'
 
 /** 要練什麼 */
-export type StudyPlan = {kind: 'free'} | {kind: 'lesson'; index: number} | {kind: 'drill'; live: boolean}
+export type StudyPlan = {kind: 'free'} | {kind: 'lesson'; index: number} | {kind: 'drill'; live: boolean} | {kind: 'route'; live: boolean}
 
 /** 單人才有的兩個頁籤目前選了什麼；tab 是 null 代表在看關卡、挑戰或爬塔 */
 export interface SoloPick {
@@ -52,13 +54,17 @@ export function soloOptions({pick: p, best, learned, choose}: SoloMenu) {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   const speed = (plan: SpeedPlan) => ({on: same(p.speed, plan), pick: () => choose({speed: plan})})
   const study = (plan: StudyPlan) => ({on: same(p.study, plan), pick: () => choose({study: plan})})
+  const lessons = (route: boolean): Card[] => LESSONS.flatMap((l, index) => (!!l.route === route ? [{name: l.name, notes: [`第 ${index + 1} 課`], done: learned.has(index), ...study({kind: 'lesson', index})}] : []))
   const body = p.tab === 'speed'
     ? [...group('無盡加速', '方塊越落越快，玩到堆滿為止。選一個開始的 LEVEL。', SPEED.starts.map(level => ({name: `LEVEL ${level}`, notes: [], ...speed({kind: 'endless', level})}))),
       ...group('限時逃離', '危險正在逼近，時間內消滿行數才逃得掉。', ESCAPES.map(e => ({
         name: e.name, notes: [`${e.ms / 1000} 秒 ${e.lines} 行・LEVEL ${e.level} 起`, best.escapes[e.id] > 0 && `最短 ${clock(best.escapes[e.id])}`],
         done: best.escapes[e.id] > 0, ...speed({kind: 'escape', id: e.id})})))]
     : [...group('自己練', '沒有 BOSS，也不會失敗。', [{name: '自由練習', notes: ['速度與垃圾行可調，放錯可以復原'], ...study({kind: 'free'})}]),
-      ...group('T 轉教學', '從零開始，一步一步來。', LESSONS.map((l, index) => ({name: l.name, notes: [`第 ${index + 1} 課`], done: learned.has(index), ...study({kind: 'lesson', index})}))),
+      ...group('T 轉教學', '從零開始，一步一步來。', lessons(false)),
+      ...group('實戰路線', '實戰的方塊一袋七種各一塊。學怎麼用一整袋蓋出洞口，再轉進去。', [...lessons(true),
+        {name: '隨機順序', notes: ['順序打散，要用暫存・慢慢想'], ...study({kind: 'route', live: false})},
+        {name: '隨機順序', notes: ['會落下、會固定・實戰速度'], ...study({kind: 'route', live: true})}]),
       ...group('隨機洞口', '學會之後自己找洞。', [
         {name: '慢慢想', notes: ['不會自己落下'], ...study({kind: 'drill', live: false})},
         {name: '實戰速度', notes: ['會落下、會固定'], ...study({kind: 'drill', live: true})}])]
@@ -87,6 +93,7 @@ function aboutSpeed(plan: SpeedPlan, best: SpeedRecord): About {
 function aboutStudy(plan: StudyPlan): About {
   if (plan.kind === 'free') return ['自由練習', ['沒有 BOSS，堆滿會自動清空，放錯可以復原。', '落下速度、固定時間與垃圾行都能邊玩邊調，還能標出盤面上可以 T 轉的位置。'], []]
   if (plan.kind === 'drill') return [plan.live ? '隨機洞口・實戰速度' : '隨機洞口・慢慢想', ['每一題都是不同的洞，自己找位置、自己轉進去。', '做錯會亮出位置與按法，做對就換下一題。'], []]
+  if (plan.kind === 'route') return [`隨機順序・${plan.live ? '實戰速度' : '慢慢想'}`, ['把實戰路線學到的形狀，用打散的順序蓋出來。先放誰、暫存誰，由你決定。', '放到會卡住的地方會退回來，並告訴你為什麼。', '每一題會隨機左右相反，有的要連蓋兩袋。'], []]
   const l = LESSONS[plan.index]
-  return [`第 ${plan.index + 1} 課　${l.name}`, [...l.idea, '方塊不會自己落下，慢慢來。'], []]
+  return [`第 ${plan.index + 1} 課　${l.name}`, [...l.idea, '方塊不會自己落下，慢慢來。'], l.route ? [gridPicture([...l.steps].reduce((g, s) => placed(g, s), boardOf(l.board)))] : []]
 }
