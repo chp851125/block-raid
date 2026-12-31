@@ -14,7 +14,7 @@ import {bossPortrait, layoutPicture} from './portrait'
 const MODES = {stage: '關卡', challenge: 'BOSS 挑戰', tower: '無限爬塔'} as const
 
 /** 大廳的玩法選擇：左邊選項、右邊對手介紹。非房主只能看。 */
-export function questPicker(room: Room, practice: () => void) {
+export function questPicker(room: Room, on: {practice(): void; speed(): void; speedNote: string}) {
   const {choice: c, progress} = room.state
   const locked = !room.isHost
   const pick = (choice: Choice) => room.act({a: 'select', choice})
@@ -35,7 +35,9 @@ export function questPicker(room: Room, practice: () => void) {
   }
   const tabs = h('div', {className: 'modes'}, ...(Object.keys(MODES) as Choice['mode'][]).map(m =>
     tab(MODES[m], about[m], m, c.mode === m, {disabled: locked, onclick: () => void (c.mode !== m && pick(first[m]))})),
-    room.solo && tab('練習模式', '自由練習・T 轉教學', 'study', false, {onclick: practice}))
+    ...(room.solo ? [
+      tab('速度挑戰', on.speedNote, 'speed', false, {onclick: on.speed}),
+      tab('練習模式', '自由練習・T 轉教學', 'study', false, {onclick: on.practice})] : []))
   /** 左邊章節目錄、右邊該章的關卡；換章節就選那一章第一個還沒完成的 */
   const stageList = (at: number) => {
     const now = chapterOf(at)

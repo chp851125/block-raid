@@ -140,6 +140,11 @@ class Sound {
     else if (n.n === 'item' && n.who === me) this.tone(700, 0.18, {to: 1200, vol: 0.18})
   }
 
+  levelUp() {
+    if (this.off) return
+    ;[440, 660, 880].forEach((f, i) => this.tone(f, 0.2, {type: 'square', vol: 0.07, at: i * 0.06}))
+  }
+
   end(won: boolean) {
     if (this.off) return
     if (won) [294, 370, 440, 587, 740, 880].forEach((f, i) => this.tone(f, 0.7, {vol: 0.2, at: i * 0.11}))
