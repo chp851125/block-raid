@@ -14,6 +14,7 @@ export const nun: BossDef = {
     // 進階招式
     vigil: {name: '守夜燭陣', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
     mass: {name: '黑彌撒', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 4}], windup: 9000, cd: 1.3, breakable: 3},
+    confess: {name: '逼人懺悔', tier: 2, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'curse', lines: 4, ms: 18000, rows: 4}], windup: 2600, cd: 0.9},
     penance: {name: '苦行', tier: 3, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6}
   },
   phases: [

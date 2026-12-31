@@ -15,6 +15,7 @@ export const musician: BossDef = {
     // 進階招式
     crescendo: {name: '漸強', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 10_000}], windup: 1500, cd: 0.7},
     fugue: {name: '賦格', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}, {type: 'blind', ms: 4000}], windup: 2200, cd: 1.2},
+    variation: {name: '變奏', tier: 2, target: {type: 'self'}, effects: [{type: 'stance', want: 'combo', ms: 10000}], windup: 1500, cd: 0.9},
     requiem: {name: '無聲安魂曲', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 2, breakable: 4}
   },
   phases: [

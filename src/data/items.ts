@@ -14,7 +14,7 @@ export const ITEMS: ItemDef[] = [
   {id: 'broom', name: '小掃帚', desc: '清掉自己底部 1 行', price: 30},
   {id: 'hourglass', name: '鏽蝕沙漏', desc: '敵人的下一招延後 4 秒', price: 45},
   {id: 'potion', name: '怒火藥水', desc: '接下來 5 次消行傷害 +50%', price: 50},
-  {id: 'incense', name: '鎮魂香', desc: '解除熄燈與鎖暫存，並免疫 10 秒', price: 35},
+  {id: 'incense', name: '鎮魂香', desc: '解除熄燈、鎖暫存、迷霧與重壓，並免疫 10 秒', price: 35},
   {id: 'fuse', name: '引信', desc: '立刻引爆自己盤面上的一個炸彈', price: 30}
 ]
 

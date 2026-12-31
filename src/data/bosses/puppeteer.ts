@@ -15,6 +15,7 @@ export const puppeteer: BossDef = {
     curtain: {name: '落幕', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'garbage', rows: 1}], windup: 2800},
     // 進階招式
     double: {name: '替身木偶', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
+    switch: {name: '換線', tier: 1, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'jam', pieces: 3}], windup: 2200, cd: 0.8},
     finale: {name: '全員謝幕', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 1.4, breakable: 4},
     tangle: {name: '反綁', tier: 3, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6}
   },

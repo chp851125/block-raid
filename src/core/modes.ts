@@ -59,7 +59,7 @@ export function stageMul(stage: number) {
 export function specOf(c: Choice, floor: number, seed: number): EnemySpec {
   if (c.mode === 'stage') {
     const {boss, then, twists, layout} = STAGES[c.stage]
-    return {boss, mul: stageMul(c.stage), then, twists, layout, tier: CHAPTERS[chapterOf(c.stage)].tier}
+    return {boss, mul: stageMul(c.stage), then, twists, layout, tier: CHAPTERS[chapterOf(c.stage)].tier, omen: CHAPTERS[chapterOf(c.stage)].omen}
   }
   if (c.mode === 'challenge') return {boss: c.boss, difficulty: c.difficulty}
   return {boss: floorBoss(floor, seed), mul: floorMul(floor), tier: Math.min(3, Math.floor(floor / TOWER.tierEvery))}

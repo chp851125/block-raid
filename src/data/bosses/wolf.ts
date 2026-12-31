@@ -15,6 +15,7 @@ export const wolf: BossDef = {
     howl: {name: '嗥月', target: {type: 'all'}, effects: [{type: 'blind', ms: 4000}, {type: 'aggroReset'}], windup: 2200, cd: 0.8},
     // 進階招式
     hunt: {name: '獵性大發', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 12_000}], windup: 1600, cd: 0.6},
+    shade: {name: '月影', tier: 1, target: {type: 'all'}, effects: [{type: 'haze', ms: 8000}, {type: 'garbage', rows: 1}], windup: 1900},
     devour: {name: '吞月', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 4}, {type: 'blind', ms: 4000}], windup: 9000, cd: 1.6, breakable: 3},
     pack: {name: '呼喚狼群', tier: 3, target: {type: 'random', count: 2, perPlayer: 0.67}, effects: [{type: 'garbage', rows: 2}, {type: 'lock', ms: 5000}], windup: 2200}
   },

@@ -17,6 +17,7 @@ export const queen: BossDef = {
     garden: {name: '萬棘齊放', target: {type: 'all'}, effects: [{type: 'garbage', rows: 3}], windup: 5500, cd: 1.6},
     // 進階招式
     hedge: {name: '荊棘圍籬', tier: 1, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6},
+    pollen: {name: '花粉瀰漫', tier: 1, target: {type: 'all'}, effects: [{type: 'haze', ms: 8000}, {type: 'jam', pieces: 2}], windup: 2300, cd: 0.8},
     wither: {name: '萬物凋零', tier: 2, target: {type: 'self'}, effects: [{type: 'mend', ratio: 0.06}], windup: 9500, cd: 1.3, breakable: 4},
     cage: {name: '玫瑰牢籠', tier: 3, target: {type: 'self'}, effects: [{type: 'ward', lines: 7}], windup: 2000, cd: 0.6}
   },

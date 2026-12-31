@@ -15,6 +15,7 @@ export const warden: BossDef = {
     roar: {name: '怒吼', target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 1}, {type: 'aggroReset'}], windup: 2000},
     // 進階招式
     gate: {name: '閉門', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
+    quake: {name: '震地', tier: 1, target: {type: 'all'}, effects: [{type: 'rocks', count: 4}], windup: 2300, cd: 0.7},
     ram: {name: '破城衝撞', tier: 2, target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 5}], windup: 9000, cd: 1.3, breakable: 3},
     drill: {name: '全軍號令', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.5}
   },

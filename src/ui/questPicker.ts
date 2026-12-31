@@ -87,8 +87,8 @@ export function questPicker(room: Room, solo: SoloMenu) {
 function bossCard(c: Choice, party: number) {
   if (c.mode === 'tower') return scroller(h('aside', {}, bossPortrait('king', 230), h('p', {textContent: '塔頂的人說歡迎光臨，但沒有人回來轉達。'})), 'tower-foe')
   const spec = specOf(c, 1, 0)
-  const def = bossOf(spec.boss)
   const b = new Battle(createBattle('info', 1, spec, Array.from({length: party}, (_, id) => ({id, name: ''}))))
+  const {def} = b
   const foes = [def.id, ...(spec.then ?? [])]
   const total = foes.reduce((n, id) => n + b.hpOf(id), 0)
   return scroller(h('aside', {},
@@ -99,5 +99,5 @@ function bossCard(c: Choice, party: number) {
     spec.twists && h('ul', {className: 'twists'}, ...spec.twists.map(twistOf).map(t => h('li', {}, h('b', {textContent: t.name}), t.desc))),
     spec.layout && h('div', {className: 'layout'}, layoutPicture(spec.layout), h('p', {}, h('b', {textContent: layoutTag(spec.layout)}), `${layoutOf(spec.layout).desc}。${layoutOf(spec.layout).broken ? `敵人會晚 ${STAGE.brokenGrace / 1000} 秒出手，先收拾盤面。` : ''}`)),
     h('ul', {}, ...movesOf(def, b.s.enemy.tier).map(([, m]) =>
-      h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : ''}, h('b', {textContent: `${m.tier ? '★ ' : ''}${m.name}`}), describeMove(b, m))))), `foe-${JSON.stringify(c)}`)
+      h('li', {className: m.effects.some(e => e.type === 'mark') ? 'deadly' : ''}, h('b', {textContent: `${m.omen ? '◆ ' : m.tier ? '★ ' : ''}${m.name}`}), describeMove(b, m))))), `foe-${JSON.stringify(c)}`)
 }

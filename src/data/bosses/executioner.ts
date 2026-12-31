@@ -15,6 +15,7 @@ export const executioner: BossDef = {
     guillotine: {name: '斬首台', target: {type: 'aggro'}, effects: [{type: 'mark'}, {type: 'aggroReset'}], windup: 4500, cd: 1.3},
     // 進階招式
     whet: {name: '磨刀', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 12_000}], windup: 1800, cd: 0.6},
+    reprieve: {name: '緩刑', tier: 1, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'curse', lines: 4, ms: 18000, rows: 4}], windup: 2600, cd: 0.9},
     verdict: {name: '公開宣判', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 1.3, breakable: 4},
     hood: {name: '鐵面無私', tier: 3, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6}
   },

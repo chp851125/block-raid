@@ -26,7 +26,7 @@ describe('BOSS 資料檔', () => {
       expect(p.moves.filter(m => !learned.includes(m)).length).toBeGreaterThan(learned.length)
       p.moves.forEach((m, i) => i && learned.includes(p.moves[i - 1]) && expect(b.moves[m].cd ?? 1).toBeGreaterThan(ph.pattern.type === 'sequence' && !learned.includes(m) ? 0.4 : 0))
     })
-    expect(movesOf(b, 3).filter(([, m]) => m.tier).length).toBe(b.kind === 'boss' ? 3 : 2)
+    expect(movesOf(b, 3).filter(([, m]) => m.tier).length).toBe(b.kind === 'boss' ? 4 : 3)
     expect(b.phases.map(p => p.at)).toEqual([...b.phases.map(p => p.at)].sort((x, y) => y - x))
   })
   it('只有掘墓人、處刑官、枯王會永久陣亡點名', () => {

@@ -91,7 +91,7 @@ class Sound {
     else if (e.t === 'hold') this.tone(440, 0.1, {to: 660, vol: 0.18})
     else if (e.t === 'land') this.tone(180, 0.05, {vol: 0.12})
     else if (e.t === 'hard') this.tone(150, 0.12, {to: 50, vol: 0.45}), this.noise(0.06, 1800, 300, 0.2)
-    else if (e.t === 'rise') this.noise(0.28, 240, 70, 0.6), this.tone(70, 0.25, {to: 45, type: 'sawtooth', vol: 0.2})
+    else if (e.t === 'rise' || e.t === 'rocks') this.noise(0.28, 240, 70, 0.6), this.tone(70, 0.25, {to: 45, type: 'sawtooth', vol: 0.2})
     else if (e.t === 'sweep') this.noise(0.35, 600, 5000, 0.18)
     else if (e.t === 'clear') {
       const {lines, bombs, tspin} = e.result
@@ -131,8 +131,9 @@ class Sound {
     else if (n.n === 'attack') this.noise(0.25, 1400, 120, n.targets.includes(me) ? 0.5 : 0.16)
     else if (n.n === 'phase') this.tone(90, 0.9, {to: 45, type: 'sawtooth', vol: 0.4}), this.noise(0.9, 700, 80, 0.4)
     else if (n.n === 'mark') for (const at of [0, 0.45, 0.9]) this.bell(n.who === me ? 196 : 147, 1.2, n.who === me ? 0.4 : 0.16, at)
-    else if (n.n === 'unmark' || n.n === 'revive') [440, 587, 740, 880].forEach((f, i) => this.tone(f, 0.3, {vol: 0.2, at: i * 0.07}))
+    else if (n.n === 'unmark' || (n.n === 'lifted' && n.who === me) || n.n === 'revive') [440, 587, 740, 880].forEach((f, i) => this.tone(f, 0.3, {vol: 0.2, at: i * 0.07}))
     else if (n.n === 'down') [330, 262, 196].forEach((f, i) => this.tone(f, 0.3, {vol: 0.24, at: i * 0.12}))
+    else if (n.n === 'cursed' && n.who === me) this.bell(123, 1.4, 0.35)
     else if (n.n === 'dead') this.bell(98, 2.4, 0.5)
     else if (n.n === 'block') this.bell(880, 0.5, 0.25), this.noise(0.12, 5000, 900, 0.3)
     else if (n.n === 'broke' || n.n === 'shatter') this.noise(0.3, 7000, 700, 0.35), [880, 1175, 1760].forEach((f, i) => this.tone(f, 0.25, {vol: 0.16, at: i * 0.05}))

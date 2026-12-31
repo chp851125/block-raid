@@ -16,6 +16,7 @@ export const gravedigger: BossDef = {
     // 進階招式
     coffin: {name: '躲進棺材', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
     bury: {name: '活埋', tier: 2, target: {type: 'random', count: 1, perPlayer: 0.34}, effects: [{type: 'garbage', rows: 6}], windup: 9000, cd: 1.3, breakable: 3},
+    tamp: {name: '夯土', tier: 2, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'rocks', count: 4}, {type: 'garbage', rows: 1}], windup: 2300, cd: 0.8},
     overtime: {name: '加班', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6}
   },
   phases: [

@@ -1,4 +1,5 @@
 import type {LayoutId} from './layouts'
+import type {OmenId} from './omens'
 import type {TwistId} from './twists'
 
 export interface Stage {
@@ -18,6 +19,8 @@ export interface Chapter {
   intro: string
   /** 敵人學會到第幾階的進階招式 */
   tier: number
+  /** 這一章所有敵人都多會的一招 */
+  omen?: OmenId
   stages: Stage[]
 }
 
@@ -43,7 +46,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '刑場', boss: 'executioner', hp: 15000},
     {name: '枯王之座', boss: 'king', hp: 18300, mul: {rows: 1.15}}
   ]},
-  {name: '血月重臨', intro: '血月升起，每一關多一條規則。', tier: 1, stages: [
+  {name: '血月重臨', intro: '血月升起，每一關多一條規則。', tier: 1, omen: 'mist', stages: [
     {name: '染血前庭', boss: 'skeleton', hp: 6000, twists: ['rubble']},
     {name: '鬼火長廊', boss: 'wisp', hp: 6200, twists: ['haste']},
     {name: '重鑄鐵門', boss: 'warden', hp: 12500, twists: ['armor'], layout: 'gate'},
@@ -57,7 +60,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '血月馬場', boss: 'rider', hp: 8000, twists: ['fury']},
     {name: '血月龍巢', boss: 'dragon', hp: 20000, twists: ['magazine']}
   ]},
-  {name: '地下王陵', intro: '守墓者成群結隊，打倒一隻還有下一隻。', tier: 1, stages: [
+  {name: '地下王陵', intro: '守墓者成群結隊，打倒一隻還有下一隻。', tier: 1, omen: 'cavein', stages: [
     {name: '守墓雙衛', boss: 'skeleton', then: ['gargoyle'], hp: 8200},
     {name: '燭與蝠', boss: 'wisp', then: ['bats'], hp: 8500},
     {name: '陵門', boss: 'gargoyle', then: ['warden'], hp: 14000, layout: 'cave'},
@@ -71,7 +74,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '織骨密室', boss: 'spider', then: ['dragon'], hp: 19000, mul: {rows: 0.75}, layout: 'web'},
     {name: '先王棺前', boss: 'warden', then: ['executioner'], hp: 22000, layout: 'crown'}
   ]},
-  {name: '永夜圍城', intro: '天不會亮了。規則一次來兩條。', tier: 2, stages: [
+  {name: '永夜圍城', intro: '天不會亮了。規則一次來兩條。', tier: 2, omen: 'siege', stages: [
     {name: '斷垣崗哨', boss: 'skeleton', hp: 9200, twists: ['rubble', 'haste'], layout: 'ruins'},
     {name: '不滅燭火', boss: 'wisp', hp: 9500, twists: ['regen', 'fury']},
     {name: '墜石如雨', boss: 'gargoyle', hp: 9800, twists: ['heavy', 'magazine']},
@@ -85,7 +88,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '火藥煉金', boss: 'alchemist', hp: 18000, mul: {rows: 0.85}, twists: ['magazine', 'regen']},
     {name: '永夜龍吟', boss: 'dragon', hp: 22500, twists: ['armor', 'fury']}
   ]},
-  {name: '王朝終焉', intro: '規則與連戰一起上。王座前沒有人排隊。', tier: 2, stages: [
+  {name: '王朝終焉', intro: '規則與連戰一起上。王座前沒有人排隊。', tier: 2, omen: 'oath', stages: [
     {name: '最後的衛隊', boss: 'skeleton', then: ['wisp', 'gargoyle'], hp: 11500, twists: ['haste']},
     {name: '死亡行軍', boss: 'bats', then: ['slime', 'rider'], hp: 12500, twists: ['fury']},
     {name: '雙重城門', boss: 'warden', then: ['twins'], hp: 18500, twists: ['armor'], layout: 'cave'},
@@ -99,7 +102,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '御前會議', boss: 'nun', then: ['count', 'musician'], hp: 24000, twists: ['rhythm'], layout: 'crown'},
     {name: '王朝終焉', boss: 'executioner', then: ['king'], hp: 28000, twists: ['fury']}
   ]},
-  {name: '荊棘之庭', intro: '枯王倒了，王后的花園開始往外長。', tier: 3, stages: [
+  {name: '荊棘之庭', intro: '枯王倒了，王后的花園開始往外長。', tier: 3, omen: 'vines', stages: [
     {name: '倒刺花徑', boss: 'skeleton', hp: 12000, twists: ['seal'], layout: 'thorns'},
     {name: '月下狼嚎', boss: 'wolf', hp: 18500},
     {name: '濃霧溫室', boss: 'wisp', hp: 12400, mul: {rows: 0.75}, twists: ['fog'], layout: 'web'},
@@ -113,7 +116,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '琉璃花房', boss: 'count', hp: 22500, mul: {rows: 0.75}, twists: ['glass'], layout: 'mirror'},
     {name: '初見王后', boss: 'queen', hp: 30000}
   ]},
-  {name: '無星之夜', intro: '占者說今晚看不到星星，因為都掉下來了。', tier: 3, stages: [
+  {name: '無星之夜', intro: '占者說今晚看不到星星，因為都掉下來了。', tier: 3, omen: 'meteor', stages: [
     {name: '熄滅的燈塔', boss: 'wisp', then: ['skeleton', 'bats'], hp: 14500, twists: ['fog'], layout: 'tower'},
     {name: '狼群過境', boss: 'wolf', hp: 21500, twists: ['fury', 'rubble']},
     {name: '提線走廊', boss: 'puppeteer', hp: 22000, twists: ['heavy']},
@@ -127,7 +130,7 @@ export const CHAPTERS: Chapter[] = [
     {name: '點名冊', boss: 'gravedigger', hp: 26000, twists: ['fog', 'regen'], layout: 'tomb'},
     {name: '群星墜落', boss: 'astrologer', hp: 31000, mul: {rows: 0.6, cd: 1.6}, twists: ['fury', 'seal']}
   ]},
-  {name: '永不凋零', intro: '最後十關。花園的盡頭，兩張王座都坐滿了。', tier: 3, stages: [
+  {name: '永不凋零', intro: '最後十關。花園的盡頭，兩張王座都坐滿了。', tier: 3, omen: 'finale', stages: [
     {name: '枯骨花圃', boss: 'skeleton', then: ['gargoyle', 'rider'], hp: 17000, mul: {rows: 0.8, cd: 1.12}, twists: ['seal', 'rubble'], layout: 'skull'},
     {name: '狼與鐵門', boss: 'warden', then: ['wolf'], hp: 25500, twists: ['rush'], layout: 'bridge'},
     {name: '殘燭獨幕劇', boss: 'nun', then: ['puppeteer'], hp: 25000, mul: {rows: 0.8}, twists: ['fog'], layout: 'mask'},
