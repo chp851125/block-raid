@@ -36,7 +36,7 @@ export type RoomAction = {a: 'select'; choice: Choice} | {a: 'char'; char: strin
   /** 入座時帶上單人買過的外觀與慣用角色 */
   | {a: 'bring'; owned: string[]; look: Look; char: string}
   | {a: 'pause'; on: boolean}
-  /** 放棄這場重打；爬塔從第 1 層重來 */
+  /** 放棄這場重打；爬塔從最近的起點重來 */
   | {a: 'restart'}
   /** 退出這場戰鬥但留在房間，下一場再參戰 */
   | {a: 'quit'}

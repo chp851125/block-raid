@@ -1,5 +1,5 @@
 import {FLEE_LINE} from '../config/balance'
-import {placeOf} from '../core/modes'
+import {placeOf, startOf} from '../core/modes'
 import {results, type ResultRow} from '../core/results'
 import {characterOf} from '../data/characters'
 import {STAGES} from '../data/stages'
@@ -44,6 +44,6 @@ export function resultScreen(room: Room, shop: () => void) {
 function nextLabel(room: Room) {
   const {choice: c, run} = room.state
   const won = room.client.state!.result === 'won'
-  if (c.mode === 'tower') return won ? `前往第 ${run.floor + 1} 層` : '從第 1 層再來'
+  if (c.mode === 'tower') return won ? `前往第 ${run.floor + 1} 層` : `從第 ${startOf(c)} 層再來`
   return won && c.mode === 'stage' && c.stage < STAGES.length - 1 ? '下一關' : '再打一次'
 }

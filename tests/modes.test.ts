@@ -1,10 +1,11 @@
 import {describe, expect, it} from 'vitest'
 import {DIFFICULTIES, TOWER, type Difficulty} from '../src/config/balance'
 import {Battle, createBattle} from '../src/core/battle'
-import {advance, floorBoss, floorMul, newProgress, reward, specOf, validChoice, type Choice} from '../src/core/modes'
+import {advance, floorBoss, floorMul, newProgress, reward, specOf, towerStarts, validChoice, type Choice} from '../src/core/modes'
 import {movesOf, patternOf} from '../src/core/pattern'
 import {BOSSES, bossOf, LORDS, MINIONS} from '../src/data/bosses'
 import {STAGES} from '../src/data/stages'
+import {newProfile} from '../src/game/save'
 import {Room} from '../src/game/room'
 
 describe('BOSS 資料檔', () => {
@@ -111,7 +112,7 @@ describe('房間流程', () => {
     r.act({a: 'next'})
     expect(r.battle!.s.enemy.boss).toBe(STAGES[6].boss)
   })
-  it('爬塔贏了往上，輸了從第 1 層重來', () => {
+  it('爬塔贏了往上，還沒過第 5 層就輸，從第 1 層重來', () => {
     const r = solo()
     r.act({a: 'select', choice: {mode: 'tower'}})
     r.act({a: 'start'})
@@ -125,6 +126,40 @@ describe('房間流程', () => {
     expect(r.state.progress.floor).toBe(1)
     r.act({a: 'next'})
     expect(r.state.run.floor).toBe(1)
+  })
+  it('爬塔只能選通過過的 5 的倍數；失敗、重來與回選關都接著最近的起點', () => {
+    const lose = (r: Room) => {
+      r.battle!.s.time = 0
+      r.battle!.s.fighters[0].status = 'dead'
+      for (let i = 0; i < 40; i++) r.update(100)
+    }
+    expect([0, 4, 5, 54].map(n => towerStarts(n).at(-1))).toEqual([1, 1, 5, 50])
+    const p = newProfile()
+    p.progress.floor = 54
+    const r = Room.solo('我', {onChange() {}, onClosed() {}}, p)
+    for (const start of [55, 52, 0, -5, '50']) r.act({a: 'select', choice: {mode: 'tower', start} as Choice})
+    expect(r.state.choice.mode).toBe('stage')
+    r.act({a: 'select', choice: {mode: 'tower', start: 50}})
+    r.act({a: 'start'})
+    // 起點那層就輸，不會再往回退
+    lose(r)
+    r.act({a: 'next'})
+    expect(r.state.run.floor).toBe(50)
+    for (let f = 50; f < 57; f++) {
+      expect(r.state.run.floor).toBe(f)
+      win(r)
+      r.act({a: 'next'})
+    }
+    r.act({a: 'restart'})
+    expect(r.state.run).toMatchObject({floor: 55, used: []})
+    lose(r)
+    r.act({a: 'lobby'})
+    expect([r.state.choice, r.state.progress.floor]).toEqual([{mode: 'tower', start: 55}, 56])
+    // 選低的起點，最高紀錄不會變少
+    r.act({a: 'select', choice: {mode: 'tower', start: 10}})
+    r.act({a: 'start'})
+    win(r)
+    expect([r.state.run.floor, r.state.progress.floor]).toEqual([10, 56])
   })
   it('暫停時戰鬥與盤面都停住，繼續後接著打；重開會解除', () => {
     const r = solo()

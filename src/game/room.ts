@@ -3,7 +3,7 @@ import {cellsOf, HIDDEN, stackHeight, VISIBLE} from '../core/board'
 import {buy, cleanLooks, consume, equip, newPurse, wear} from '../core/shop'
 import {award, tally} from '../core/feats'
 import {newSpeedRecord, type SpeedRecord} from '../core/speed'
-import {advance, newProgress, remaining, reward, specOf, validChoice} from '../core/modes'
+import {advance, checkpoint, newProgress, remaining, reward, specOf, startOf, validChoice} from '../core/modes'
 import {newSeed} from '../core/rng'
 import type {Connect, RoomConfig} from '../net/transport'
 import {Session, type CloseReason} from '../net/session'
@@ -183,7 +183,7 @@ export class Room {
     const member = s.members.find(m => m.id === who)
     if (!member) return
     const byHost = who === this.me
-    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice)) s.choice = a.choice
+    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress.floor)) s.choice = a.choice
     else if (a.a === 'char' && s.phase === 'lobby' && isCharacter(a.char)) member.char = a.char
     else if ((s.phase !== 'battle' || a.a === 'bring') && this.shop(member, a)) this.checkFeats()
     else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
@@ -250,7 +250,7 @@ export class Room {
 
   /** 開始新的一趟：技能次數重算，爬塔從第 1 層開始 */
   private newRun() {
-    this.state.run = {seed: newSeed(), floor: 1, used: []}
+    this.state.run = {seed: newSeed(), floor: startOf(this.state.choice), used: []}
     this.start()
   }
 
@@ -317,6 +317,8 @@ export class Room {
     s.earned = reward(s.choice, spec, s.run.floor, won, remaining(this.battle!.s, spec))
     for (const m of s.members) if (fighters.some(f => f.id === m.id)) m.purse.coins += s.earned
     if (won) advance(s.progress, s.choice, s.run.floor)
+    // 之後失敗、重來或回選關，都接著這趟最近的起點
+    if (won && s.choice.mode === 'tower') s.choice = {mode: 'tower', start: Math.max(startOf(s.choice), checkpoint(s.run.floor))}
     const me = this.battle!.fighter(this.me)
     if (s.feats && me) {
       const last = {battle: this.battle!.s, me, choice: s.choice, won}
