@@ -246,7 +246,7 @@ export class Battle {
   }
 
   foe(id: string) {
-    return foeOf(id, this.s.omen)
+    return foeOf(id, this.s.omen, this.s.enemy.difficulty)
   }
 
   /** 敵人登場：滿血、從第一階段開始 */

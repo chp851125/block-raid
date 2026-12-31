@@ -15,7 +15,10 @@ export const bellringer: BossDef = {
     miasma: {name: '瘟疫之霧', tier: 1, target: {type: 'all'}, effects: [{type: 'blind', ms: 5000}, {type: 'garbage', rows: 1}], windup: 2400},
     tremor: {name: '餘音震腦', tier: 1, target: {type: 'all'}, effects: [{type: 'weight', ms: 8000}], windup: 2200, cd: 0.7},
     knell: {name: '末日鐘', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 10_000, cd: 1.5, breakable: 4},
-    swing: {name: '狂搖鐘繩', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6}
+    swing: {name: '狂搖鐘繩', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 14_000}], windup: 1800, cd: 0.6},
+    // 困難與惡夢專屬
+    hurry: {name: '催命連響', tier: 4, target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}, {type: 'weight', ms: 10_000}], windup: 2600, cd: 1},
+    thirteenth: {name: '第十三響', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 7}], windup: 11_000, cd: 1.4, breakable: 4}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['toll', 'toll', 'toll', 'grand']}},

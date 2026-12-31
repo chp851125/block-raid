@@ -17,7 +17,10 @@ export const wolf: BossDef = {
     hunt: {name: '獵性大發', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 12_000}], windup: 1600, cd: 0.6},
     shade: {name: '月影', tier: 1, target: {type: 'all'}, effects: [{type: 'haze', ms: 8000}, {type: 'garbage', rows: 1}], windup: 1900},
     devour: {name: '吞月', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 4}, {type: 'blind', ms: 4000}], windup: 9000, cd: 1.6, breakable: 3},
-    pack: {name: '呼喚狼群', tier: 3, target: {type: 'random', count: 2, perPlayer: 0.67}, effects: [{type: 'garbage', rows: 2}, {type: 'lock', ms: 5000}], windup: 2200}
+    pack: {name: '呼喚狼群', tier: 3, target: {type: 'random', count: 2, perPlayer: 0.67}, effects: [{type: 'garbage', rows: 2}, {type: 'lock', ms: 5000}], windup: 2200},
+    // 困難與惡夢專屬
+    prey: {name: '獵殺時刻', tier: 4, target: {type: 'aggro'}, effects: [{type: 'garbage', rows: 4}, {type: 'weight', ms: 9000}], windup: 2400, cd: 1.1},
+    bloodmoon: {name: '血月狂嚎', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}, {type: 'blind', ms: 6000}, {type: 'frenzy', ms: 12_000}], windup: 2600, cd: 1}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['pounce', 'rend', 'pounce', 'howl']}},

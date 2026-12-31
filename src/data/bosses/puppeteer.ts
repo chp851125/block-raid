@@ -17,7 +17,10 @@ export const puppeteer: BossDef = {
     double: {name: '替身木偶', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
     switch: {name: '換線', tier: 1, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'jam', pieces: 3}], windup: 2200, cd: 0.8},
     finale: {name: '全員謝幕', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 1.4, breakable: 4},
-    tangle: {name: '反綁', tier: 3, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6}
+    tangle: {name: '反綁', tier: 3, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6},
+    // 困難與惡夢專屬
+    control: {name: '操弄', tier: 4, target: {type: 'all'}, effects: [{type: 'jam', pieces: 4}, {type: 'lock', ms: 6000}], windup: 2600, cd: 1},
+    marionette: {name: '全場提線', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 3}, {type: 'jam', pieces: 4}, {type: 'weight', ms: 10_000}], windup: 3500, cd: 1.2}
   },
   phases: [
     {at: 1, name: '第一幕', pattern: {type: 'sequence', moves: ['strings', 'dance', 'snap']}},

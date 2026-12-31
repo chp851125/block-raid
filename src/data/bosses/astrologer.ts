@@ -18,7 +18,10 @@ export const astrologer: BossDef = {
     chart: {name: '星盤護佑', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 5}], windup: 2000, cd: 0.6},
     retrograde: {name: '逆行', tier: 2, target: {type: 'self'}, effects: [{type: 'thorns', ms: 10_000}], windup: 2500, cd: 0.6},
     fate: {name: '命盤', tier: 2, target: {type: 'random', count: 2, perPlayer: 0.5}, effects: [{type: 'curse', lines: 4, ms: 18000, rows: 4}], windup: 2600, cd: 0.9},
-    doom: {name: '天墜', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 7}], windup: 11_000, cd: 1.5, breakable: 5}
+    doom: {name: '天墜', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 7}], windup: 11_000, cd: 1.5, breakable: 5},
+    // 困難與惡夢專屬
+    shower: {name: '星落如雨', tier: 4, target: {type: 'all'}, effects: [{type: 'rocks', count: 5}, {type: 'haze', ms: 9000}], windup: 2800, cd: 0.9},
+    destiny: {name: '命定之死', tier: 5, target: {type: 'all'}, effects: [{type: 'curse', lines: 6, ms: 22_000, rows: 7}], windup: 3200, cd: 1.1}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['orbit', 'omen', 'orbit', 'fall']}},

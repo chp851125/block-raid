@@ -61,8 +61,8 @@ export function specOf(c: Choice, floor: number, seed: number): EnemySpec {
     const {boss, then, twists, layout} = STAGES[c.stage]
     return {boss, mul: stageMul(c.stage), then, twists, layout, tier: CHAPTERS[chapterOf(c.stage)].tier, omen: CHAPTERS[chapterOf(c.stage)].omen}
   }
-  if (c.mode === 'challenge') return {boss: c.boss, difficulty: c.difficulty}
-  return {boss: floorBoss(floor, seed), mul: floorMul(floor), tier: Math.min(3, Math.floor(floor / TOWER.tierEvery))}
+  if (c.mode === 'challenge') return {boss: c.boss, difficulty: c.difficulty, tier: DIFFICULTIES[c.difficulty].tier}
+  return {boss: floorBoss(floor, seed), mul: floorMul(floor), tier: Math.min(5, Math.floor(floor / TOWER.tierEvery))}
 }
 
 export function placeOf(c: Choice, floor: number): string {

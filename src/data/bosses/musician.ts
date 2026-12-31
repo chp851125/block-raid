@@ -16,7 +16,10 @@ export const musician: BossDef = {
     crescendo: {name: '漸強', tier: 1, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 10_000}], windup: 1500, cd: 0.7},
     fugue: {name: '賦格', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 2}, {type: 'blind', ms: 4000}], windup: 2200, cd: 1.2},
     variation: {name: '變奏', tier: 2, target: {type: 'self'}, effects: [{type: 'stance', want: 'combo', ms: 10000}], windup: 1500, cd: 0.9},
-    requiem: {name: '無聲安魂曲', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 2, breakable: 4}
+    requiem: {name: '無聲安魂曲', tier: 3, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}], windup: 9500, cd: 2, breakable: 4},
+    // 困難與惡夢專屬
+    virtuoso: {name: '魔王練習曲', tier: 4, target: {type: 'all'}, effects: [{type: 'curse', lines: 4, ms: 14_000, rows: 4}, {type: 'blind', ms: 5000}], windup: 2200, cd: 1.5},
+    symphony: {name: '終末交響', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 4}, {type: 'frenzy', ms: 10_000}], windup: 3500, cd: 2}
   },
   phases: [
     {at: 1, name: '行板', pattern: {type: 'sequence', moves: ['note', 'note', 'note', 'chord']}},

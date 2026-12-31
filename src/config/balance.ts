@@ -30,11 +30,12 @@ export const PACE = {
 /** 開戰倒數 */
 export const COUNTDOWN_MS = 3000
 
+/** tier 是會用到第幾階的招式 */
 export const DIFFICULTIES = {
-  easy: {name: '簡單', hp: 0.7, cd: 1.3, rows: 0.75, coins: 0.7, markRows: 4, markMs: 18_000},
-  normal: {name: '普通', hp: 1, cd: 1, rows: 1, coins: 1, markRows: 6, markMs: 20_000},
-  hard: {name: '困難', hp: 1.4, cd: 0.85, rows: 1.15, coins: 1.6, markRows: 8, markMs: 24_000},
-  nightmare: {name: '惡夢', hp: 1.9, cd: 0.7, rows: 1.5, coins: 2.4, markRows: 10, markMs: 26_000}
+  easy: {name: '簡單', tier: 0, note: '只有基本招式', hp: 0.7, cd: 1.3, rows: 0.75, coins: 0.7, markRows: 4, markMs: 18_000},
+  normal: {name: '普通', tier: 1, note: '多會第一階的進階招式', hp: 1, cd: 1, rows: 1, coins: 1, markRows: 6, markMs: 20_000},
+  hard: {name: '困難', tier: 4, note: '進階招式全會，外加一招困難專屬；換階段時一定先放專屬招', hp: 1.3, cd: 0.88, rows: 1.1, coins: 1.6, markRows: 8, markMs: 24_000},
+  nightmare: {name: '惡夢', tier: 5, note: '困難的招式全會，再加一招惡夢專屬，血量剩兩成時進入最後階段「不死不休」', hp: 1.6, cd: 0.8, rows: 1.25, coins: 2.4, markRows: 10, markMs: 26_000}
 } as const
 export type Difficulty = keyof typeof DIFFICULTIES
 
@@ -58,6 +59,9 @@ export const FEAT = {
   wardPower: 0.25,
   wardMs: 25_000,
   frenzyCd: 0.7,
+  /** 惡夢的最後階段：剩多少血進入、出手再快多少 */
+  lastAt: 0.2,
+  lastCd: 0.88,
   /** 架式：打中弱點與沒打中的傷害倍率 */
   stanceHit: 1.5,
   stanceMiss: 0.5,

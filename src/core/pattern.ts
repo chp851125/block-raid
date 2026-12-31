@@ -9,7 +9,8 @@ export const movesOf = (def: BossDef, tier: number): [string, MoveDef][] => Obje
 /** 把學會的進階招式平均穿插進這個階段的出招順序 */
 export function patternOf(def: BossDef, phase: number, tier: number): PhaseDef['pattern'] {
   const p = def.phases[phase].pattern
-  const learned = movesOf(def, tier).filter(([, m]) => m.tier).map(([id]) => id)
+  const learned = movesOf(def, tier).filter(([, m]) => m.tier).sort(([, a], [, b]) => Number(b.tier! > 3) * b.tier! - Number(a.tier! > 3) * a.tier!).map(([id]) => id)
+  // 專屬招排在最前面，一開打就看得到
   if (!learned.length) return p
   if (p.type === 'random') return {type: 'random', weights: {...p.weights, ...Object.fromEntries(learned.map(id => [id, 1]))}}
   // 基本招要比進階招多，攻擊才不會變稀

@@ -20,7 +20,10 @@ export const king: BossDef = {
     bulwark: {name: '王權壁壘', tier: 1, target: {type: 'self'}, effects: [{type: 'ward', lines: 6}], windup: 2000, cd: 0.6},
     ruin: {name: '王城崩落', tier: 2, target: {type: 'all'}, effects: [{type: 'garbage', rows: 6}], windup: 10_000, cd: 1.4, breakable: 4},
     law: {name: '朕即王法', tier: 2, target: {type: 'self'}, effects: [{type: 'stance', want: 'big', ms: 12000}], windup: 2000, cd: 0.6},
-    crusade: {name: '亡者親征', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 15_000}], windup: 1800, cd: 0.6}
+    crusade: {name: '亡者親征', tier: 3, target: {type: 'self'}, effects: [{type: 'frenzy', ms: 15_000}], windup: 1800, cd: 0.6},
+    // 困難與惡夢專屬
+    levy: {name: '徵召亡者', tier: 4, target: {type: 'all'}, effects: [{type: 'garbage', rows: 3}, {type: 'jam', pieces: 3}], windup: 3000, cd: 1.1},
+    fall: {name: '亡國之日', tier: 5, target: {type: 'all'}, effects: [{type: 'garbage', rows: 5}, {type: 'blind', ms: 6000}, {type: 'stance', want: 'big', ms: 12_000}], windup: 6000, cd: 1.4}
   },
   phases: [
     {at: 1, pattern: {type: 'sequence', moves: ['spear', 'decree', 'spear', 'tide']}},

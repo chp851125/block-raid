@@ -34,7 +34,7 @@ describe('BOSS 資料檔', () => {
     expect(deadly.sort()).toEqual(['executioner', 'gravedigger', 'king'])
   })
   it.each(BOSSES)('$name 在每種難度與人數都能跑滿三分鐘不出錯', b => {
-    for (const tier of [0, 3]) for (const d of Object.keys(DIFFICULTIES) as Difficulty[]) for (const n of [1, 6]) {
+    for (const tier of [0, 5]) for (const d of Object.keys(DIFFICULTIES) as Difficulty[]) for (const n of [1, 6]) {
       const x = new Battle(createBattle('t', 3, {boss: b.id, difficulty: d, tier}, Array.from({length: n}, (_, id) => ({id, name: ''}))))
       for (let t = 0; t < 180_000; t += 100) {
         if (t % 45_000 === 0) x.s.enemy.hp = Math.ceil(x.s.enemy.hp * 0.6)
@@ -88,7 +88,7 @@ describe('爬塔', () => {
     // BOSS 樓層比相鄰的小怪樓層血厚、出手快
     expect(floorMul(20).hp).toBeGreaterThan(floorMul(21).hp)
     expect(floorMul(20).cd).toBeLessThan(floorMul(21).cd)
-    expect([1, 12, 24, 36, 90].map(f => specOf({mode: 'tower'}, f, 1).tier)).toEqual([0, 1, 2, 3, 3])
+    expect([1, 12, 24, 36, 90].map(f => specOf({mode: 'tower'}, f, 1).tier)).toEqual([0, 1, 2, 3, 5])
     expect([c.cd, c.rows]).toEqual([TOWER.cdMin, TOWER.rowsMax])
   })
 })
