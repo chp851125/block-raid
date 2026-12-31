@@ -1,5 +1,5 @@
 import {DAMAGE, TWIST} from '../config/balance'
-import {DEFAULT_TEMPO, FEEL, type Tempo} from '../config/feel'
+import {DEFAULT_TEMPO, type Tempo} from '../config/feel'
 import type {TwistId} from '../data/twists'
 import type {LockResult} from './engine'
 import {levelAt, levelTempo} from './level'
@@ -26,8 +26,8 @@ export function twistDamage(t: Twists, amount: number, r: LockResult, combo: num
   return n
 }
 
-/** 看得到幾塊預覽 */
-export const twistPreview = (t: Twists) => (t.includes('fog') ? TWIST.fogPreview : FEEL.preview)
+/** 看不看得到落點的影子 */
+export const twistGhost = (t: Twists) => !t.includes('fog')
 
 /** 「加速」規則目前的 LEVEL；lines 是自己這場清掉的行數 */
 export const twistLevel = (lines: number) => levelAt(1, lines, TWIST.rushLines, TWIST.rushMax)

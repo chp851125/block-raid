@@ -7,6 +7,19 @@ import type {Ctx} from './paint'
 /** 畫布實際像素是邏輯尺寸的幾倍；依開啟時的視窗決定，大螢幕才不會糊 */
 export const RES = Math.min(2, Math.max(1, Math.min(innerWidth / VIEW.w, innerHeight / VIEW.h) * (devicePixelRatio || 1)))
 
+/** 視窗不是 16:9 時，畫面左右（或上下）各多出多少邏輯尺寸 */
+export const MARGIN = {x: 0, y: 0}
+const EXTRA_MAX = 500
+
+/** 畫布鋪滿整個視窗，介面仍置中在 16:9 的範圍 */
+export function fillWindow(game: Phaser.Game) {
+  const wide = innerWidth / innerHeight
+  MARGIN.x = Math.min(EXTRA_MAX, Math.max(0, (VIEW.h * wide - VIEW.w) / 2))
+  MARGIN.y = Math.min(EXTRA_MAX, Math.max(0, (VIEW.w / wide - VIEW.h) / 2))
+  game.scale.setGameSize(Math.round((VIEW.w + MARGIN.x * 2) * RES), Math.round((VIEW.h + MARGIN.y * 2) * RES))
+  for (const s of game.scene.scenes) s.cameras.main?.setScroll(-MARGIN.x, -MARGIN.y)
+}
+
 /** 用 Canvas 畫一張圖並登記成 Phaser 貼圖；重複呼叫會重畫。w、h 是邏輯尺寸。 */
 export function paintTexture(scene: Phaser.Scene, key: string, w: number, h: number, draw: (c: Ctx) => void) {
   if (scene.textures.exists(key)) scene.textures.remove(key)

@@ -237,6 +237,19 @@ input, textarea {-webkit-user-select: text; user-select: text}
 /* 速度挑戰 */
 .goals {margin: 0; padding-left: 20px}
 .best {color: #7dffb4}
+/* 一局結束：中央結算 */
+.finish {background: radial-gradient(ellipse at center, rgba(5, 3, 10, .55), rgba(5, 3, 10, .9))}
+.end-box {width: min(520px, 92vw); display: grid; gap: 14px; text-align: center; padding: 30px 34px; outline: none}
+.end-box > small {color: var(--sub); font-size: 15px}
+.end-box h2 {font-size: 46px; line-height: 1.2; letter-spacing: .06em; text-shadow: 0 3px 0 #3a0c14, 0 0 30px rgba(245, 214, 132, .35)}
+.end-box .stats {grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); padding: 10px 0; border-block: 1px solid rgba(163, 130, 78, .4)}
+.end-box .stats dd {font-size: 28px}
+.end-box .best {font-size: 18px; font-weight: 700}
+.end-box nav {display: grid; gap: 10px; width: min(300px, 100%); margin: 4px auto 0}
+.end-box nav button {padding: 9px; font-size: 18px}
+@media (prefers-reduced-motion: no-preference) {.finish {animation: dim .25s ease-out} .modal .end-box {animation: pop .3s cubic-bezier(.2, 1.5, .4, 1)}}
+@keyframes dim {from {opacity: 0}}
+@keyframes pop {from {transform: scale(.7); opacity: 0}}
 /* 初始方塊 */
 .layout {display: flex; align-items: center; gap: 12px; margin: 8px 0; padding: 8px 10px; border-left: 3px solid #6cc6f0; background: rgba(108, 198, 240, .1); text-align: left}
 .stages .preset {color: #9fdcff}

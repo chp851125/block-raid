@@ -1,8 +1,7 @@
 import Phaser from 'phaser'
 import {sound} from '../audio/sound'
-import {FEEL} from '../config/feel'
 import {Battle, type Notice} from '../core/battle'
-import {twistLevel, twistPreview} from '../core/twists'
+import {twistGhost, twistLevel} from '../core/twists'
 import {characterOf} from '../data/characters'
 import {bossOf} from '../data/bosses'
 import {itemOf} from '../data/items'
@@ -32,7 +31,7 @@ export interface BattleModel {
 export class BattleScene extends Phaser.Scene {
   private board!: BoardView
   private hold!: PieceIcon
-  private next: PieceIcon[] = []
+  private next!: PieceIcon
   private top!: TopBar
   private team!: TeamView
   private watching!: Phaser.GameObjects.Text
@@ -93,13 +92,13 @@ export class BattleScene extends Phaser.Scene {
     this.combo = label(this, 479, 440, '', 32, '#ffb060', 0.5)
     side(490, 92, '待收垃圾')
     this.garbage = label(this, 479, 548, '', 28, COLOR.text, 0.5)
-    frame(this, 952, 104, 112, 400)
-    label(this, 1008, 126, '接下來', 17, COLOR.sub, 0.5)
-    this.next = Array.from({length: FEEL.preview}, (_, i) => new PieceIcon(this, 1008, 176 + i * 72))
-    this.rules = label(this, 1008, 518, '', 17, '#ffb060', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5).setLineSpacing(4)
+    frame(this, 952, 104, 112, 120)
+    label(this, 1008, 126, '下一塊', 17, COLOR.sub, 0.5)
+    this.next = new PieceIcon(this, 1008, 176)
+    this.rules = label(this, 1008, 240, '', 17, '#ffb060', 0.5).setOrigin(0.5, 0).setAlign('center').setStroke('#0b0a18', 5).setLineSpacing(4)
     this.curtain = this.add.container(0, 0, [
-      this.add.rectangle(958, 146, 100, 350, 0x000000, 0.96).setOrigin(0),
-      label(this, 1008, 310, '熄燈', 24, '#ff8a6a', 0.5)
+      this.add.rectangle(958, 140, 100, 78, 0x000000, 0.96).setOrigin(0),
+      label(this, 1008, 179, '熄燈', 24, '#ff8a6a', 0.5)
     ])
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       const hit = this.team.areas.find(a => p.worldX >= a.x && p.worldX <= a.x + a.w && p.worldY >= a.y && p.worldY <= a.y + a.h)
@@ -161,7 +160,7 @@ export class BattleScene extends Phaser.Scene {
       // 觀戰或中途退出：不留下自己的舊盤面
       this.board.clear()
       this.meter.clear()
-      for (const p of [this.hold, ...this.next]) p.show(null)
+      for (const p of [this.hold, this.next]) p.show(null)
       for (const t of [this.lockMark, this.curtain]) t.setVisible(false)
       for (const t of [this.combo, this.garbage]) t.setText('—')
       return
@@ -172,12 +171,11 @@ export class BattleScene extends Phaser.Scene {
       sound.fx(fx)
       if (fx.t === 'rise' && settings.shake) this.cameras.main.shake(140, 0.0018 * fx.rows * settings.shake)
     }
-    this.board.draw(e)
+    this.board.draw(e, twistGhost(client.state!.twists))
     this.hold.show(e.hold, e.holdUsed || e.holdLocked)
     this.lockMark.setVisible(e.holdLocked)
     this.holdKey.setText(keyHint('hold'))
-    const queue = e.preview.slice(0, twistPreview(client.state!.twists))
-    this.next.forEach((n, i) => n.show(queue[i] ?? null))
+    this.next.show(e.preview[0])
     this.curtain.setVisible(client.blind)
     const combo = e.combo
     this.combo.setText(combo > 0 ? `× ${combo}` : '—')

@@ -4,6 +4,7 @@ import {FreePractice, LOCKS, RISES, SPEEDS} from '../core/practice'
 import {LESSONS} from '../data/lessons'
 import {keyName, settings} from '../game/settings'
 import {h, modal} from './dom'
+import {endBox} from './endBox'
 
 export interface PracticeActions {
   settings(): void
@@ -123,8 +124,6 @@ export function live(sign: () => unknown, draw: () => (Node | false)[]): Practic
 }
 
 export interface CourseActions extends PracticeActions {
-  /** 做完一課；learned 用來在清單上打勾 */
-  finished(index: number): void
   lesson(index: number, hints: boolean): void
   drill(live: boolean): void
 }
@@ -137,15 +136,7 @@ export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
   const total = l.steps.length
   return live(() => [t.step, t.note, t.hints, t.hints && t.plan, settings.keys], () => {
     const head = [h('small', {className: 'hint', textContent: `T 轉教學　第 ${index + 1} 課，共 ${LESSONS.length} 課`}), h('h2', {textContent: l.name})]
-    if (t.done) {
-      on.finished(index)
-      const last = index === LESSONS.length - 1
-      const again = tap('不看提示再做一次', () => on.lesson(index, false), t.hints ? 'primary' : '')
-      const next = last ? tap('去練隨機洞口', () => on.drill(false), t.hints ? '' : 'primary') : tap('下一課', () => on.lesson(index + 1, true), t.hints ? '' : 'primary')
-      return [...head, h('p', {className: 'good', textContent: `成功！T 轉${['', '單消', '雙消', '三消'][l.lines]}`}),
-        h('p', {textContent: t.hints ? '趁記得，關掉按鍵提示自己做一次，才會真的學起來。' : '不看提示也做得到，這一課學會了。'}),
-        h('div', {className: 'bar'}, ...(t.hints ? [again, next] : [next, again])), more(on)]
-    }
+    if (t.done) return [...head, h('p', {className: 'good', textContent: '完成'})]
     return [...head,
       ...(t.step ? [] : l.idea.map(textContent => h('p', {textContent}))),
       h('h3', {textContent: total > 1 ? `第 ${t.step + 1} 塊，共 ${total} 塊` : '這一塊'}),
@@ -154,6 +145,19 @@ export function lessonPanel(t: LessonRun, on: CourseActions): PracticePanel {
       !!t.note && say(t.note),
       h('div', {className: 'bar tools'}, tap('拿回這一塊', () => t.undo()), tap('整課重來', () => t.restart()), tap(t.hints ? '關掉按鍵提示' : '顯示按鍵提示', () => (t.hints = !t.hints))),
       more(on)]
+  })
+}
+
+/** 做完一課，中央的結算 */
+export function lessonEnd({lesson: l, index, hints}: LessonRun, on: CourseActions) {
+  const again: [string, () => void] = ['不看提示再做一次', () => on.lesson(index, false)]
+  const next: [string, () => void] = index === LESSONS.length - 1 ? ['去練隨機洞口', () => on.drill(false)] : ['下一課', () => on.lesson(index + 1, true)]
+  return endBox({
+    won: true,
+    small: `第 ${index + 1} 課　${l.name}`,
+    title: `T 轉${['', '單消', '雙消', '三消'][l.lines]}！`,
+    lines: [hints ? '趁記得，關掉按鍵提示自己做一次，才會真的學起來。' : '不看提示也做得到，這一課學會了。'],
+    actions: [...(hints ? [again, next] : [next, again]), ['回到課程清單', on.leave]]
   })
 }
 

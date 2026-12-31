@@ -2,7 +2,7 @@ import Phaser from 'phaser'
 import {VIEW} from './config/app'
 import {BattleScene} from './render/battleScene'
 import {PracticeScene} from './render/practiceScene'
-import {RES} from './render/textures'
+import {fillWindow, RES} from './render/textures'
 import {App} from './ui/app'
 import {installSkin} from './ui/skin'
 import './ui/style.css'
@@ -18,5 +18,8 @@ const game = new Phaser.Game({
   scale: {mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH},
   scene: [new BattleScene(app), new PracticeScene(app)]
 })
+const fill = () => fillWindow(game)
+game.events.once(Phaser.Core.Events.READY, () => setTimeout(fill))
+addEventListener('resize', fill)
 game.events.on(Phaser.Core.Events.STEP, () => app.step())
 if (import.meta.env.DEV) Object.assign(window, {app, game})

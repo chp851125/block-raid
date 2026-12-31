@@ -107,7 +107,7 @@ describe('角色技能', () => {
   it('換牌與埋雷作用在自己的盤面', () => {
     const e = new Engine(5)
     e.forceNext(3, I)
-    expect(e.preview.slice(0, 3)).toEqual([I, I, I])
+    expect(e.mark().bag.queue.slice(0, 3)).toEqual([I, I, I])
     for (let y = ROWS - 6; y < ROWS; y++) e.grid[y] = e.grid[y].map((_, x) => (x === 2 ? 0 : GARBAGE))
     e.mine(4)
     expect(e.grid.filter(r => r.includes(BOMB))).toHaveLength(4)

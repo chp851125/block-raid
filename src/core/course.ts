@@ -121,6 +121,7 @@ abstract class Guided implements Training {
 /** 一課：照著金框與按鍵提示，把每一塊放到指定位置 */
 export class LessonRun extends Guided {
   step = 0
+  onDone: () => void = () => {}
   readonly lesson: Lesson
 
   constructor(readonly index: number, seed = 1) {
@@ -155,8 +156,10 @@ export class LessonRun extends Guided {
     if (!right) return this.retry(piece === T ? MISS_T : MISS)
     this.step++
     this.note = ''
-    if (this.done) this.engine.active = null
-    else this.now = this.engine.mark()
+    if (this.done) {
+      this.engine.active = null
+      this.onDone()
+    } else this.now = this.engine.mark()
   }
 }
 

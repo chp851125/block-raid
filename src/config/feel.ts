@@ -5,7 +5,8 @@ export const FEEL = {
   lockMs: 800,
   /** 貼地後最多可重置鎖定延遲幾次 */
   lockResets: 15,
-  preview: 5,
+  /** 看得到接下來幾塊 */
+  preview: 1,
   /** 一次落塊最多升上幾行垃圾 */
   riseMax: 8
 }

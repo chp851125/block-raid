@@ -16,17 +16,20 @@ import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import type {PracticeModel} from '../render/practiceScene'
 import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
-import {drillPanel, freePanel, lessonPanel, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
+import {drillPanel, freePanel, lessonEnd, lessonPanel, practiceMenu, type CourseActions, type PracticePanel} from './practicePanel'
 import {featsToast, openFeats} from './featsPanel'
 import {resultScreen} from './resultScreen'
 import {EXIT_TEXT, exitNotes, exitOf, leaveNotes, lobbyScreen, pauseScreen, restartNotes, titleScreen, waitScreen} from './screens'
 import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {newSoloPick, type SoloMenu, type SoloPick} from './soloPicker'
-import {speedPanel} from './speedPanel'
+import {speedEnd, speedPanel} from './speedPanel'
 import {openShop, refreshShop} from './shopPanel'
 
 const ENGINE_KEYS = new Set<string>(['left', 'right', 'soft', 'hard', 'cw', 'ccw', 'flip', 'hold'])
+
+/** 練習或挑戰結束後多久跳出結算 */
+const FINISH_MS = 1100
 
 /** 有些瀏覽器設定連讀取都會丟出例外 */
 function storage() {
@@ -183,10 +186,14 @@ export class App implements BattleModel, PracticeModel {
       this.training = this.panel = null
       this.render()
     },
-    finished: i => void this.learned.add(i),
     lesson: (i, hints) => {
       const t = new LessonRun(i)
       t.hints = hints
+      this.pick.study = {kind: 'lesson', index: i}
+      t.onDone = () => {
+        this.learned.add(i)
+        this.finish(t, () => lessonEnd(t, this.practiceOn))
+      }
       this.train(t, lessonPanel(t, this.practiceOn))
     },
     drill: live => {
@@ -221,13 +228,18 @@ export class App implements BattleModel, PracticeModel {
 
   private race(plan: SpeedPlan) {
     const t = new SpeedRun(newSeed(), plan)
-    let fresh: string[] = []
     t.onEnd = () => {
-      fresh = recordRun(this.profile.speed, t)
+      const fresh = recordRun(this.profile.speed, t)
       sound.end(t.result === 'won')
       this.save()
+      this.finish(t, () => speedEnd(t, fresh, {...this.practiceOn, race: id => this.race((this.pick.speed = {kind: 'escape', id}))}))
     }
-    this.train(t, speedPanel(t, this.profile.speed, () => fresh, this.practiceOn))
+    this.train(t, speedPanel(t, this.profile.speed, this.practiceOn))
+  }
+
+  /** 先讓盤面上的大字亮一下，再跳出中央的結算 */
+  private finish(t: Training, show: () => void) {
+    setTimeout(() => this.training === t && show(), FINISH_MS)
   }
 
   private train(t: Training, panel: PracticePanel) {
