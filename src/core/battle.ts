@@ -33,7 +33,7 @@ export type EventBody = ({e: 'lock'} & LockResult) | {e: 'topout'} | {e: 'skill'
 /** 給畫面與音效的戰況，保留最近幾筆 */
 export type Notice = {id: number} & NoticeBody
 export type NoticeBody =
-  | {n: 'damage'; who: number; amount: number; r: LockResult; combo: number; streak: number}
+  | {n: 'damage'; who: number; amount: number; /** 其中多少是全消追加的 */ bonus: number; r: LockResult; combo: number; streak: number}
   | {n: 'attack'; move: string; targets: number[]}
   | {n: 'phase'; name: string}
   /** 蓄力被打斷、結界被打破 */
@@ -567,7 +567,7 @@ export class Battle {
     if (gone) this.counter(f, r, gone)
     // 逃離關只看行數，技能與道具的加成照算
     const hit = this.s.flee ? Math.round(gone * FLEE_LINE * power(this, f) * boosted(f, gone)) : Math.round(twistDamage(this.s.twists, base, r, f.chain.combo) * power(this, f) * boosted(f, gone) * (this.warded ? FEAT.wardPower : 1) * (this.stance ? stancePower(this.stance, r, f.chain.combo) : 1))
-    const amount = hit + (r.perfect ? Math.round(this.s.enemy.maxHp * DAMAGE.perfect) : 0)
+    const bonus = r.perfect ? Math.round(this.s.enemy.maxHp * DAMAGE.perfect) : 0
     st.pieces++
     st.lines += r.lines + r.bombs
     st.bombs += r.bombs
@@ -582,17 +582,17 @@ export class Battle {
       if (this.s.rescue.queue.length) f.stats.rescue += gone
       this.help(gone)
     }
-    if (amount) this.hurt(f, amount, r)
+    if (hit + bonus) this.hurt(f, hit + bonus, bonus, r)
   }
 
-  private hurt(f: Fighter, amount: number, r: LockResult) {
+  private hurt(f: Fighter, amount: number, bonus: number, r: LockResult) {
     const e = this.s.enemy
     const dealt = Math.min(e.hp, amount)
     e.hp -= dealt
     e.hurtAt = this.s.time
     f.stats.damage += dealt
     addThreat(this.s.aggro, f.id, dealt)
-    this.notify({n: 'damage', who: f.id, amount: dealt, r, combo: f.chain.combo, streak: f.chain.streak})
+    this.notify({n: 'damage', who: f.id, amount: dealt, bonus: Math.min(dealt, bonus), r, combo: f.chain.combo, streak: f.chain.streak})
     this.enrage()
   }
 

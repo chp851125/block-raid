@@ -43,6 +43,11 @@ describe('傷害', () => {
     const {b, send} = start(1)
     send(1, lock(1, {perfect: true}))
     expect(b.fighter(1)!.stats).toMatchObject({perfects: 1, damage: 100 + Math.round(b.s.enemy.maxHp * 0.2)})
+    expect(b.s.notices.at(-1)).toMatchObject({n: 'damage', bonus: Math.round(b.s.enemy.maxHp * 0.2)})
+    // 敵人快倒時，追加的傷害不會超過剩下的血
+    b.s.enemy.hp = 50
+    send(1, lock(1, {perfect: true}))
+    expect(b.s.notices.findLast(n => n.n === 'damage')).toMatchObject({amount: 50, bonus: 50})
   })
   it('引爆炸彈也接續連擊並吃到加成', () => {
     const c = newChain()

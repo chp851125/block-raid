@@ -127,7 +127,11 @@ class Sound {
 
   notice(n: Notice, me: number) {
     if (this.off) return
-    if (n.n === 'damage') this.busy('hit', 0.06) || this.noise(0.1, 900 + n.amount, 200, 0.16)
+    if (n.n === 'damage') {
+      this.busy('hit', 0.06) || this.noise(0.1, 900 + n.amount - n.bonus, 200, 0.16)
+      // 全消一擊：光彈飛過去（perfectStrike 的時間），命中時轟一聲
+      if (n.bonus) this.noise(0.3, 600, 6000, 0.2, 0.38), this.noise(0.8, 3000, 50, 0.75, 0.68), this.tone(130, 0.8, {to: 36, vol: 0.6, at: 0.68})
+    }
     else if (n.n === 'attack') this.noise(0.25, 1400, 120, n.targets.includes(me) ? 0.5 : 0.16)
     else if (n.n === 'phase') this.tone(90, 0.9, {to: 45, type: 'sawtooth', vol: 0.4}), this.noise(0.9, 700, 80, 0.4)
     else if (n.n === 'mark') for (const at of [0, 0.45, 0.9]) this.bell(n.who === me ? 196 : 147, 1.2, n.who === me ? 0.4 : 0.16, at)

@@ -10,7 +10,7 @@ export function praise(s: Phaser.Scene, {lines, bombs, tspin, perfect}: LockResu
   const count = ['', '單消', '雙消', '三消'][lines] ?? ''
   const what = [tspin !== 'none' && `T 轉${tspin === 'mini' ? '（小）' : ''}${count}`, lines >= 4 && '四行', bombs > 0 && `引爆 ${bombs} 行`].filter(Boolean).join('\n')
   const rows: [text: string, size: number, color: string][] = []
-  if (perfect) rows.push(['全消！', 92, '#ffe9a0'])
+  if (perfect) rows.push(['全消！', 118, '#ffe9a0'])
   if (combo > 0) rows.push([`${combo} 連擊`, Math.min(88, 50 + combo * 4), HEAT[Math.min(HEAT.length - 1, Math.floor((combo - 1) / 2))]])
   if (what) rows.push([what, combo > 0 || perfect ? 32 : 40, tspin !== 'none' ? '#d9a8ff' : lines >= 4 ? '#8fe8f2' : '#ffb060'])
   if (!rows.length) return
