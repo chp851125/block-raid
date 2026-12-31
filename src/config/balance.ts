@@ -74,21 +74,25 @@ export const FEAT = {
   perAlly: 0.7
 }
 
-/** 無限爬塔的成長曲線 */
+/** 無限爬塔的成長曲線：以第 last 層為終點慢慢變難，過了之後才越來越快 */
 export const TOWER = {
   bossEvery: 5,
   /** 每幾層可以當下一趟的起點 */
   startEvery: 5,
-  hpBase: 0.75,
-  hpStep: 0.035,
-  /** BOSS 樓層另外加的血量與出手速度 */
-  bossHp: 1.3,
-  bossCd: 0.88,
-  cdStep: 0.009,
+  /** 終點與守在那裡的 BOSS，之後每隔這麼多層再遇到一次 */
+  last: 50,
+  lastBoss: 'king',
+  /** 第 1 層到終點的倍率：[開始, 終點]。BOSS 本身越後面越強，倍率不用加太多 */
+  minion: {hp: [0.75, 1.8], cd: [1, 0.8]},
+  boss: {hp: [0.9, 0.88], cd: [1, 1]},
+  rows: [1, 1.05],
+  /** 過了終點每層再加多少，以及上下限 */
+  overHp: 0.03,
+  overCd: 0.01,
+  overRows: 0.01,
   cdMin: 0.5,
   /** 每幾層讓敵人多學一階招式 */
   tierEvery: 12,
-  rowsStep: 0.01,
   rowsMax: 1.6,
   coinStep: 0.03
 }

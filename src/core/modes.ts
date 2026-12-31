@@ -34,20 +34,26 @@ export function validChoice(c: Choice, best = 0): boolean {
   return c?.mode === 'tower' && (c.start === undefined || towerStarts(best).includes(c.start))
 }
 
-/** 每 5 層一隻 BOSS，照難度輪流；其他樓層隨機小怪。同一趟的種子相同，結果就相同。 */
+/** 輪流守 BOSS 樓層的，不含終點那隻 */
+const GUARDS = LORDS.filter(b => b.id !== TOWER.lastBoss)
+
+/** 每 5 層一隻 BOSS，照難度輪流，第 50 層是枯王；其他樓層隨機小怪。同一趟的種子相同，結果就相同。 */
 export function floorBoss(floor: number, seed: number): string {
-  if (floor % TOWER.bossEvery === 0) return LORDS[(floor / TOWER.bossEvery - 1) % LORDS.length].id
+  if (floor % TOWER.last === 0) return TOWER.lastBoss
+  if (floor % TOWER.bossEvery === 0) return GUARDS[(floor / TOWER.bossEvery - 1 - Math.floor(floor / TOWER.last)) % GUARDS.length].id
   return MINIONS[randInt({s: (seed + Math.imul(floor, 0x9e3779b1)) | 0}, MINIONS.length)].id
 }
 
-/** BOSS 樓層的血更厚、出手更快 */
+/** 到終點前照比例慢慢加，過了終點每層再往上疊 */
 export function floorMul(floor: number) {
-  const n = floor - 1
-  const boss = floor % TOWER.bossEvery === 0
+  const k = Math.min(1, (floor - 1) / (TOWER.last - 1))
+  const over = Math.max(0, floor - TOWER.last)
+  const at = ([from, to]: number[]) => from + (to - from) * k
+  const {hp, cd} = floor % TOWER.bossEvery === 0 ? TOWER.boss : TOWER.minion
   return {
-    hp: (TOWER.hpBase + TOWER.hpStep * n) * (boss ? TOWER.bossHp : 1),
-    cd: Math.max(TOWER.cdMin, (1 - TOWER.cdStep * n) * (boss ? TOWER.bossCd : 1)),
-    rows: Math.min(TOWER.rowsMax, 1 + TOWER.rowsStep * n)
+    hp: at(hp) * (1 + TOWER.overHp * over),
+    cd: Math.max(TOWER.cdMin, at(cd) * (1 - TOWER.overCd * over)),
+    rows: Math.min(TOWER.rowsMax, at(TOWER.rows) + TOWER.overRows * over)
   }
 }
 
@@ -76,7 +82,7 @@ export function specOf(c: Choice, floor: number, seed: number): EnemySpec {
 export function placeOf(c: Choice, floor: number): string {
   if (c.mode === 'stage') return `第 ${c.stage + 1} 關　${STAGES[c.stage].name}`
   if (c.mode === 'challenge') return `挑戰　${DIFFICULTIES[c.difficulty].name}`
-  return `枯王之塔　第 ${floor} 層`
+  return `枯王之塔　第 ${floor} 層${floor === TOWER.last ? '（塔頂）' : ''}`
 }
 
 /** 打贏之後更新進度 */

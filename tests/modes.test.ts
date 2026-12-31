@@ -78,17 +78,19 @@ describe('爬塔', () => {
       expect(b.kind).toBe(f % 5 ? 'minion' : 'boss')
       expect(floorBoss(f, 42)).toBe(b.id)
     }
+    expect([45, 50, 55, 75, 100].map(f => floorBoss(f, 1))).toEqual(['puppeteer', 'king', 'musician', 'executioner', 'king'])
     expect(floorBoss(80, 1)).toBe('queen')
     expect(floorBoss(85, 1)).toBe('warden')
   })
   it('樓層越高越難，CD 與行數有上下限', () => {
-    const [a, b, c] = [1, 20, 500].map(floorMul)
+    const [a, b, c] = [1, 21, 501].map(floorMul)
     expect(b.hp).toBeGreaterThan(a.hp)
     expect(b.cd).toBeLessThan(a.cd)
     expect(b.rows).toBeGreaterThan(a.rows)
-    // BOSS 樓層比相鄰的小怪樓層血厚、出手快
-    expect(floorMul(20).hp).toBeGreaterThan(floorMul(21).hp)
-    expect(floorMul(20).cd).toBeLessThan(floorMul(21).cd)
+    // BOSS 本身由弱到強，倍率到塔頂前不加；過了塔頂才一路往上疊
+    expect(floorMul(50).hp).toBeLessThan(1)
+    expect(floorMul(60).hp).toBeGreaterThan(floorMul(55).hp)
+    expect(floorMul(55).cd).toBeLessThan(floorMul(50).cd)
     expect([1, 12, 24, 36, 90].map(f => specOf({mode: 'tower'}, f, 1).tier)).toEqual([0, 1, 2, 3, 5])
     expect([c.cd, c.rows]).toEqual([TOWER.cdMin, TOWER.rowsMax])
   })

@@ -283,6 +283,7 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .feats small {color: var(--sub)}
 .feats .got small {color: #7dff9e}
 .feats .share {height: 6px; margin: 0}
+.summit {text-align: center; color: #f5d684; font-size: 19px}
 .fresh {text-align: center}
 .fresh .bar {justify-content: center}
 .medal {padding: 2px 14px; border: 1px solid #f5d684; border-radius: 14px; background: #3a2c1c; color: #f5d684}

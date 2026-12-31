@@ -28,7 +28,7 @@ export function questPicker(room: Room, solo: SoloMenu) {
   const about: Record<Choice['mode'], string> = {
     stage: `完成 ${progress.done.length} / ${STAGES.length}`,
     challenge: `${LORDS.length} 隻・${Object.keys(DIFFICULTIES).length} 種難度`,
-    tower: progress.floor ? `最高第 ${progress.floor} 層` : '能爬多高算多高'
+    tower: progress.floor >= TOWER.last ? `已登頂・最高 ${progress.floor} 層` : progress.floor ? `最高第 ${progress.floor} 層` : `爬到第 ${TOWER.last} 層`
   }
   const tab = (name: string, note: string, kind: string, on: boolean, props: {disabled?: boolean; onclick(): void}) => {
     const b = h('button', {className: `${kind}${on ? ' on' : ''}`, ...props}, name, h('small', {textContent: note}))
@@ -79,7 +79,8 @@ export function questPicker(room: Room, solo: SoloMenu) {
           h('button', {className: c.difficulty === d ? 'on' : '', disabled: locked, textContent: DIFFICULTIES[d].name, onclick: () => pick({...c, difficulty: d})}))),
         h('p', {className: 'hint', textContent: `${DIFFICULTIES[c.difficulty].name}：${DIFFICULTIES[c.difficulty].note}。`}))
     : h('div', {className: 'note'},
-        h('p', {textContent: `一層一層往上打，敵人越來越硬、出手越來越快，每 ${TOWER.tierEvery} 層還會多學一階招式。每 ${TOWER.bossEvery} 層遇到一隻 BOSS，血更厚、出手更快。`}),
+        h('p', {textContent: `一層一層往上打，每 ${TOWER.bossEvery} 層遇到一隻 BOSS，每 ${TOWER.tierEvery} 層敵人多學一階招式。第 ${TOWER.last} 層是塔頂，由${bossOf(TOWER.lastBoss).name}把守。`}),
+        h('p', {textContent: '登頂之後還能繼續往上，沒有盡頭，但敵人會越來越硬、出手越來越快。'}),
         h('p', {textContent: '整趟算一局，技能只能用一次。樓層之間可以休息，倒地或陣亡的隊友下一層都會回來。'}),
         h('p', {textContent: `最高紀錄：第 ${progress.floor} 層`}),
         h('h3', {textContent: '從哪一層開始'}),
