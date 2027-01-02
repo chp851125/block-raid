@@ -7,9 +7,9 @@ import {COLOR} from './theme'
 
 const X = 420
 const W = 640
-/** 下一招的右緣與最大寬度；再右邊留給右上角的音量鈕 */
-const NEXT_RIGHT = 1496
-const NEXT_MAX = 420
+/** 下一招的右緣與最大寬度；再右邊留給右上角的設定與音量鈕 */
+const NEXT_RIGHT = 1424
+const NEXT_MAX = 350
 
 /** 上方：BOSS 名稱、血條、下一招預告 */
 export class TopBar {
