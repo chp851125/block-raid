@@ -1,6 +1,7 @@
 import {HANDLING_RANGE} from '../config/feel'
 import {bindKey, defaultSettings, KEY_LABELS, keyName, settings, type KeyAction} from '../game/settings'
 import {h, modal} from './dom'
+import {openHelp} from './helpPanel'
 
 const LEVELS = ['關閉', '減弱', '完整']
 
@@ -53,6 +54,7 @@ export function openSettings(onChange: () => void = () => {}) {
     const percent = (v: number) => `${Math.round(v * 100)}%`
     body.replaceChildren(
       h('section', {},
+        h('button', {textContent: '玩法說明', onclick: openHelp}),
         h('h3', {textContent: '手感'}),
         slider('DAS（開始連續移動）', dasMin, dasMax, 5, settings.handling.das, v => `${v} 毫秒`, v => (settings.handling.das = v)),
         slider('ARR（連續移動間隔）', arrMin, arrMax, 1, settings.handling.arr, v => (v ? `${v} 毫秒` : '瞬間'), v => (settings.handling.arr = v)),

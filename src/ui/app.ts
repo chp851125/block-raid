@@ -377,7 +377,7 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.profile.speed, this.recording), record: this.record, recording: this.recording})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.profile.speed, this.recording), record: this.record, recording: this.recording, settings: () => openSettings(this.save)})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, restart: this.askRestart, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))

@@ -130,6 +130,7 @@ export interface LobbyActions {
   leave(): void
   shop(): void
   record(): void
+  settings(): void
   solo: SoloMenu
   feats(): void
   recording: boolean
@@ -151,7 +152,7 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
         h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
         // 密碼只有已經進房的人看得到
         password && h('p', {}, '密碼 ', h('b', {textContent: password}))),
-      h('div', {className: 'bar'}, code && copy, s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
+      h('div', {className: 'bar'}, code && copy, h('button', {textContent: '設定', onclick: on.settings}), s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
     // 單人的隊伍只有自己，下面的角色列就看得到
     !room.solo && h('section', {},
       h('h3', {textContent: `隊伍 ${s.members.length} / ${MAX_PLAYERS}`}),
