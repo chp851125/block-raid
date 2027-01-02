@@ -59,6 +59,8 @@ export class App implements BattleModel, PracticeModel {
   private last = performance.now()
   private shell = h('div', {id: 'screen'})
   private corner = h('div', {className: 'corner'})
+  /** 進房之後右上角的設定；標題畫面本來就有，練習的說明欄也有 */
+  private gear = h('button', {textContent: '設定', hidden: true, onclick: () => void openSettings(this.save)})
   private shown = ''
   private file = new SaveFile(storage())
   /** 單人的個人資料；紀錄關閉時只留在記憶體 */
@@ -72,7 +74,7 @@ export class App implements BattleModel, PracticeModel {
   constructor() {
     const saved = this.file.load()
     if (saved) this.restore(saved, true)
-    ui().append(this.shell, this.corner, volumeControl(this.save))
+    ui().append(this.shell, this.corner, volumeControl(this.save, this.gear))
     bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => (this.training ?? this.room?.client)?.engine?.releaseAll()},
       () => !modalOpen() && (!!this.training || this.room?.state.phase === 'battle' && !this.room.paused))
     // 開著視窗時 Esc 是關視窗，不是暫停
@@ -350,6 +352,7 @@ export class App implements BattleModel, PracticeModel {
     const r = this.room
     if (this.training) {
       this.shown = ''
+      this.gear.hidden = true
       if (this.panel!.root.isConnected) return
       this.shell.replaceChildren(this.panel!.root)
       this.corner.replaceChildren()
@@ -362,6 +365,7 @@ export class App implements BattleModel, PracticeModel {
       r.act({a: 'bring', owned: purse.owned, look: purse.look, char})
     }
     const phase = !r ? 'title' : !r.ready ? 'wait' : r.state.phase
+    this.gear.hidden = !r?.ready
     // 內容沒變就不重畫，避免按鈕失去焦點
     const sign = r ? JSON.stringify([phase, r.me, r.isHost, !!r.client.self, r.state, this.pick, this.profile.speed, [...this.learned]]) : phase
     if (sign === this.shown) return
@@ -377,12 +381,12 @@ export class App implements BattleModel, PracticeModel {
             settings: () => openSettings(this.save)
           }, this.name, cleanRoomId(location.hash))]
         : !r.ready ? [waitScreen(this.leave)]
-        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.profile.speed, this.recording), record: this.record, recording: this.recording, settings: () => openSettings(this.save)})]
+        : phase === 'lobby' ? [lobbyScreen(r, {leave: this.askLeave, shop: this.shop, solo: this.solo, feats: () => openFeats(r, this.profile.speed, this.recording), record: this.record, recording: this.recording})]
         : phase === 'result' && r.client.state ? [resultScreen(r, this.shop)]
         : r.paused ? [pauseScreen(r, {resume: this.togglePause, restart: this.askRestart, settings: () => openSettings(this.save), leave: this.askExit})]
         : [])))
     this.corner.replaceChildren(...(phase === 'battle'
-      ? [r!.isHost && h('button', {textContent: r!.paused ? '繼續' : '暫停', title: 'Esc', onclick: this.togglePause}), h('button', {textContent: EXIT_TEXT[exitOf(r!)], onclick: this.askExit}), h('button', {textContent: '設定', onclick: () => openSettings(this.save)})].filter(b => !!b)
+      ? [r!.isHost && h('button', {textContent: r!.paused ? '繼續' : '暫停', title: 'Esc', onclick: this.togglePause}), h('button', {textContent: EXIT_TEXT[exitOf(r!)], onclick: this.askExit})].filter(b => !!b)
       : []))
   }
 }

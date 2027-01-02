@@ -51,6 +51,7 @@
 - [x] 49. room-polish：只複製房號、右上角常駐音量、隊員先準備、結算快捷鍵、第一聲音樂不再爆大
 - [x] 50. volume-layout：修音量面板百分比超出右緣
 - [x] 51. lobby-help：大廳加「設定」按鈕，玩法說明從設定視窗裡開
+- [x] 52. corner-settings：進房後的「設定」放在右上角音量鈕旁
 
 ## 決定與原因
 - **Phaser 鎖定 3.90.0**：規格指定 Phaser 3，npm latest 已是 4.x。
