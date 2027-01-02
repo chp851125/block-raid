@@ -121,10 +121,9 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
   const s = room.state
   const code = room.session?.config.roomId
   const password = room.session?.config.password
-  const copy = h('button', {textContent: '複製邀請連結'})
+  const copy = h('button', {textContent: '複製房號'})
   copy.onclick = async () => {
-    await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${code}`).catch(() => {})
-    copy.textContent = '已複製'
+    copy.textContent = await navigator.clipboard.writeText(code!).then(() => '已複製', () => '無法複製，請手動抄下')
   }
   const {tab} = on.solo.pick
   const hostId = Math.min(...s.members.map(m => m.id))
@@ -132,7 +131,7 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
     h('header', {},
       h('div', {className: 'room'},
         h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
-        // 密碼只有已經進房的人看得到，邀請連結裡不含
+        // 密碼只有已經進房的人看得到
         password && h('p', {}, '密碼 ', h('b', {textContent: password}))),
       h('div', {className: 'bar'}, code && copy, s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
     // 單人的隊伍只有自己，下面的角色列就看得到
