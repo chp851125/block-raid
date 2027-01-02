@@ -22,7 +22,8 @@ export function modal(title: string, body: Node, onClose?: () => void) {
     root.remove()
     onClose?.()
   }
-  const esc = (e: KeyboardEvent) => e.code === 'Escape' && close()
+  // 疊了好幾層時，一次只收最上面那個
+  const esc = (e: KeyboardEvent) => e.code === 'Escape' && root === [...document.querySelectorAll('.modal')].pop() && close()
   const root = h('div', {className: 'modal'},
     h('div', {className: 'panel'},
       h('header', {}, h('h2', {textContent: title}), h('button', {textContent: '關閉', onclick: close})),
