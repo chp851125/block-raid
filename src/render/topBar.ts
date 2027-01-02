@@ -7,6 +7,9 @@ import {COLOR} from './theme'
 
 const X = 420
 const W = 640
+/** 下一招的右緣與最大寬度；再右邊留給右上角的音量鈕 */
+const NEXT_RIGHT = 1496
+const NEXT_MAX = 420
 
 /** 上方：BOSS 名稱、血條、下一招預告 */
 export class TopBar {
@@ -23,7 +26,7 @@ export class TopBar {
     this.place = label(s, 400, 52, '', 17, COLOR.sub).setOrigin(1, 0.5)
     this.bars = s.add.graphics()
     this.hp = label(s, X + W / 2, 50, '', 19, '#ffffff', 0.5).setStroke('#000000', 4)
-    this.next = label(s, 1554, 51, '', 19).setOrigin(1, 0.5).setAlign('right')
+    this.next = label(s, NEXT_RIGHT, 51, '', 19).setOrigin(1, 0.5).setAlign('right')
   }
 
   draw(b: Battle, now: number, place: string) {
@@ -49,9 +52,9 @@ export class TopBar {
     const [name, what, time] = [b.move.name, describeMove(b, b.move, true), `${(wait / 1000).toFixed(1)} 秒`]
     this.next.setText(`${name}　${what}　${time}`)
     // 太長就分兩行，不要縮到看不清楚
-    if (this.next.width > 480) this.next.setText(`${name}　${time}\n${what}`)
+    if (this.next.width > NEXT_MAX) this.next.setText(`${name}　${time}\n${what}`)
     this.next.setColor(e.targets ? '#ff8a6a' : COLOR.text)
-    this.next.setScale(Math.min(1, 480 / this.next.width))
+    this.next.setScale(Math.min(1, NEXT_MAX / this.next.width))
   }
 
   reset() {

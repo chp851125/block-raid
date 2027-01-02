@@ -172,6 +172,7 @@ describe('中途加入', () => {
     p.rooms[0].battle!.s.enemy.hp = 0
     await p.run(4000)
     expect(p.rooms[0].state.members[2].purse.coins).toBe(100)
+    await p.ready()
     p.rooms[0].act({a: 'next'})
     await p.run(500)
     expect(late.client.self?.char).toBe('mage')

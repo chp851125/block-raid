@@ -47,6 +47,7 @@ input[type=range] {padding: 0; accent-color: var(--bright)}
 .members {list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px}
 .members li {display: flex; gap: 8px; align-items: center; border: 1px solid rgba(163, 130, 78, .5); border-radius: 4px; padding: 8px 12px; background: #1b1422}
 .tag {font-size: 13px; padding: 0 8px; border-radius: 3px; background: #5d4522}
+.tag.ready {background: #235c36}
 .lobby footer {display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px}
 .lobby footer .primary {font-size: 20px; padding: 10px 46px}
 .toast {position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #2a1420; border: 1px solid #e8a06a; border-radius: 4px; padding: 10px 22px; z-index: 20}
@@ -255,6 +256,13 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .practice .layout {margin: 0}
 .practice .layout .map {width: 104px}
 .about > .map {width: 200px; background: #08070e; border: 1px solid rgba(163, 130, 78, .5)}
+/* 右上角常駐音量：蓋在視窗與結算之上 */
+.volume {position: fixed; right: 14px; top: 12px; display: grid; justify-items: end; gap: 6px; z-index: 15}
+.volume > button {opacity: .8; padding: 4px 12px; font-size: 14px}
+.levels-box {width: 280px; padding: 6px 14px; background: #1b1422; border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 8px 24px #000}
+.volume .row {grid-template-columns: auto 1fr 48px}
+/* 按鈕旁的快捷鍵 */
+button kbd {font: inherit; font-size: 12px; margin-left: 10px; padding: 0 7px; border: 1px solid rgba(245, 214, 132, .6); border-bottom-width: 2px; border-radius: 4px; background: rgba(0, 0, 0, .35)}
 /* 一局結束：中央結算 */
 .finish {background: radial-gradient(ellipse at center, rgba(5, 3, 10, .55), rgba(5, 3, 10, .9))}
 .end-box {width: min(520px, 92vw); display: grid; gap: 14px; text-align: center; padding: 30px 34px; outline: none}

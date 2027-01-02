@@ -6,7 +6,7 @@ import {itemOf} from '../data/items'
 import type {Room} from '../game/room'
 import {NAME_MAX} from '../net/nickname'
 import {cleanRoomId, PASSWORD_MAX, PASSWORD_MIN, ROOM_LENGTH} from '../net/roomCode'
-import {h, modal} from './dom'
+import {h, hotkey, modal} from './dom'
 import {openHelp} from './helpPanel'
 import {heroPicker} from './heroPicker'
 import {heroPortrait} from './portrait'
@@ -108,6 +108,24 @@ export function leaveNotes(room: Room, recording: boolean): string[] {
   return [...notes, phase === 'battle' ? '想回來要重新輸入房號和密碼，而且下一場才能參戰。' : '想回來要重新輸入房號和密碼。']
 }
 
+/** 開打鈕。多人房的隊員先按準備好了，房主等全員好了才能按。keys 表示要不要配快捷鍵 */
+export function startControls(room: Room, label: string, start: () => void, keys = false) {
+  const {members} = room.state
+  const key = (b: HTMLButtonElement) => (keys ? hotkey('Enter', b) : b)
+  if (room.isHost) {
+    const waiting = members.filter(m => m.id !== room.me && !m.ready).map(m => m.name)
+    return [
+      waiting.length > 0 && h('span', {className: 'hint', textContent: `等待 ${waiting.join('、')} 準備`}),
+      key(h('button', {className: 'primary', textContent: label, disabled: waiting.length > 0, onclick: start}))
+    ]
+  }
+  const ready = !!members.find(m => m.id === room.me)?.ready
+  return [
+    h('span', {className: 'hint', textContent: ready ? '已準備，等房主開始…' : '準備好了就按一下，房主才能開始'}),
+    key(h('button', {className: ready ? 'on' : 'primary', textContent: ready ? '取消準備' : '準備好了', onclick: () => room.act({a: 'ready', on: !ready})}))
+  ]
+}
+
 export interface LobbyActions {
   leave(): void
   shop(): void
@@ -121,10 +139,9 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
   const s = room.state
   const code = room.session?.config.roomId
   const password = room.session?.config.password
-  const copy = h('button', {textContent: '複製邀請連結'})
+  const copy = h('button', {textContent: '複製房號'})
   copy.onclick = async () => {
-    await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${code}`).catch(() => {})
-    copy.textContent = '已複製'
+    copy.textContent = await navigator.clipboard.writeText(code!).then(() => '已複製', () => '無法複製，請手動抄下')
   }
   const {tab} = on.solo.pick
   const hostId = Math.min(...s.members.map(m => m.id))
@@ -132,21 +149,19 @@ export function lobbyScreen(room: Room, on: LobbyActions) {
     h('header', {},
       h('div', {className: 'room'},
         h('h2', {textContent: code ? `房號 ${code}` : '單人遠征'}),
-        // 密碼只有已經進房的人看得到，邀請連結裡不含
+        // 密碼只有已經進房的人看得到
         password && h('p', {}, '密碼 ', h('b', {textContent: password}))),
       h('div', {className: 'bar'}, code && copy, s.feats && h('button', {textContent: `成就 ${s.feats.done.length} / ${ACHIEVEMENTS.length}`, onclick: () => on.feats()}), room.solo && h('button', {className: `record ${on.recording ? 'yes' : 'no'}`, textContent: `紀錄：${on.recording ? '開' : '關'}`, onclick: () => on.record()}), h('button', {textContent: room.solo ? '回標題' : '離開房間', onclick: on.leave}))),
     // 單人的隊伍只有自己，下面的角色列就看得到
     !room.solo && h('section', {},
       h('h3', {textContent: `隊伍 ${s.members.length} / ${MAX_PLAYERS}`}),
       h('ul', {className: 'members'}, ...s.members.map(m =>
-        h('li', {}, heroPortrait(m.char, m.purse.look.skins[m.char], 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}))))),
+        h('li', {}, heroPortrait(m.char, m.purse.look.skins[m.char], 65), h('div', {}, h('b', {textContent: m.name}), h('small', {textContent: characterOf(m.char).name})), m.id === hostId && h('span', {className: 'tag', textContent: '房主'}), m.id === room.me && h('span', {className: 'tag', textContent: '你'}), m.ready && h('span', {className: 'tag ready', textContent: '已準備'}))))),
     heroPicker(room),
     questPicker(room, on.solo),
-    h('footer', {}, shopButton(room, on.shop), room.solo && tab
-      ? h('button', {className: 'primary', textContent: START_LABEL[tab], onclick: on.solo.start})
-      : room.isHost
-      ? h('button', {className: 'primary', textContent: '開戰', onclick: () => room.act({a: 'start'})})
-      : h('p', {textContent: '等待房主開戰…'})))
+    h('footer', {}, shopButton(room, on.shop), ...(room.solo && tab
+      ? [h('button', {className: 'primary', textContent: START_LABEL[tab], onclick: on.solo.start})]
+      : startControls(room, '開戰', () => room.act({a: 'start'})))))
 }
 
 /** 商店按鈕，順便顯示金幣與這場要帶的道具 */

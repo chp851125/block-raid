@@ -22,6 +22,7 @@ class Sound {
       const limit = c.createDynamicsCompressor()
       limit.connect(c.destination)
       this.out = c.createGain()
+      this.out.gain.value = settings.sfx * 0.6
       this.out.connect(limit)
       this.hiss = c.createBuffer(1, c.sampleRate, c.sampleRate)
       const d = this.hiss.getChannelData(0)

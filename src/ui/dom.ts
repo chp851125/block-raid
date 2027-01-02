@@ -1,3 +1,5 @@
+import {keyName} from '../game/settings'
+
 type Child = Node | string | null | false | undefined
 type Props<K extends keyof HTMLElementTagNameMap> = Partial<Omit<HTMLElementTagNameMap[K], 'style'>> & {style?: string}
 
@@ -66,3 +68,24 @@ export function keepScroll(root: Element, redraw: () => void) {
 }
 
 export const modalOpen = () => document.querySelector('.modal') !== null
+
+/** 在按鈕旁標出快捷鍵；按下那個鍵等於點它 */
+export function hotkey(code: string, button: HTMLButtonElement) {
+  button.dataset.hotkey = code
+  button.append(h('kbd', {textContent: code === 'Escape' ? 'Esc' : keyName(code)}))
+  return button
+}
+
+/** 點下對應快捷鍵的按鈕，有點到回傳 true。開著視窗時只看最上層那個 */
+export function pressHotkey(e: KeyboardEvent) {
+  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return false
+  const code = e.code === 'NumpadEnter' ? 'Enter' : e.code
+  // 焦點停在按鈕或欄位上時，Enter 照瀏覽器原本的行為
+  if (code === 'Enter' && e.target instanceof Element && e.target.closest('button, input, select, textarea')) return false
+  const scope = [...document.querySelectorAll('.modal')].pop() ?? ui()
+  const button = scope.querySelector<HTMLButtonElement>(`button[data-hotkey="${code}"]:not(:disabled)`)
+  if (!button) return false
+  e.preventDefault()
+  button.click()
+  return true
+}

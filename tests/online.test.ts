@@ -263,6 +263,23 @@ describe('斷線與中途加入', () => {
     expect(p.rooms[0].battle!.s.fighters.map(f => f.id)).toEqual([1, 2, 3])
     expect(late.client.engine).not.toBeNull()
   })
+  it('隊員都準備好，房主才能開戰', async () => {
+    const p = await Party.of(3)
+    const [host, a, b] = p.rooms
+    a.act({a: 'ready', on: true})
+    await p.run(200)
+    host.act({a: 'start'})
+    expect(host.state.phase).toBe('lobby')
+    b.act({a: 'ready', on: true})
+    await p.run(200)
+    // 換了要打的東西就重新確認
+    host.act({a: 'select', choice: {mode: 'tower'}})
+    await p.run(200)
+    host.act({a: 'start'})
+    expect(host.state.phase).toBe('lobby')
+    await p.fight()
+    expect([host.state.phase, host.state.members.some(m => m.ready)]).toEqual(['battle', false])
+  })
   it('房主以外的人不能開戰', async () => {
     const p = await Party.of(2)
     p.rooms[1].act({a: 'start'})
