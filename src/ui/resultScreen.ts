@@ -4,10 +4,10 @@ import {results, type ResultRow} from '../core/results'
 import {characterOf} from '../data/characters'
 import {STAGES} from '../data/stages'
 import type {Room} from '../game/room'
-import {h} from './dom'
+import {h, hotkey} from './dom'
 import {freshFeats} from './featsPanel'
 import {heroPortrait} from './portrait'
-import {shopButton} from './screens'
+import {shopButton, startControls} from './screens'
 
 function card({fighter: f, share, mvp, title}: ResultRow, room: Room) {
   const s = f.stats
@@ -36,11 +36,9 @@ export function resultScreen(room: Room, shop: () => void) {
     top && h('p', {className: 'summit', textContent: `你打穿了枯王之塔的第 ${TOWER.last} 層。上面還有路，但沒有人畫過地圖。`}),
     freshFeats(room.state.fresh),
     h('ul', {className: 'cards'}, ...results(b).map(r => card(r, room))),
-    h('footer', {}, shopButton(room, shop), room.isHost
-      ? h('div', {className: 'bar'},
-          h('button', {textContent: '回到大廳', onclick: () => room.act({a: 'lobby'})}),
-          h('button', {className: 'primary', textContent: nextLabel(room), onclick: () => room.act({a: 'next'})}))
-      : h('p', {textContent: '等待房主…'})))
+    h('footer', {}, shopButton(room, shop), h('div', {className: 'bar'},
+      room.isHost && hotkey('Escape', h('button', {textContent: '回到大廳', onclick: () => room.act({a: 'lobby'})})),
+      ...startControls(room, nextLabel(room), () => room.act({a: 'next'}), true))))
 }
 
 function nextLabel(room: Room) {

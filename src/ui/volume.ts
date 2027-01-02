@@ -6,7 +6,7 @@ const percent = (v: number) => `${Math.round(v * 100)}%`
 
 /** 右上角常駐的音量鈕，任何畫面（含開著視窗時）都能調 */
 export function volumeControl(onChange: () => void) {
-  const panel = h('div', {className: 'panel', hidden: true})
+  const panel = h('div', {className: 'levels-box', hidden: true})
   const row = ([key, label]: (typeof CHANNELS)[number]) => {
     const out = h('output', {textContent: percent(settings[key])})
     const input = h('input', {type: 'range', min: '0', max: '1', step: '0.05', value: `${settings[key]}`})

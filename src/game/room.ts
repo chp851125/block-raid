@@ -183,11 +183,16 @@ export class Room {
     const member = s.members.find(m => m.id === who)
     if (!member) return
     const byHost = who === this.me
-    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress.floor)) s.choice = a.choice
+    const allReady = s.members.every(m => m.id === who || m.ready)
+    if (a.a === 'select' && byHost && s.phase === 'lobby' && validChoice(a.choice, s.progress.floor)) {
+      s.choice = a.choice
+      // 換了要打的東西，重新確認
+      this.unready()
+    } else if (a.a === 'ready' && !byHost && s.phase !== 'battle') member.ready = !!a.on
     else if (a.a === 'char' && s.phase === 'lobby' && isCharacter(a.char)) member.char = a.char
     else if ((s.phase !== 'battle' || a.a === 'bring') && this.shop(member, a)) this.checkFeats()
-    else if (a.a === 'start' && byHost && s.phase === 'lobby') this.newRun()
-    else if (a.a === 'next' && byHost && s.phase === 'result') this.next()
+    else if (a.a === 'start' && byHost && allReady && s.phase === 'lobby') this.newRun()
+    else if (a.a === 'next' && byHost && allReady && s.phase === 'result') this.next()
     else if (a.a === 'pause' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') s.paused = !!a.on
     else if (a.a === 'restart' && byHost && s.phase === 'battle' && this.battle?.s.result === 'none') {
       this.settle()
@@ -198,6 +203,7 @@ export class Room {
       s.paused = false
       s.phase = 'lobby'
       this.battle = null
+      this.unready()
     } else return
     this.publish()
   }
@@ -248,6 +254,10 @@ export class Room {
     this.session?.send({t: 'battle', s: b.s})
   }
 
+  private unready() {
+    for (const m of this.state.members) m.ready = false
+  }
+
   /** 開始新的一趟：技能次數重算，爬塔從第 1 層開始 */
   private newRun() {
     this.state.run = {seed: newSeed(), floor: startOf(this.state.choice), used: []}
@@ -270,6 +280,7 @@ export class Room {
     const spec = specOf(s.choice, s.run.floor, s.run.seed)
     this.battle = new Battle(createBattle(`${newSeed()}-${++s.rounds}`, newSeed(), spec, s.members.map(m => ({id: m.id, name: m.name, char: m.char, skill: !s.run.used.includes(m.id), items: m.purse.loadout}))))
     this.grids.clear()
+    this.unready()
     this.endT = 0
     s.paused = false
     s.phase = 'battle'

@@ -16,7 +16,7 @@ import {CLOSE_TEXT} from '../net/session'
 import {connectTrystero} from '../net/trysteroTransport'
 import type {BattleModel} from '../render/battleScene'
 import type {PracticeModel} from '../render/practiceScene'
-import {confirmBox, h, keepScroll, modalOpen, ui} from './dom'
+import {confirmBox, h, keepScroll, modalOpen, pressHotkey, ui} from './dom'
 import {drillPanel, freePanel, lessonEnd, lessonPanel, practiceMenu, routePanel, type CourseActions, type PracticePanel} from './practicePanel'
 import {featsToast, openFeats} from './featsPanel'
 import {resultScreen} from './resultScreen'
@@ -76,7 +76,7 @@ export class App implements BattleModel, PracticeModel {
     bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => (this.training ?? this.room?.client)?.engine?.releaseAll()},
       () => !modalOpen() && (!!this.training || this.room?.state.phase === 'battle' && !this.room.paused))
     // 開著視窗時 Esc 是關視窗，不是暫停
-    addEventListener('keydown', e => e.code === 'Escape' && !e.repeat && !modalOpen() && (this.training ? practiceMenu(this.practiceOn) : this.togglePause()))
+    addEventListener('keydown', e => !pressHotkey(e) && e.code === 'Escape' && !e.repeat && !modalOpen() && (this.training ? practiceMenu(this.practiceOn) : this.togglePause()))
     // 分頁在背景時畫面不會更新，改由 Worker 接手推進
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => sound.unlock(), true)
     startTicker(50, () => performance.now() - this.last > 100 && this.step())

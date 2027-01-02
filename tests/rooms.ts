@@ -36,7 +36,14 @@ export class Party {
     return p
   }
 
+  /** 房主以外的人都按準備好了 */
+  async ready() {
+    for (const r of this.rooms) if (!r.isHost && !this.closed.has(r)) r.act({a: 'ready', on: true})
+    await this.run(200)
+  }
+
   async fight() {
+    await this.ready()
     this.rooms.find(r => r.isHost && !this.closed.has(r))!.act({a: 'start'})
     await this.run(3500)
   }
