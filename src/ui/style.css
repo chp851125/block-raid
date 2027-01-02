@@ -260,7 +260,10 @@ input, textarea {-webkit-user-select: text; user-select: text}
 .volume {position: fixed; right: 14px; top: 12px; display: grid; justify-items: end; gap: 6px; z-index: 15}
 .volume > button {opacity: .8; padding: 4px 12px; font-size: 14px}
 .levels-box {width: 280px; padding: 6px 14px; background: #1b1422; border: 1px solid var(--gold); border-radius: 6px; box-shadow: 0 8px 24px #000}
-.volume .row {grid-template-columns: auto 1fr 48px}
+.volume .row {grid-template-columns: auto 1fr auto}
+/* 設定視窗那排的最小寬度在這裡太寬，百分比會被擠出框外 */
+.volume .row input {min-width: 0; width: 100%}
+.volume .row output {min-width: 4ch}
 /* 按鈕旁的快捷鍵 */
 button kbd {font: inherit; font-size: 12px; margin-left: 10px; padding: 0 7px; border: 1px solid rgba(245, 214, 132, .6); border-bottom-width: 2px; border-radius: 4px; background: rgba(0, 0, 0, .35)}
 /* 一局結束：中央結算 */
