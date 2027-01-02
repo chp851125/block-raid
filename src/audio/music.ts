@@ -17,6 +17,8 @@ export class Music {
 
   constructor(private c: AudioContext, to: AudioNode, private hiss: AudioBuffer) {
     this.out = c.createGain()
+    // 從無聲淡入；預設值是 1，會讓第一聲特別大
+    this.out.gain.value = 0
     this.out.connect(to)
   }
 

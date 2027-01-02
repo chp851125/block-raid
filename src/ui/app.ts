@@ -25,6 +25,7 @@ import {askRecord, openRecord} from './recordPanel'
 import {openSettings} from './settingsPanel'
 import {newSoloPick, type SoloMenu, type SoloPick} from './soloPicker'
 import {speedEnd, speedPanel} from './speedPanel'
+import {volumeControl} from './volume'
 import {openShop, refreshShop} from './shopPanel'
 
 const ENGINE_KEYS = new Set<string>(['left', 'right', 'soft', 'hard', 'cw', 'ccw', 'flip', 'hold'])
@@ -71,7 +72,7 @@ export class App implements BattleModel, PracticeModel {
   constructor() {
     const saved = this.file.load()
     if (saved) this.restore(saved, true)
-    ui().append(this.shell, this.corner)
+    ui().append(this.shell, this.corner, volumeControl(this.save))
     bindInput({press: a => this.press(a), release: a => this.release(a), releaseAll: () => (this.training ?? this.room?.client)?.engine?.releaseAll()},
       () => !modalOpen() && (!!this.training || this.room?.state.phase === 'battle' && !this.room.paused))
     // 開著視窗時 Esc 是關視窗，不是暫停

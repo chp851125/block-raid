@@ -6,9 +6,11 @@ const LEVELS = ['關閉', '減弱', '完整']
 
 export function openSettings(onChange: () => void = () => {}) {
   const body = h('div', {className: 'settings'})
-  const slider = (label: string, min: number, max: number, step: number, value: number, show: (v: number) => string, set: (v: number) => void) => {
+  const slider = (label: string, min: number, max: number, step: number, value: number, show: (v: number) => string, set: (v: number) => void, volume?: 'sfx' | 'music') => {
     const out = h('output', {textContent: show(value)})
     const input = h('input', {type: 'range', min: `${min}`, max: `${max}`, step: `${step}`, value: `${value}`})
+    // 右上角的音量鈕靠這個找到同一項
+    if (volume) input.dataset.volume = volume
     input.oninput = () => {
       set(+input.value)
       out.textContent = show(+input.value)
@@ -58,8 +60,8 @@ export function openSettings(onChange: () => void = () => {}) {
         h('h3', {textContent: '畫面與聲音'}),
         level('畫面震動', 'shake'),
         level('閃光特效', 'flash'),
-        slider('音效', 0, 1, 0.05, settings.sfx, percent, v => (settings.sfx = v)),
-        slider('音樂', 0, 1, 0.05, settings.music, percent, v => (settings.music = v))),
+        slider('音效', 0, 1, 0.05, settings.sfx, percent, v => (settings.sfx = v), 'sfx'),
+        slider('音樂', 0, 1, 0.05, settings.music, percent, v => (settings.music = v), 'music')),
       h('section', {},
         h('h3', {textContent: '按鍵（點一下再按新的鍵）'}),
         ...(Object.keys(KEY_LABELS) as KeyAction[]).map(keyRow),
